@@ -427,12 +427,8 @@ Singleton {
   IpcHandler {
     target: "lockScreen"
 
-    // New preferred method - lock the screen
     function lock() {
-      // Only lock if not already locked (prevents the red screen issue)
-      if (!PanelService.lockScreen.active) {
-        CompositorService.lock();
-      }
+      CompositorService.lock();
     }
   }
 
@@ -572,16 +568,12 @@ Singleton {
     }
 
     function lock() {
-      if (!PanelService.lockScreen.active) {
-        CompositorService.lock();
-      }
+      CompositorService.lock();
     }
 
     function lockAndSuspend() {
-      // Only lock and suspend if not already locked
-      if (!PanelService.lockScreen.active) {
+      if (!CompositorService.lockScreen.confirmedLocked)
         CompositorService.lockAndSuspend();
-      }
     }
   }
 

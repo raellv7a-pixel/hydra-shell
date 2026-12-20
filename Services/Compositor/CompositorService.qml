@@ -34,6 +34,8 @@ Singleton {
     return "";
   }
 
+  readonly property SessionLock lockScreen: SessionLock {}
+
   signal workspaceChanged
   signal activeWindowChanged
   signal windowListChanged
@@ -162,12 +164,11 @@ Singleton {
     if (!executeSessionAction("hibernate"))
       Quickshell.execDetached(["sh", "-c", "systemctl hibernate || loginctl hibernate"]);
   }
-  function lock() {
-    if (!executeSessionAction("lock"))
-      Quickshell.execDetached(["loginctl", "lock-session"]);
+  function lock(overrideCommand = "") {
+    lockScreen.request(overrideCommand, getCustomCommand("lock"));
   }
   function lockAndSuspend() {
-    if (executeSessionAction("lock"))
+    if (lockScreen.confirmedLocked || executeSessionAction("lock"))
       suspend();
     else
       Quickshell.execDetached(["sh", "-c", "loginctl lock-session && (systemctl suspend || loginctl suspend)"]);

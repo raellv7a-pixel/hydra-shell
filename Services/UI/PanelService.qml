@@ -8,8 +8,7 @@ import qs.Services.Compositor
 Singleton {
   id: root
 
-  // A ref. to the lockScreen, so it's accessible from anywhere.
-  property var lockScreen: null
+  readonly property QtObject lockScreen: CompositorService.lockScreen
 
   // Panels
   property var registeredPanels: ({})
