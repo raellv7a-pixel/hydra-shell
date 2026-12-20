@@ -36,6 +36,7 @@ class ScreenTimeRuntimeTests(unittest.TestCase):
             cls.env.pop(key, None)
         bus = subprocess.check_output(["dbus-daemon", "--session", "--fork", "--print-address=1", "--print-pid=1"], env=cls.env, text=True).splitlines()
         cls.env["DBUS_SESSION_BUS_ADDRESS"] = bus[0]
+        cls.env["DBUS_SYSTEM_BUS_ADDRESS"] = bus[0]
         cls.addClassCleanup(lambda: subprocess.run(["kill", bus[1]], capture_output=True))
         cls.log = (cls.lab / "runtime.log").open("w")
         cls.addClassCleanup(cls.log.close)

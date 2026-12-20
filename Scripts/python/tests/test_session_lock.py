@@ -1,5 +1,6 @@
 """Offscreen lock requests and observations; neither bus reaches the host."""
 import json
+import select
 from pathlib import Path
 import shutil
 import subprocess
@@ -102,6 +103,15 @@ class SessionLockTests(unittest.TestCase):
 
         self.start()
         self.state(True, True, "")
+
+        # Closing the output pipe must stop an idle observer without a D-Bus event.
+        watcher = subprocess.Popen(["/usr/bin/python3", "-I", str(ROOT / "Scripts/python/session_lock.py")],
+                                   env=self.env, stdout=subprocess.PIPE, text=True)
+        self.addCleanup(self.stop, watcher)
+        self.until(lambda: select.select([watcher.stdout], [], [], 0)[0])
+        self.assertEqual(watcher.stdout.readline(), "locked\n")
+        watcher.stdout.close()
+        self.assertEqual(watcher.wait(timeout=2), 0)
         self.call("request", "echo forbidden >> $HOME/requests")
         emit(SESSION + "2", False)
         emit(SESSION, True)

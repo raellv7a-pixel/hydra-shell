@@ -32,8 +32,17 @@ def watch():
 
     proxy.connect("g-properties-changed", changed)
     proxy.connect("notify::g-name-owner", publish)
+    loop = GLib.MainLoop()
+
+    # A quiet logind may never emit another signal after the reader exits.
+    def reader_gone(*_):
+        loop.quit()
+        return GLib.SOURCE_REMOVE
+
+    GLib.io_add_watch(sys.stdout, GLib.PRIORITY_DEFAULT,
+                      GLib.IO_HUP | GLib.IO_ERR | GLib.IO_NVAL, reader_gone)
     publish(proxy)
-    GLib.MainLoop().run()
+    loop.run()
 
 
 if __name__ == "__main__":
