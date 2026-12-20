@@ -60,7 +60,7 @@ BRANCH="legacy-v4" # the actual active hydra-shell branch; origin/main still tra
 INSTALL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/hydra-shell"
 # A local invocation installs its committed checkout, not the remote release.
 LOCAL_SOURCE=""
-if [[ "${BASH_SOURCE[0]}" == *Scripts/bash/install.sh ]]; then
+if [[ "${BASH_SOURCE[0]:-}" == *Scripts/bash/install.sh ]]; then
   source_dir="$(realpath "$(dirname "${BASH_SOURCE[0]}")/../..")"
   if [ -d "$source_dir/.git" ]; then
     LOCAL_SOURCE="$source_dir"
@@ -211,13 +211,16 @@ if [ -d "$INSTALL_DIR/.git" ]; then
     if [ -n "$(git -C "$INSTALL_DIR" status --porcelain)" ]; then
       die "$INSTALL_DIR has uncommitted changes — resolve/commit them before re-running (this script never discards local work)."
     fi
-    git -C "$INSTALL_DIR" fetch "${LOCAL_SOURCE:-origin}" "$BRANCH"
-    if [ -n "$LOCAL_SOURCE" ]; then
-      git -C "$INSTALL_DIR" checkout "$BRANCH" 2>/dev/null || git -C "$INSTALL_DIR" checkout -b "$BRANCH" FETCH_HEAD
-      git -C "$INSTALL_DIR" merge --ff-only FETCH_HEAD
+    git -C "$INSTALL_DIR" fetch "${LOCAL_SOURCE:-origin}" "refs/heads/$BRANCH"
+    target="$(git -C "$INSTALL_DIR" rev-parse --verify 'FETCH_HEAD^{commit}')"
+    if git -C "$INSTALL_DIR" show-ref --verify --quiet "refs/heads/$BRANCH"; then
+      # --ff-only alone also succeeds when the installed branch is ahead.
+      git -C "$INSTALL_DIR" merge-base --is-ancestor "refs/heads/$BRANCH" "$target" ||
+        die "$BRANCH in $INSTALL_DIR has local commits not in the source. Reconcile them before updating."
+      git -C "$INSTALL_DIR" switch "$BRANCH"
+      git -C "$INSTALL_DIR" merge --ff-only "$target"
     else
-      git -C "$INSTALL_DIR" checkout "$BRANCH"
-      git -C "$INSTALL_DIR" reset --hard "origin/$BRANCH"
+      git -C "$INSTALL_DIR" switch -c "$BRANCH" "$target"
     fi
   fi
 else
