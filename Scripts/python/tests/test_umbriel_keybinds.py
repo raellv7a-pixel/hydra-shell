@@ -315,6 +315,28 @@ class UmbrielKeybindsTests(unittest.TestCase):
         self.assertEqual(binds.STATE.read_bytes(), original)
         self.assertEqual(binds.current_state(), changed)
 
+    def test_background_writers_preserve_a_concurrent_shortcut_edit(self):
+        for command in ("sync", "provision"):
+            with self.subTest(command=command):
+                binds.commit(binds.defaults(), edge_apps=[])
+                # Force provision to regenerate the include even on an existing install.
+                binds.OWNED.unlink()
+                edited = binds.defaults()
+                edited["overrides"]["app.files"] = {"chord": "Mod+D"}
+                read_state = binds.current_state
+
+                def read_then_edit():
+                    snapshot = read_state()
+                    binds.commit(edited, edge_apps=[])
+                    return snapshot
+
+                with (patch.object(sys, "argv", ["umbriel_keybinds.py", command, "[]"]),
+                      patch.object(binds, "current_state", read_then_edit),
+                      self.assertRaisesRegex(ValueError, "mudaram desde a leitura")):
+                    binds.main()
+                self.assertEqual(binds.current_state(), edited)
+                self.assertEqual(binds.OWNED.read_text(), binds.generate(edited, edge_apps=[]))
+
     def test_reload_failure_restores_keybinds_state_and_master(self):
         binds.commit(binds.defaults())
         previous = (binds.MASTER.read_bytes(), binds.OWNED.read_bytes(), binds.STATE.read_bytes())

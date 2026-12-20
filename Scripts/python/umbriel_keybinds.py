@@ -433,14 +433,14 @@ def main():
         if (not STATE.exists() or json.loads(STATE.read_text()).get("version") != VERSION or not OWNED.exists()
                 or OWNED.read_text() != generate(state)
                 or with_include(master, INCLUDE) != master):
-            commit(state, reload_config=bool(os.environ.get("UMBRIEL_SOCKET")))
+            commit(state, expected_state=state, reload_config=bool(os.environ.get("UMBRIEL_SOCKET")))
     elif command == "save":
         commit(migrate_state(json.loads(sys.argv[2])),
                expected_state=json.loads(sys.argv[3]) if len(sys.argv) > 3 else None)
     elif command == "sync":
         edge_apps = json.loads(sys.argv[2]) if len(sys.argv) > 2 else None
         state = current_state()
-        commit(state, edge_apps=edge_apps)
+        commit(state, edge_apps=edge_apps, expected_state=state)
     elif command == "state":
         from umbriel_config import settings_sources
         master = MASTER.read_text() if MASTER.exists() else ""
