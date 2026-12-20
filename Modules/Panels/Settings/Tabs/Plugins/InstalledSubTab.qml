@@ -11,8 +11,7 @@ ColumnLayout {
   spacing: Style.marginL
   Layout.fillWidth: true
 
-  // Track which plugins are currently updating
-  property var updatingPlugins: ({})
+  readonly property bool updateBusy: PluginService.updatingAllPlugins || PluginService.updatingPluginId !== ""
   property int installedPluginsRefreshCounter: 0
 
   function stripAuthorEmail(author) {
@@ -57,7 +56,7 @@ ColumnLayout {
 
       text: isChecking ? I18n.tr("panels.plugins.checking-for-updates") : I18n.tr("panels.plugins.check-for-updates")
       icon: "refresh"
-      enabled: !isChecking
+      enabled: !isChecking && !root.updateBusy
       visible: Object.keys(PluginService.pluginUpdates).length === 0
       Layout.fillWidth: true
       onClicked: PluginService.checkForUpdates()
@@ -66,42 +65,17 @@ ColumnLayout {
     // Update All button
     NButton {
       property int updateCount: Object.keys(PluginService.pluginUpdates).length
-      property bool isUpdating: false
 
-      text: I18n.tr("panels.plugins.update-all", {
-                      "count": updateCount
-                    })
+      text: PluginService.updatingAllPlugins ? I18n.tr("panels.plugins.updating") : I18n.tr("panels.plugins.update-all", {
+                                                                                             "count": updateCount
+                                                                                           })
       icon: "download"
       visible: (updateCount > 0)
-      enabled: !isUpdating
+      enabled: !root.updateBusy
       backgroundColor: HydraColor.mPrimary
       textColor: HydraColor.mOnPrimary
       Layout.fillWidth: true
-      onClicked: {
-        isUpdating = true;
-        var pluginIds = Object.keys(PluginService.pluginUpdates);
-        var currentIndex = 0;
-
-        function updateNext() {
-          if (currentIndex >= pluginIds.length) {
-            isUpdating = false;
-            ToastService.showNotice(I18n.tr("panels.plugins.title"), I18n.tr("panels.plugins.update-all-success"));
-            return;
-          }
-
-          var pluginId = pluginIds[currentIndex];
-          currentIndex++;
-
-          PluginService.updatePlugin(pluginId, function (success, error) {
-            if (!success) {
-              Logger.w("InstalledSubTab", "Failed to update", pluginId + ":", error);
-            }
-            Qt.callLater(updateNext);
-          });
-        }
-
-        updateNext();
-      }
+      onClicked: PluginService.updateAllPlugins()
     }
   }
   // Installed plugins list
@@ -252,6 +226,7 @@ ColumnLayout {
             NIconButton {
               icon: "trash"
               tooltipText: I18n.tr("common.uninstall")
+              enabled: !root.updateBusy
               baseSize: Style.baseWidgetSize * 0.7
               onClicked: {
                 uninstallDialog.pluginToUninstall = modelData;
@@ -262,12 +237,12 @@ ColumnLayout {
             NButton {
               id: updateButton
               property string pluginId: modelData.compositeKey
-              property bool isUpdating: root.updatingPlugins[pluginId] === true
+              property bool isUpdating: PluginService.updatingPluginId === pluginId
 
               text: isUpdating ? I18n.tr("panels.plugins.updating") : I18n.tr("common.update")
               icon: isUpdating ? "" : "download"
               visible: modelData.updateInfo !== undefined
-              enabled: !isUpdating
+              enabled: !root.updateBusy
               backgroundColor: HydraColor.mPrimary
               textColor: HydraColor.mOnPrimary
               fontSize: Style.fontSizeXXS
@@ -276,16 +251,7 @@ ColumnLayout {
                 var pid = pluginId;
                 var pname = modelData.name;
                 var pversion = modelData.updateInfo?.availableVersion || "";
-                var rootRef = root;
-                var updates = Object.assign({}, rootRef.updatingPlugins);
-                updates[pid] = true;
-                rootRef.updatingPlugins = updates;
-
                 PluginService.updatePlugin(pid, function (success, error) {
-                  var updates2 = Object.assign({}, rootRef.updatingPlugins);
-                  updates2[pid] = false;
-                  rootRef.updatingPlugins = updates2;
-
                   if (success) {
                     ToastService.showNotice(I18n.tr("panels.plugins.title"), I18n.tr("panels.plugins.update-success", {
                                                                                        "plugin": pname,
@@ -303,6 +269,7 @@ ColumnLayout {
 
             NToggle {
               checked: modelData.enabled
+              enabled: PluginService.updatingPluginId !== modelData.compositeKey
               baseSize: Style.baseWidgetSize * 0.7
               onToggled: checked => {
                 if (checked) {

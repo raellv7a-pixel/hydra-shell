@@ -21,6 +21,18 @@ Singleton {
     ensurePluginsFile();
   }
 
+  function validSource(url) {
+    return typeof url === "string" && /^https:\/\/[A-Za-z0-9][A-Za-z0-9.-]*(?::[0-9]{1,5})?(?:\/[A-Za-z0-9_~.-]+)+\/?$/.test(url) && !/\/\.{1,2}(\/|$)/.test(url);
+  }
+
+  function validId(id) {
+    return typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(id) && !(id in Object.prototype);
+  }
+
+  function validKey(key) {
+    return typeof key === "string" && validId(key.replace(/^[a-f0-9]{6}:/, ""));
+  }
+
   // Generate a short hash (6 characters) from a source URL
   function generateSourceHash(sourceUrl) {
     var hash = Crypto.sha256(sourceUrl);
@@ -285,7 +297,7 @@ Singleton {
           var manifest = JSON.parse(manifestJson);
           var validation = validateManifest(manifest);
 
-          if (validation.valid) {
+          if (validation.valid && validKey(pluginId) && parseCompositeKey(pluginId).pluginId === manifest.id) {
             manifest.compositeKey = pluginId;
             root.installedPlugins[pluginId] = manifest;
             Logger.i("PluginRegistry", "Loaded plugin:", pluginId, "-", manifest.name);
@@ -331,7 +343,7 @@ Singleton {
           var manifest = JSON.parse(output);
           var validation = validateManifest(manifest);
 
-          if (validation.valid) {
+          if (validation.valid && validKey(pluginId) && parseCompositeKey(pluginId).pluginId === manifest.id) {
             manifest.compositeKey = pluginId;
             root.installedPlugins[pluginId] = manifest;
             Logger.i("PluginRegistry", "Loaded plugin:", pluginId, "-", manifest.name);
@@ -478,6 +490,8 @@ Singleton {
 
   // Add a plugin source
   function addPluginSource(name, url) {
+    if (!validSource(url))
+      return false;
     for (var i = 0; i < root.pluginSources.length; i++) {
       if (root.pluginSources[i].url === url) {
         Logger.w("PluginRegistry", "Source already exists:", url);
@@ -560,7 +574,7 @@ Singleton {
   function getEnabledSources() {
     var enabledSources = [];
     for (var i = 0; i < root.pluginSources.length; i++) {
-      if (root.pluginSources[i].enabled !== false) {
+      if (root.pluginSources[i].enabled !== false && validSource(root.pluginSources[i].url)) {
         enabledSources.push(root.pluginSources[i]);
       }
     }
@@ -586,7 +600,10 @@ Singleton {
       };
     }
 
-    var required = ["id", "name", "version", "author", "description"];
+    if (!validId(manifest.id))
+      return {valid: false, error: "Invalid plugin ID"};
+
+    var required = ["name", "version", "author", "description"];
     for (var i = 0; i < required.length; i++) {
       if (!manifest[required[i]]) {
         return {

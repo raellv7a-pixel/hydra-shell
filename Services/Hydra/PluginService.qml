@@ -35,6 +35,8 @@ Singleton {
 
   // Plugin updates available: { pluginId: { currentVersion, availableVersion } }
   property var pluginUpdates: ({})
+  property bool updatingAllPlugins: false
+  property string updatingPluginId: ""
 
   // Plugin updates that require a newer Hydra version: { pluginId: { currentVersion, availableVersion, minHydraVersion } }
   property var pluginUpdatesPending: ({})
@@ -226,7 +228,9 @@ Singleton {
     // Load all plugins (async - they will call _onPluginLoadComplete when done)
     for (var j = 0; j < pluginsToLoad.length; j++) {
       Logger.d("PluginService", "Attempting to load plugin:", pluginsToLoad[j]);
-      loadPlugin(pluginsToLoad[j]);
+      loadPlugin(pluginsToLoad[j], function () {
+        root._onPluginLoadComplete();
+      });
     }
   }
 
@@ -267,78 +271,63 @@ Singleton {
     }
   }
 
-  // Fetch plugin registry from a source using git sparse-checkout
+  readonly property string storeScript: Quickshell.shellDir + "/Scripts/python/plugin_store.py"
+
+  Component {
+    id: commandProcess
+    Process {
+      stdout: StdioCollector {}
+    }
+  }
+
+  Component {
+    id: installerProcess
+    Process {
+      id: installer
+      signal staged(string manifest)
+      stdinEnabled: true
+      stdout: SplitParser {
+        onRead: line => installer.staged(line)
+      }
+    }
+  }
+
   function fetchPluginRegistry(source) {
-    var repoUrl = source.url;
-
-    Logger.d("PluginService", "Fetching registry from:", repoUrl);
-
-    // Use git sparse-checkout to fetch only registry.json (--no-cone for single file)
-    // GIT_TERMINAL_PROMPT=0 prevents hanging on private repos that need auth
-    var fetchCmd = "temp_dir=$(mktemp -d) && GIT_TERMINAL_PROMPT=0 git clone --filter=blob:none --sparse --depth=1 --quiet '" + repoUrl + "' \"$temp_dir\" 2>/dev/null && cd \"$temp_dir\" && git sparse-checkout set --no-cone /registry.json 2>/dev/null && cat \"$temp_dir/registry.json\"; rm -rf \"$temp_dir\"";
-
-    var fetchProcess = Qt.createQmlObject('import QtQuick; import Quickshell.Io; Process { command: ["sh", "-c", "' + fetchCmd.replace(/"/g, '\\"') + '"]; stdout: StdioCollector {} }', root, "FetchRegistry_" + Date.now());
-
-    activeFetches[source.url] = fetchProcess;
-
-    fetchProcess.stdout.onStreamFinished.connect(function () {
-      var response = fetchProcess.stdout.text;
-
-      // Debug: log the raw response
-      Logger.d("PluginService", "Registry response length:", response ? response.length : 0);
-
-      if (!response || response.trim() === "") {
-        Logger.e("PluginService", "Empty response from", source.name);
-        delete activeFetches[source.url];
-        fetchProcess.destroy();
-        return;
-      }
-
+    if (!PluginRegistry.validSource(source.url) || activeFetches[source.url])
+      return;
+    var process = commandProcess.createObject(root, {
+      command: ["python3", "-I", storeScript, source.url]
+    });
+    activeFetches[source.url] = process;
+    process.exited.connect(function (exitCode) {
       try {
-        var registry = JSON.parse(response);
-
-        if (registry && registry.plugins && Array.isArray(registry.plugins)) {
-          // Add source info to each plugin
-          for (var i = 0; i < registry.plugins.length; i++) {
-            var plugin = registry.plugins[i];
-            plugin.source = source;
-
-            // Check if already downloaded - use composite key
-            var compositeKey = PluginRegistry.generateCompositeKey(plugin.id, source.url);
-            plugin.downloaded = PluginRegistry.isPluginDownloaded(compositeKey);
-            plugin.enabled = PluginRegistry.isPluginEnabled(compositeKey);
-
-            root.availablePlugins.push(plugin);
-          }
-
-          Logger.i("PluginService", `Parsed ${registry.plugins.length} plugins manifest from '${source.name}'`);
-
-          // Remove from active fetches BEFORE emitting signal so handler sees correct count
-          delete activeFetches[source.url];
-          fetchProcess.destroy();
-
-          root.availablePluginsUpdated();
-          return;
+        if (exitCode !== 0)
+          throw new Error("Git exited with " + exitCode);
+        var registry = JSON.parse(process.stdout.text);
+        if (!Array.isArray(registry.plugins))
+          throw new Error("Missing plugin list");
+        for (var plugin of registry.plugins) {
+          if (!PluginRegistry.validId(plugin?.id) || typeof plugin.version !== "string" ||
+              (plugin.minHydraVersion && typeof plugin.minHydraVersion !== "string"))
+            continue;
+          plugin.source = source;
+          var key = PluginRegistry.generateCompositeKey(plugin.id, source.url);
+          plugin.downloaded = PluginRegistry.isPluginDownloaded(key);
+          plugin.enabled = PluginRegistry.isPluginEnabled(key);
+          root.availablePlugins.push(plugin);
         }
-      } catch (e) {
-        Logger.e("PluginService", "Failed to parse registry from", source.name, ":", e);
-        Logger.e("PluginService", "Response was:", response ? response.substring(0, 200) : "null");
-      }
-
-      // Clean up on error or empty response
-      delete activeFetches[source.url];
-      fetchProcess.destroy();
-    });
-
-    fetchProcess.exited.connect(function (exitCode) {
-      if (exitCode !== 0) {
-        Logger.e("PluginService", "Failed to fetch registry from", source.name, "- exit code:", exitCode);
+      } catch (error) {
+        Logger.e("PluginService", "Failed to fetch registry from", source.name, error);
+      } finally {
         delete activeFetches[source.url];
-        fetchProcess.destroy();
+        process.destroy();
+        if (root.availablePlugins.length)
+          root.availablePluginsUpdated();
+        else if (!Object.keys(activeFetches).length)
+          root.shouldCheckUpdatesAfterFetch = false;
       }
     });
-
-    fetchProcess.running = true;
+    process.running = true;
   }
 
   // Check for plugin ID collision before installation
@@ -403,6 +392,11 @@ Singleton {
     }
 
     var source = pluginMetadata.source;
+    if (!PluginRegistry.validId(pluginId) || !PluginRegistry.validSource(source?.url) || root.installingPlugins[pluginId]) {
+      if (callback)
+        callback(false, "Invalid plugin source, ID or concurrent installation");
+      return;
+    }
 
     // Check for collision first (skip when updating)
     if (!skipCollisionCheck) {
@@ -435,73 +429,69 @@ Singleton {
     var compositeKey = PluginRegistry.generateCompositeKey(pluginId, source.url);
     Logger.i("PluginService", "Installing plugin:", compositeKey, "from", source.name);
 
-    var pluginDir = PluginRegistry.getPluginDir(compositeKey);
-    var repoUrl = source.url;
-
-    // Use git sparse-checkout to clone only the plugin subfolder
-    // GIT_TERMINAL_PROMPT=0 prevents hanging on private repos that need auth
-    // Note: We download from the original pluginId folder in the repo, but save to compositeKey folder
-    var downloadCmd = "temp_dir=$(mktemp -d) && GIT_TERMINAL_PROMPT=0 git clone --filter=blob:none --sparse --depth=1 --quiet '" + repoUrl + "' \"$temp_dir\" 2>/dev/null && cd \"$temp_dir\" && git sparse-checkout set '" + pluginId + "' 2>/dev/null && mkdir -p '" + pluginDir + "' && rm -f \"$temp_dir/" + pluginId + "/settings.json\" && cp -r \"$temp_dir/" + pluginId
-        + "/.\" '" + pluginDir + "/'; exit_code=$?; rm -rf \"$temp_dir\"; exit $exit_code";
-
-    // Mark as installing
-    var newInstalling = Object.assign({}, root.installingPlugins);
-    newInstalling[pluginId] = true;
-    root.installingPlugins = newInstalling;
-
-    var downloadProcess = Qt.createQmlObject('import QtQuick; import Quickshell.Io; Process { command: ["sh", "-c", "' + downloadCmd.replace(/"/g, '\\"') + '"] }', root, "DownloadPlugin_" + pluginId);
-
-    downloadProcess.exited.connect(function (exitCode) {
-      // Mark as finished (remove from installing)
-      var currentInstalling = Object.assign({}, root.installingPlugins);
-      delete currentInstalling[pluginId];
-      root.installingPlugins = currentInstalling;
-
-      if (exitCode === 0) {
-        Logger.i("PluginService", "Downloaded plugin:", compositeKey);
-
-        // Load and validate manifest
-        var manifestPath = pluginDir + "/manifest.json";
-        loadManifest(manifestPath, function (success, manifest) {
-          if (success) {
-            var validation = PluginRegistry.validateManifest(manifest);
-            if (validation.valid) {
-              // Register plugin with source URL
-              var registeredKey = PluginRegistry.registerPlugin(manifest, source.url);
-              Logger.i("PluginService", "Installed plugin:", registeredKey);
-
-              // Update available plugins list
-              updatePluginInAvailable(pluginId, {
-                                        downloaded: true
-                                      });
-
-              if (callback)
-                callback(true, null, registeredKey);
-            } else {
-              Logger.e("PluginService", "Invalid manifest:", validation.error);
-              if (callback)
-                callback(false, "Invalid manifest: " + validation.error);
-            }
-          } else {
-            Logger.e("PluginService", "Failed to load manifest for:", compositeKey);
-            if (callback)
-              callback(false, "Failed to load manifest");
-          }
-        });
-      } else {
-        Logger.e("PluginService", "Failed to download plugin:", compositeKey);
-        if (callback)
-          callback(false, "Download failed");
-      }
-
-      downloadProcess.destroy();
+    var updating = skipCollisionCheck;
+    var activate = updating && PluginRegistry.isPluginEnabled(compositeKey);
+    var pending = Object.assign({}, root.installingPlugins);
+    pending[pluginId] = true;
+    root.installingPlugins = pending;
+    var download = installerProcess.createObject(root, {
+      command: ["python3", "-I", storeScript, source.url, pluginId, PluginRegistry.pluginsDir,
+                compositeKey, pluginMetadata.version || "", updating ? "update" : "install"]
     });
+    var candidate = null;
+    var accepted = false;
+    function confirm(ok) {
+      accepted = ok;
+      download.write(ok ? "accept\n" : "reject\n");
+    }
 
-    downloadProcess.running = true;
+    // The helper retains the old directory until the running shell accepts the candidate.
+    download.staged.connect(function (line) {
+      try {
+        candidate = JSON.parse(line);
+        if (!PluginRegistry.validateManifest(candidate).valid || candidate.id !== pluginId) {
+          confirm(false);
+          return;
+        }
+        if (updating)
+          PluginRegistry.incrementPluginLoadVersion(compositeKey);
+        if (activate)
+          loadPlugin(compositeKey, confirm, candidate);
+        else
+          confirm(true);
+      } catch (error) {
+        Logger.e("PluginService", "Could not activate candidate:", error);
+        confirm(false);
+      }
+    });
+    download.exited.connect(function (code) {
+      var current = Object.assign({}, root.installingPlugins);
+      delete current[pluginId];
+      root.installingPlugins = current;
+      download.destroy();
+      if (code !== 0 || !accepted) {
+        if (activate && root.loadedPlugins[compositeKey])
+          unloadPlugin(compositeKey, true);
+        if (callback)
+          callback(false, candidate ? "Plugin activation failed" : "Download or validation failed");
+        return;
+      }
+      var registeredKey = PluginRegistry.registerPlugin(candidate, source.url);
+      updatePluginInAvailable(registeredKey, {downloaded: true});
+      if (callback)
+        callback(true, null, registeredKey);
+    });
+    download.running = true;
   }
 
   // Uninstall a plugin (compositeKey is the full key like "abc123:my-plugin" or plain "my-plugin")
   function uninstallPlugin(compositeKey, callback) {
+    if (!PluginRegistry.validKey(compositeKey) || !PluginRegistry.isPluginDownloaded(compositeKey) ||
+        root.installingPlugins[PluginRegistry.parseCompositeKey(compositeKey).pluginId]) {
+      if (callback)
+        callback(false, "Invalid or busy plugin");
+      return;
+    }
     Logger.i("PluginService", "Uninstalling plugin:", compositeKey);
 
     // Disable and unload first
@@ -511,22 +501,14 @@ Singleton {
 
     var pluginDir = PluginRegistry.getPluginDir(compositeKey);
 
-    var removeProcess = Qt.createQmlObject(`
-      import QtQuick
-      import Quickshell.Io
-      Process {
-        command: ["rm", "-rf", "${pluginDir}"]
-      }
-    `, root, "RemovePlugin_" + compositeKey);
+    var removeProcess = commandProcess.createObject(root, {command: ["rm", "-rf", "--", pluginDir]});
 
     removeProcess.exited.connect(function (exitCode) {
       if (exitCode === 0) {
         PluginRegistry.unregisterPlugin(compositeKey);
         Logger.i("PluginService", "Uninstalled plugin:", compositeKey);
 
-        // Update available plugins list (use plain ID to match against availablePlugins)
-        var parsed = PluginRegistry.parseCompositeKey(compositeKey);
-        updatePluginInAvailable(parsed.pluginId, {
+        updatePluginInAvailable(compositeKey, {
                                   downloaded: false,
                                   enabled: false
                                 });
@@ -534,7 +516,7 @@ Singleton {
         if (callback)
           callback(true, null);
       } else {
-        Logger.e("PluginService", "Failed to uninstall plugin:", pluginId);
+        Logger.e("PluginService", "Failed to uninstall plugin:", compositeKey);
         if (callback)
           callback(false, "Failed to remove plugin files");
       }
@@ -569,9 +551,7 @@ Singleton {
       }
     }
 
-    // Update available plugins list (use plain ID to match against availablePlugins)
-    var parsed = PluginRegistry.parseCompositeKey(compositeKey);
-    updatePluginInAvailable(parsed.pluginId, {
+    updatePluginInAvailable(compositeKey, {
                               enabled: true
                             });
     root.pluginEnabled(compositeKey);
@@ -636,22 +616,20 @@ Singleton {
   }
 
   // Disable a plugin (compositeKey is the full key like "abc123:my-plugin" or plain "my-plugin")
-  function disablePlugin(compositeKey) {
+  function disablePlugin(compositeKey, preserveSettings) {
     if (!PluginRegistry.isPluginEnabled(compositeKey)) {
       Logger.w("PluginService", "Plugin already disabled:", compositeKey);
       return true;
     }
 
     // Remove plugin widget from bar before unloading
-    var widgetId = "plugin:" + compositeKey;
-    removeWidgetFromBar(widgetId);
+    if (!preserveSettings)
+      removeWidgetFromBar("plugin:" + compositeKey);
 
     PluginRegistry.setPluginEnabled(compositeKey, false);
-    unloadPlugin(compositeKey);
+    unloadPlugin(compositeKey, preserveSettings);
 
-    // Update available plugins list (use plain ID to match against availablePlugins)
-    var parsed = PluginRegistry.parseCompositeKey(compositeKey);
-    updatePluginInAvailable(parsed.pluginId, {
+    updatePluginInAvailable(compositeKey, {
                               enabled: false
                             });
     root.pluginDisabled(compositeKey);
@@ -772,15 +750,19 @@ Singleton {
   }
 
   // Load a plugin
-  function loadPlugin(pluginId) {
+  function loadPlugin(pluginId, callback, candidate) {
     if (root.loadedPlugins[pluginId]) {
       Logger.w("PluginService", "Plugin already loaded:", pluginId);
+      if (callback)
+        callback(!root.hasPluginError(pluginId));
       return;
     }
 
-    var manifest = PluginRegistry.getPluginManifest(pluginId);
+    var manifest = candidate || PluginRegistry.getPluginManifest(pluginId);
     if (!manifest) {
       Logger.e("PluginService", "Cannot load: manifest not found for:", pluginId);
+      if (callback)
+        callback(false);
       return;
     }
 
@@ -815,7 +797,9 @@ Singleton {
         if (mainComponent.status === Component.Ready) {
           // Get the plugin container from shell.qml (must be in graphics scene)
           if (!root.pluginContainer) {
-            Logger.e("PluginService", "Plugin container not set. Shell must set PluginService.pluginContainer.");
+            root.recordPluginError(pluginId, "main", "Plugin container not set");
+            if (callback)
+              callback(false);
             return;
           }
 
@@ -831,7 +815,7 @@ Singleton {
           } else {
             root.recordPluginError(pluginId, "main", "Failed to instantiate Main.qml");
           }
-        } else if (mainComponent.status === Component.Error) {
+        } else {
           root.recordPluginError(pluginId, "main", mainComponent.errorString());
         }
       }
@@ -852,7 +836,7 @@ Singleton {
 
           // Now that the widget is registered, bump widgetsRevision so the bar can render it
           BarService.widgetsRevision++;
-        } else if (widgetComponent.status === Component.Error) {
+        } else {
           root.recordPluginError(pluginId, "barWidget", widgetComponent.errorString());
         }
       }
@@ -870,7 +854,7 @@ Singleton {
           // Register with DesktopWidgetRegistry
           DesktopWidgetRegistry.registerPluginWidget(pluginId, desktopWidgetComponent, manifest.metadata);
           Logger.i("PluginService", "Loaded desktop widget for plugin:", pluginId);
-        } else if (desktopWidgetComponent.status === Component.Error) {
+        } else {
           root.recordPluginError(pluginId, "desktopWidget", desktopWidgetComponent.errorString());
         }
       }
@@ -888,7 +872,7 @@ Singleton {
           // Register with LauncherProviderRegistry
           LauncherProviderRegistry.registerPluginProvider(pluginId, launcherProviderComponent, manifest.metadata);
           Logger.i("PluginService", "Loaded launcher provider for plugin:", pluginId);
-        } else if (launcherProviderComponent.status === Component.Error) {
+        } else {
           root.recordPluginError(pluginId, "launcherProvider", launcherProviderComponent.errorString());
         }
       }
@@ -906,19 +890,22 @@ Singleton {
           // Register with ControlCenterWidgetRegistry
           ControlCenterWidgetRegistry.registerPluginWidget(pluginId, ccWidgetComponent, manifest.metadata);
           Logger.i("PluginService", "Loaded control center widget for plugin:", pluginId);
-        } else if (ccWidgetComponent.status === Component.Error) {
+        } else {
           root.recordPluginError(pluginId, "controlCenterWidget", ccWidgetComponent.errorString());
         }
       }
 
-      Logger.i("PluginService", "Plugin loaded:", pluginId);
-      root.pluginLoaded(pluginId);
+      var loaded = !root.hasPluginError(pluginId);
+      if (loaded) {
+        Logger.i("PluginService", "Plugin loaded:", pluginId);
+        root.pluginLoaded(pluginId);
+      }
 
       // Set up hot reload watcher if enabled
       setupPluginFileWatcher(pluginId);
 
-      // Notify that this plugin finished loading (for init tracking)
-      root._onPluginLoadComplete();
+      if (callback)
+        callback(loaded);
     });
   }
 
@@ -1310,14 +1297,7 @@ Singleton {
 
   // Load manifest from file
   function loadManifest(manifestPath, callback) {
-    var readProcess = Qt.createQmlObject(`
-      import QtQuick
-      import Quickshell.Io
-      Process {
-        command: ["cat", "${manifestPath}"]
-        stdout: StdioCollector {}
-      }
-    `, root, "ReadManifest_" + Date.now());
+    var readProcess = commandProcess.createObject(root, {command: ["cat", "--", manifestPath]});
 
     readProcess.exited.connect(function (exitCode) {
       if (exitCode === 0) {
@@ -1340,9 +1320,10 @@ Singleton {
   }
 
   // Update plugin metadata in available plugins list
-  function updatePluginInAvailable(pluginId, updates) {
+  function updatePluginInAvailable(compositeKey, updates) {
     for (var i = 0; i < root.availablePlugins.length; i++) {
-      if (root.availablePlugins[i].id === pluginId) {
+      var entry = root.availablePlugins[i];
+      if (PluginRegistry.generateCompositeKey(entry.id, entry.source.url) === compositeKey) {
         for (var key in updates) {
           root.availablePlugins[i][key] = updates[key];
         }
@@ -1494,12 +1475,18 @@ Singleton {
   function updateAllPlugins(callback) {
     var pluginIds = Object.keys(root.pluginUpdates);
     var currentIndex = 0;
+    var failures = [];
+    root.updatingAllPlugins = true;
 
     function updateNext() {
       if (currentIndex >= pluginIds.length) {
-        ToastService.showNotice(I18n.tr("panels.plugins.title"), I18n.tr("panels.plugins.update-all-success"));
+        root.updatingAllPlugins = false;
+        if (failures.length > 0)
+          ToastService.showError(I18n.tr("panels.plugins.title"), failures.join("\n"));
+        else if (pluginIds.length > 0)
+          ToastService.showNotice(I18n.tr("panels.plugins.title"), I18n.tr("panels.plugins.update-all-success"));
         if (callback)
-          callback();
+          callback(failures.length === 0, failures);
         return;
       }
 
@@ -1508,7 +1495,10 @@ Singleton {
 
       root.updatePlugin(pluginId, function (success, error) {
         if (!success) {
-          Logger.w("PluginService", "Failed to auto-update", pluginId + ":", error);
+          failures.push(I18n.tr("panels.plugins.update-error", {
+                                  "plugin": pluginId,
+                                  "error": error || I18n.tr("common.error")
+                                }));
         }
         Qt.callLater(updateNext);
       });
@@ -1556,18 +1546,15 @@ Singleton {
       Logger.d("PluginService", "Plugin requires Hydra v" + availablePlugin.minHydraVersion);
     }
 
-    // Backup entire bar layout (global + screen overrides)
-    var barBackup = {
-      left: JSON.parse(JSON.stringify(Settings.data.bar.widgets.left || [])),
-      center: JSON.parse(JSON.stringify(Settings.data.bar.widgets.center || [])),
-      right: JSON.parse(JSON.stringify(Settings.data.bar.widgets.right || []))
-    };
-    var screenOverridesBackup = JSON.parse(JSON.stringify(Settings.data.bar.screenOverrides || []));
-    Logger.d("PluginService", "Backed up bar layout (global + screen overrides)");
-
-    // Backup desktop widget settings (includes this plugin's widgets)
-    var desktopWidgetsBackup = JSON.parse(JSON.stringify(Settings.data.desktopWidgets.monitorWidgets || []));
-    Logger.d("PluginService", "Backed up desktop widget settings");
+    if (root.updatingPluginId || root.installingPlugins[availablePlugin.id] ||
+        PluginRegistry.generateCompositeKey(availablePlugin.id, availablePlugin.source.url) !== pluginId) {
+      if (callback)
+        callback(false, "Plugin update busy or source mismatch");
+      return;
+    }
+    var wasEnabled = PluginRegistry.isPluginEnabled(pluginId);
+    var previous = PluginRegistry.getPluginManifest(pluginId);
+    root.updatingPluginId = pluginId;
 
     // Close any open panels for this plugin before update
     for (var slotNum = 1; slotNum <= 2; slotNum++) {
@@ -1582,61 +1569,55 @@ Singleton {
       }
     }
 
-    // Disable plugin (this removes widgets and unloads code)
-    if (PluginRegistry.isPluginEnabled(pluginId)) {
-      disablePlugin(pluginId);
+    // As with hot reload, unload code without rewriting the user's layout or enabled state.
+    if (wasEnabled) {
+      BarService.destroyPluginWidgetInstances(pluginId);
+      unloadPlugin(pluginId, true);
     }
 
-    // Now install the new version (reuse installPlugin logic, skip collision check since we're updating)
-    installPlugin(availablePlugin, true, function (success, error) {
+    function finish(success, error) {
+      root.updatingPluginId = "";
       if (success) {
-        Logger.i("PluginService", "Plugin updated successfully:", pluginId);
-
-        // Increment load version to invalidate Qt component cache
-        PluginRegistry.incrementPluginLoadVersion(pluginId);
-
-        // Re-enable the plugin first, so the new component is registered
-        // Skip adding to bar since we'll restore the layout from backup
-        enablePlugin(pluginId, true);
-
-        // Then restore bar layout (so BarWidgetLoaders can find the new component)
-        Settings.data.bar.widgets.left = barBackup.left;
-        Settings.data.bar.widgets.center = barBackup.center;
-        Settings.data.bar.widgets.right = barBackup.right;
-        Settings.data.bar.screenOverrides = screenOverridesBackup;
-        Logger.d("PluginService", "Restored bar layout (global + screen overrides)");
-
-        // Restore desktop widget settings
-        Settings.data.desktopWidgets.monitorWidgets = desktopWidgetsBackup;
-        Logger.d("PluginService", "Restored desktop widget settings");
-
-        // Persist restored layout immediately to prevent race with file watcher reload
-        // (the earlier disablePlugin write triggers a reload that can overwrite the restore)
-        Settings.saveImmediate();
-
-        // Remove from updates list
         var updates = Object.assign({}, root.pluginUpdates);
         delete updates[pluginId];
         root.pluginUpdates = updates;
-
-        if (callback)
-          callback(true, null);
+        Logger.i("PluginService", "Plugin updated successfully:", pluginId);
       } else {
         Logger.e("PluginService", "Failed to update plugin:", pluginId, error);
-
-        // Restore bar layout even on failure (global + screen overrides)
-        Settings.data.bar.widgets.left = barBackup.left;
-        Settings.data.bar.widgets.center = barBackup.center;
-        Settings.data.bar.widgets.right = barBackup.right;
-        Settings.data.bar.screenOverrides = screenOverridesBackup;
-
-        // Restore desktop widget settings even on failure
-        Settings.data.desktopWidgets.monitorWidgets = desktopWidgetsBackup;
-        Settings.saveImmediate();
-
-        if (callback)
-          callback(false, error);
       }
+      if (callback)
+        callback(success, error);
+    }
+
+    installPlugin(availablePlugin, true, function (success, error, registeredKey) {
+      if (success && registeredKey !== pluginId) {
+        success = false;
+        error = "Unexpected plugin ID";
+      }
+      if (success || !wasEnabled) {
+        finish(success, error);
+        return;
+      }
+
+      function restored(loaded) {
+        if (!loaded) {
+          disablePlugin(pluginId, true);
+          var reason = I18n.tr("panels.plugins.settings-error-not-loaded");
+          finish(false, error ? error + ": " + reason : reason);
+          return;
+        }
+        finish(success, error);
+      }
+
+      // Verify that the old release is back before restarting it.
+      loadManifest(PluginRegistry.getPluginDir(pluginId) + "/manifest.json", function (read, manifest) {
+        if (!read || !previous || !PluginRegistry.validateManifest(manifest).valid || manifest.id !== previous.id || manifest.version !== previous.version) {
+          restored(false);
+          return;
+        }
+        PluginRegistry.incrementPluginLoadVersion(pluginId);
+        loadPlugin(pluginId, restored);
+      });
     });
   }
 
