@@ -32,7 +32,7 @@ Singleton {
   property bool wasIdle: false
   property bool _intervalTrackable: false
   property var _recentIntervals: []
-  property bool _directoryReady: false
+  property bool _canPersist: false
   property bool _saveInProgress: false
   property double _revision: 0
   property double _savingRevision: -1
@@ -457,16 +457,40 @@ Singleton {
     id: ensureDirProcess
     command: ["mkdir", "-p", "--", root.stateDir]
     onExited: exitCode => {
-      root._directoryReady = exitCode === 0;
-      if (!root._directoryReady)
+      root._canPersist = exitCode === 0;
+      if (!root._canPersist)
         Logger.e("ScreenTimeService", "Cannot create state directory:", root.stateDir);
       root._loadStorage();
+    }
+  }
+
+  // Atomic saves replace the directory entry, leaving this inode intact.
+  // Never replace an earlier backup, even if it is a link or a directory.
+  Process {
+    id: preserveHistory
+    readonly property string backupPath: root.stateFilePath + ".invalid"
+    command: ["ln", "-LT", "--", root.stateFilePath, backupPath]
+    // A launch failure changes running without emitting exited.
+    onRunningChanged: {
+      if (!running && !root.isLoaded)
+        root._blockStorage("Cannot start history backup");
+    }
+    onExited: exitCode => {
+      if (exitCode !== 0) {
+        root._blockStorage("Cannot preserve invalid history at " + backupPath);
+        return;
+      }
+      Logger.w("ScreenTimeService", "Invalid screen usage preserved at:", backupPath);
+      root._loadLegacy();
     }
   }
 
 
   FileView {
     id: storageFileView
+    property int readError: FileViewError.Unknown
+    onLoaded: readError = FileViewError.Success
+    onLoadFailed: error => readError = error
     path: root.stateFilePath
     preload: false
     blockLoading: true
@@ -504,12 +528,31 @@ Singleton {
     if (root.isLoaded)
       return;
     const state = storageFileView.text();
-    if (state.trim() && root._loadData(state)) {
-      root._persistedText = state;
-      root._markDirty();
-      root._persist();
+    if (storageFileView.readError === FileViewError.FileNotFound) {
+      root._loadLegacy();
       return;
     }
+    if (storageFileView.readError !== FileViewError.Success) {
+      root._blockStorage("Cannot read history: " + FileViewError.toString(storageFileView.readError));
+      return;
+    }
+    if (!root._loadData(state)) {
+      preserveHistory.running = true;
+      return;
+    }
+    root._persistedText = state;
+    root._markDirty();
+    root._persist();
+  }
+
+  function _blockStorage(reason) {
+    root._canPersist = false;
+    Logger.e("ScreenTimeService", reason, "Screen usage saves disabled until restart:", root.stateFilePath);
+    if (!root.isLoaded)
+      root._loadData("{}");
+  }
+
+  function _loadLegacy() {
     const sources = [root.legacyCacheFilePath, root.legacyRaellFilePath];
     for (const path of sources) {
       legacyFileView.path = path;
@@ -527,17 +570,20 @@ Singleton {
 
   function _loadData(text) {
     try {
-      const parsed = JSON.parse(text || "{}");
+      const parsed = JSON.parse(text);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+        return false;
+      if (parsed.version !== undefined && parsed.version !== 1 && parsed.version !== 2)
         return false;
       const source = parsed.days === undefined ? parsed : parsed.days;
       if (!source || typeof source !== "object" || Array.isArray(source))
         return false;
-      const retained = root._pruneHistory(source);
-      const normalized = {};
+      const retained = root._pruneHistory(source, true);
+      if (!retained)
+        return false;
       for (const key of Object.keys(retained))
-        normalized[key] = root._normalizeDay(retained[key]);
-      root.days = normalized;
+        retained[key] = root._normalizeDay(retained[key]);
+      root.days = retained;
     } catch (e) {
       Logger.w("ScreenTimeService", "Cannot parse screen usage:", e);
       return false;
@@ -638,25 +684,30 @@ Singleton {
     };
   }
 
-  function _pruneHistory(daysObj) {
+  function _pruneHistory(daysObj, validate = false) {
     const today = new Date();
     const oldest = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29, 12);
     const oldestKey = root._dateKey(oldest);
     const newestKey = root._dateKey(today);
     const retained = {};
     for (const key of Object.keys(daysObj || {})) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || key < oldestKey || key > newestKey)
-        continue;
-      const parts = key.split("-").map(Number);
-      const date = new Date(parts[0], parts[1] - 1, parts[2], 12);
       const day = daysObj[key];
-      if (root._dateKey(date) === key && day && typeof day === "object" && !Array.isArray(day))
+      if (validate) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !day || typeof day !== "object" || Array.isArray(day))
+          return null;
+        const parts = key.split("-").map(Number);
+        if (root._dateKey(new Date(parts[0], parts[1] - 1, parts[2], 12)) !== key)
+          return null;
+      }
+      if (key >= oldestKey && key <= newestKey)
         retained[key] = day;
     }
     return retained;
   }
 
   function _markDirty() {
+    if (!root._canPersist)
+      return;
     root._revision++;
     root.dirty = true;
     if (!persistDebounceTimer.running)
@@ -664,7 +715,7 @@ Singleton {
   }
 
   function _persist() {
-    if (!root.isLoaded || !root.dirty || !root._directoryReady || root._saveInProgress)
+    if (!root.isLoaded || !root.dirty || !root._canPersist || root._saveInProgress)
       return;
 
     const dataStr = JSON.stringify({
@@ -685,6 +736,11 @@ Singleton {
       if (root._lastSaveFailed) {
         storageFileView.reload();
         storageFileView.text();
+        if (storageFileView.readError !== FileViewError.Success && storageFileView.readError !== FileViewError.FileNotFound) {
+          root._saveInProgress = false;
+          root._blockStorage("Cannot re-read history: " + FileViewError.toString(storageFileView.readError));
+          return;
+        }
         root._lastSaveFailed = false;
       }
       storageFileView.setText(dataStr);
