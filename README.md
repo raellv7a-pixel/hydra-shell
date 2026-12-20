@@ -32,6 +32,47 @@ Com Qt 6.12, os tokens da Hydra vêm de `qs.Commons.HydraColor`
 (`Commons/HydraColor.qml`). O nome evita colisão com o singleton `QtQuick.Color`
 introduzido nessa versão; componentes e extensões devem usar `HydraColor.*`.
 
+## Proteção dos dados e da sessão
+
+- **Instalação (H05).** Para atualizar outro checkout, a Hydra só avança a
+  branch instalada se ela for ancestral da revisão buscada. Se houver alterações
+  locais ou commits exclusivos, reconcilie-os antes de repetir. Um diretório
+  limpo não garante que todos os commits estejam na origem.
+- **Bloqueio (H01).** O lançador, o menu, os atalhos IPC e a inatividade pedem
+  o bloqueio pelo mesmo serviço. O comando personalizado de inatividade tem
+  prioridade sobre o da sessão; sem comandos, a Hydra usa `loginctl lock-session`.
+  Pedir o bloqueio não comprova que ele ocorreu: os hooks e as pausas de coleta
+  dependem do `LockedHint` da sessão no logind. É necessário um bloqueador que
+  atenda ao pedido e informe o estado. O tema SDDM não substitui esse bloqueador.
+- **Atalhos (H08).** Se o provisionamento ou a sincronização da Edge Shelf
+  encontrar uma edição mais recente, a operação é recusada em vez de regravar
+  dados antigos. Recarregue os atalhos e repita a operação.
+- **Tempo de tela (H07).** Antes de recuperar um histórico inválido, a Hydra
+  preserva o arquivo ao lado do original, com sufixo `.invalid`. Se a cópia já
+  existir, a preservação falhar ou a leitura for negada, a sessão continua
+  contando apenas em memória. Guarde os arquivos, corrija o acesso ou mova a
+  cópia anterior para outro local e reinicie a Hydra. Não apague a única cópia.
+
+### Fontes e atualizações de plugins
+
+Use apenas repositórios HTTPS de confiança, sem credenciais, parâmetros ou
+fragmentos na URL. A consulta usa argumentos separados, não comandos de shell
+montados com dados do catálogo. O identificador começa com letra ou número ASCII
+e aceita também ponto, hífen e sublinhado. O manifesto precisa corresponder ao
+plugin e à versão solicitados, com entradas locais existentes e sem links
+simbólicos. Isso reduz o risco de trocar arquivos fora do plugin, mas **não
+isola o código QML** de uma fonte em que você decidiu confiar (H04).
+
+A atualização prepara o diretório novo separadamente, preserva `settings.json`
+e substitui a árvore inteira para não deixar arquivos obsoletos. Exige GNU
+`mv --exchange --no-copy` e suporte do sistema de arquivos à troca atômica.
+Sem esse suporte, a atualização falha em vez de copiar por cima. Para plugins
+ativos, a versão anterior fica disponível até a confirmação de carga; em caso
+de recusa, a Hydra desfaz a troca e tenta recarregar a versão anterior. Plugins
+desativados permanecem desativados e não são executados para testar a atualização
+(H02/H03). O lote continua após uma falha e informa quais itens falharam, sem
+anunciar sucesso geral (H16).
+
 ## Variantes visuais globais
 
 Em **Configurações → Interface do usuário → Aparência → Aparência do shell**,
