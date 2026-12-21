@@ -1,3 +1,4 @@
+import io
 import json
 import subprocess
 from pathlib import Path
@@ -299,6 +300,13 @@ class UmbrielKeybindsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'controlados externamente'):
             binds.commit(binds.defaults())
         self.assertEqual(binds.MASTER.read_bytes(), original)
+        self.assertFalse(binds.OWNED.exists())
+        with patch.object(sys, 'argv', ['umbriel_keybinds.py', 'state']), \
+                patch('sys.stdout', new_callable=io.StringIO) as output:
+            binds.main()
+        payload = json.loads(output.getvalue())
+        self.assertIn('personal.toml', str(payload['owners']))
+        self.assertEqual(payload['state'], binds.defaults())
         self.assertFalse(binds.OWNED.exists())
 
     def test_external_state_change_between_load_and_save_is_preserved(self):

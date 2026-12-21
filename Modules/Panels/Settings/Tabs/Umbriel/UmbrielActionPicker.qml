@@ -17,58 +17,111 @@ ColumnLayout {
   signal selected(string action)
   property bool pickerOpen: false
   property bool advancedOpen: false
+  readonly property var actionDescriptionKeys: ({
+    "overview-toggle": "panels.umbriel.picker-description-overview-toggle",
+    "overview-open": "panels.umbriel.picker-description-overview-open",
+    "overview-close": "panels.umbriel.picker-description-overview-close",
+    "workspace-next": "panels.umbriel.picker-description-workspace-next",
+    "workspace-previous": "panels.umbriel.picker-description-workspace-previous",
+    "workspace-switch": "panels.umbriel.picker-description-workspace-switch",
+    "scratchpad-toggle": "panels.umbriel.picker-description-scratchpad-toggle",
+    "window-close": "panels.umbriel.picker-description-window-close",
+    "window-toggle-floating": "panels.umbriel.picker-description-window-toggle-floating",
+    "window-toggle-fullscreen": "panels.umbriel.picker-description-window-toggle-fullscreen",
+    "cheatsheet-toggle": "panels.umbriel.picker-description-cheatsheet-toggle"
+  })
+  readonly property var categoryKeys: ({
+    "Aplicativos": "panels.umbriel.action-category-apps",
+    "Foco": "panels.umbriel.action-category-focus",
+    "Mover e redimensionar": "panels.umbriel.action-category-move-size",
+    "Janelas": "panels.umbriel.action-category-windows",
+    "Scratchpads": "panels.umbriel.action-category-scratchpads",
+    "Workspaces": "panels.umbriel.action-category-workspaces",
+    "Visão Geral": "panels.umbriel.action-category-overview",
+    "Sistema": "panels.umbriel.action-category-system",
+    "Screencast": "panels.umbriel.action-category-screencasting",
+    "Scratchpad": "panels.umbriel.action-category-scratchpads",
+    "Overview": "panels.umbriel.action-category-overview",
+    "Apps": "panels.umbriel.action-category-apps",
+    "System": "panels.umbriel.action-category-system",
+    "Screencasting": "panels.umbriel.action-category-screencasting"
+  })
   readonly property string displayAction: {
-    if (!action) return I18n.tr("panels.umbriel.picker-none");
+    if (!action)
+      return I18n.tr("panels.umbriel.picker-none");
     const key = action.split(/\s+/, 1)[0];
     const item = catalog.find(entry => entry.key === key);
     return item ? descriptionFor(item) + (action.length > key.length ? " · " + action.slice(key.length + 1) : "") : action;
-  }
-  onSelected: {
-    pickerOpen = false;
-    advancedOpen = false;
-    pendingAction = "";
-    pendingRequired = false;
-    pendingHint = "";
-    query = "";
-    actionSearch.text = "";
   }
   Layout.fillWidth: true
   spacing: Style.marginS
 
   readonly property var matches: {
     const q = query.toLowerCase().trim();
-    return q ? catalog.filter(item => (item.key + " " + item.name + " " + item.category + " " + root.descriptionFor(item)).toLowerCase().includes(q)).slice(0, 8) : [];
+    return q ? catalog.filter(item => (item.key + " " + item.name + " " + item.category + " " + displayCategory(item.category) + " " + descriptionFor(item)).toLowerCase().includes(q)).slice(0, 8) : [];
+  }
+  function resetPending() {
+    pendingAction = "";
+    pendingRequired = false;
+    pendingHint = "";
+    argumentInput.text = "";
+  }
+  function resetPicker() {
+    resetPending();
+    query = "";
+    actionSearch.text = "";
+  }
+  function emitSelection(value) {
+    pickerOpen = false;
+    advancedOpen = false;
+    resetPicker();
+    root.selected(value);
   }
   function togglePicker() {
     pickerOpen = !pickerOpen;
     if (!pickerOpen) {
       advancedOpen = false;
-      pendingAction = "";
-      pendingRequired = false;
-      pendingHint = "";
-      query = "";
-      actionSearch.text = "";
+      resetPicker();
     }
   }
+  function chooseAction(item) {
+    if (!item)
+      return;
+    pendingAction = item.key;
+    pendingRequired = !!item.required;
+    pendingHint = item.argument || "";
+    argumentInput.text = "";
+    if (!pendingRequired && pendingHint === "")
+      root.emitSelection(pendingAction);
+  }
+  function confirmWithoutArgument() {
+    if (!pendingAction || pendingRequired)
+      return;
+    root.emitSelection(pendingAction);
+  }
+  function confirmWithArgument() {
+    const argument = argumentInput.text.trim();
+    if (!pendingAction || !argument)
+      return;
+    root.emitSelection(pendingAction + " " + argument);
+  }
+  function displayCategory(category) {
+    const key = root.categoryKeys[category];
+    return key ? I18n.tr(key) : category;
+  }
   function descriptionFor(item) {
-    const pt = {
-      "overview-toggle": "Alternar Visão Geral",
-      "overview-open": "Abrir Visão Geral",
-      "overview-close": "Fechar Visão Geral",
-      "workspace-next": "Próximo workspace",
-      "workspace-previous": "Workspace anterior",
-      "workspace-switch": "Ir para workspace",
-      "scratchpad-toggle": "Mostrar ou ocultar scratchpad",
-      "window-close": "Fechar janela",
-      "window-toggle-floating": "Alternar janela flutuante",
-      "window-toggle-fullscreen": "Alternar tela cheia",
-      "cheatsheet-toggle": "Mostrar ou ocultar atalhos"
-    };
-    return I18n.langCode.startsWith("pt") && pt[item.key] ? pt[item.key] : item.name;
+    const key = root.actionDescriptionKeys[item.key];
+    return key && I18n.hasTranslation(key) ? I18n.tr(key) : item.name;
   }
 
   Component.onCompleted: UmbrielActionStore.ensureLoaded()
-  NText { visible: UmbrielActionStore.error !== ""; text: UmbrielActionStore.error; color: HydraColor.mError; Layout.fillWidth: true; wrapMode: Text.Wrap }
+  NText {
+    visible: UmbrielActionStore.error !== ""
+    text: UmbrielActionStore.error
+    color: HydraColor.mError
+    Layout.fillWidth: true
+    wrapMode: Text.Wrap
+  }
   NText {
     text: root.label
     color: HydraColor.mOnSurfaceVariant
@@ -96,7 +149,11 @@ ColumnLayout {
       anchors.leftMargin: Style.marginL
       anchors.rightMargin: Style.marginL
       spacing: Style.marginM
-      NIcon { icon: "bolt"; color: root.pickerOpen || selectorHover.containsMouse ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurfaceVariant; pointSize: Style.fontSizeM }
+      NIcon {
+        icon: "bolt"
+        color: root.pickerOpen || selectorHover.containsMouse ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurfaceVariant
+        pointSize: Style.fontSizeM
+      }
       NText {
         Layout.fillWidth: true
         text: root.displayAction
@@ -134,33 +191,47 @@ ColumnLayout {
       delegate: NButton {
         required property var modelData
         Layout.fillWidth: true
-        backgroundColor: HydraColor.mSurfaceContainerHigh
-        textColor: HydraColor.mOnSurface
+        backgroundColor: root.pendingAction === modelData.key ? HydraColor.mSecondaryContainer : HydraColor.mSurfaceContainerHigh
+        textColor: root.pendingAction === modelData.key ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurface
         hoverColor: HydraColor.mSurfaceContainerHighest
         textHoverColor: HydraColor.mOnSurface
-        text: modelData.category + " · " + root.descriptionFor(modelData)
+        text: root.displayCategory(modelData.category) + " · " + root.descriptionFor(modelData)
         tooltipText: modelData.name + " (" + modelData.signature + ")"
-        onClicked: {
-          root.pendingAction = modelData.key;
-          root.pendingRequired = modelData.required;
-          root.pendingHint = modelData.argument;
-          if (!modelData.required)
-            root.selected(modelData.key);
-        }
+        onClicked: root.chooseAction(modelData)
       }
     }
     NTextInput {
       id: argumentInput
       Layout.fillWidth: true
       visible: root.pendingRequired || root.pendingHint !== ""
-      label: "Argumento " + root.pendingHint
-      placeholderText: "Digite o valor do argumento"
+      label: root.pendingRequired ? I18n.tr("panels.umbriel.picker-argument-label", {
+                                               "hint": root.pendingHint
+                                             }) : I18n.tr("panels.umbriel.picker-argument-optional-label", {
+                                                            "hint": root.pendingHint
+                                                          })
+      placeholderText: I18n.tr("panels.umbriel.picker-argument-placeholder")
     }
-    NButton {
-      visible: root.pendingRequired || (root.pendingHint !== "" && argumentInput.text.trim() !== "")
-      text: "Usar ação com argumento"
-      enabled: argumentInput.text.trim() !== ""
-      onClicked: root.selected(root.pendingAction + " " + argumentInput.text.trim())
+    RowLayout {
+      Layout.fillWidth: true
+      visible: root.pendingAction !== ""
+      spacing: Style.marginS
+      NButton {
+        Layout.fillWidth: true
+        visible: !root.pendingRequired
+        text: I18n.tr("panels.umbriel.picker-use-without-argument")
+        backgroundColor: HydraColor.mSurfaceContainerHigh
+        textColor: HydraColor.mOnSurface
+        hoverColor: HydraColor.mSurfaceContainerHighest
+        textHoverColor: HydraColor.mOnSurface
+        onClicked: root.confirmWithoutArgument()
+      }
+      NButton {
+        Layout.fillWidth: true
+        visible: root.pendingRequired || root.pendingHint !== ""
+        text: I18n.tr("panels.umbriel.picker-use-argument")
+        enabled: argumentInput.text.trim() !== ""
+        onClicked: root.confirmWithArgument()
+      }
     }
     NButton {
       text: root.advancedOpen ? I18n.tr("panels.umbriel.picker-custom-hide") : I18n.tr("panels.umbriel.picker-custom-show")
@@ -180,7 +251,7 @@ ColumnLayout {
       onEditingFinished: {
         const value = text.trim();
         if (value)
-          root.selected(value);
+          root.emitSelection(value);
       }
     }
   }

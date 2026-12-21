@@ -22,11 +22,6 @@ NSettingsGroupPage {
   }
 
   property string specificFolderMonitorName: ""
-  summaries: ({
-                automation: Settings.data.wallpaper.automationEnabled ? I18n.tr("settings.content.rotation-summary", {
-                                                                                  minutes: Math.round(Settings.data.wallpaper.randomIntervalSec / 60)
-                                                                                }) : I18n.tr("common.disabled")
-              })
 
   groups: [
     {

@@ -11,7 +11,13 @@ ColumnLayout {
   spacing: Style.marginL
   Layout.fillWidth: true
 
+  signal openCatalogRequested
+
   readonly property bool updateBusy: PluginService.updatingAllPlugins || PluginService.updatingPluginId !== ""
+  readonly property bool hasInstalledPlugins: {
+    void root.installedPluginsRefreshCounter;
+    return PluginRegistry.getAllInstalledPluginIds().length > 0;
+  }
   property int installedPluginsRefreshCounter: 0
 
   function stripAuthorEmail(author) {
@@ -57,7 +63,7 @@ ColumnLayout {
       text: isChecking ? I18n.tr("panels.plugins.checking-for-updates") : I18n.tr("panels.plugins.check-for-updates")
       icon: "refresh"
       enabled: !isChecking && !root.updateBusy
-      visible: Object.keys(PluginService.pluginUpdates).length === 0
+      visible: root.hasInstalledPlugins && Object.keys(PluginService.pluginUpdates).length === 0
       Layout.fillWidth: true
       onClicked: PluginService.checkForUpdates()
     }
@@ -80,8 +86,6 @@ ColumnLayout {
   }
   // Installed plugins list
   NSettingsSection {
-    title: I18n.tr("common.installed")
-    icon: "plugin"
 
     Repeater {
       id: installedPluginsRepeater
@@ -392,10 +396,18 @@ ColumnLayout {
     }
 
     NLabel {
-      visible: PluginRegistry.getAllInstalledPluginIds().length === 0
+      visible: !root.hasInstalledPlugins
       label: I18n.tr("panels.plugins.installed-no-plugins-label")
       description: I18n.tr("panels.plugins.installed-no-plugins-description")
       Layout.fillWidth: true
+    }
+
+    NButton {
+      visible: !root.hasInstalledPlugins
+      text: I18n.tr("panels.plugins.open-catalog-action")
+      icon: "download"
+      Layout.fillWidth: true
+      onClicked: root.openCatalogRequested()
     }
   }
 

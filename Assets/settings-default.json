@@ -170,7 +170,8 @@
     "translucentWidgets": false,
     "panelsAttachedToBar": true,
     "settingsPanelMode": "window",
-    "settingsPanelSideBarCardStyle": false
+    "settingsPanelSideBarCardStyle": false,
+    "settingsIconStyle": "tabler"
   },
   "location": {
     "name": "",

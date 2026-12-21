@@ -44,8 +44,6 @@ ColumnLayout {
 
   // Location
   NSettingsSection {
-    title: I18n.tr("common.location")
-    icon: "map-pin"
 
     // Auto-locate
     RowLayout {

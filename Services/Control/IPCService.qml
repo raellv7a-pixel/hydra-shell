@@ -18,6 +18,7 @@ import qs.Services.Power
 import qs.Services.System
 import qs.Services.Theming
 import qs.Services.UI
+import "../../Helpers/SettingsNavigation.js" as SettingsNavigation
 
 Singleton {
   id: root
@@ -124,27 +125,36 @@ Singleton {
                                             "wallpaper": SettingsPanel.Tab.Wallpaper,
                                             "security": SettingsPanel.Tab.Security,
                                             "idle": SettingsPanel.Tab.Idle,
-                                            "umbriel": SettingsPanel.Tab.Umbriel
+                                            "umbriel": SettingsPanel.Tab.Umbriel,
+                                            "umbrielkeybinds": SettingsPanel.Tab.Umbriel,
+                                            "umbrieloverview": SettingsPanel.Tab.UmbrielOverview,
+                                            "umbrielworkspaces": SettingsPanel.Tab.UmbrielWorkspaces,
+                                            "umbrielfocus": SettingsPanel.Tab.UmbrielFocus,
+                                            "umbrielswitcher": SettingsPanel.Tab.UmbrielSwitcher,
+                                            "umbrielinteraction": SettingsPanel.Tab.UmbrielInteraction,
+                                            "umbrielcorners": SettingsPanel.Tab.UmbrielHotCorners,
+                                            "umbrielsharing": SettingsPanel.Tab.UmbrielSharing,
+                                            "umbriellayout": SettingsPanel.Tab.UmbrielLayout,
+                                            "umbrielinput": SettingsPanel.Tab.UmbrielInput,
+                                            "umbrielrules": SettingsPanel.Tab.UmbrielRules,
+                                            "umbrielscratchpads": SettingsPanel.Tab.UmbrielScratchpads,
+                                            "umbrielanimation": SettingsPanel.Tab.UmbrielAnimation,
+                                            "umbrielappearance": SettingsPanel.Tab.UmbrielAppearance,
+                                            "umbriellayers": SettingsPanel.Tab.UmbrielLayers,
+                                            "umbrielpermissions": SettingsPanel.Tab.UmbrielPermissions,
+                                            "umbrieldiagnostics": SettingsPanel.Tab.UmbrielDiagnostics
                                           })
 
   function _parseSettingsTabArg(tabArg) {
-    var parts = tabArg.split("/");
-    var tabId = _resolveSettingsTab(parts[0]);
-    var subTabId = parts.length > 1 ? parseInt(parts[1]) : -1;
+    const parts = String(tabArg || "").split("/");
+    const key = SettingsNavigation.normalizeTabKey(parts[0]);
+    if (parts[0] && !(key in root._settingsTabMap))
+      Logger.w("IPC", "Unknown settings tab: " + parts[0]);
+    const parsed = SettingsNavigation.parseTabArg(tabArg, root._settingsTabMap, SettingsPanel.Tab.General);
     return {
-      "tab": tabId,
-      "subTab": isNaN(subTabId) ? -1 : subTabId
+      "tab": parsed.tab,
+      "subTab": parsed.subTab
     };
-  }
-
-  function _resolveSettingsTab(tabName) {
-    if (!tabName)
-      return SettingsPanel.Tab.General;
-    var key = tabName.toLowerCase().replace(/[-_]/g, "");
-    if (key in _settingsTabMap)
-      return _settingsTabMap[key];
-    Logger.w("IPC", "Unknown settings tab: " + tabName);
-    return SettingsPanel.Tab.General;
   }
 
   function _settingsToggle(tabId, subTabId) {

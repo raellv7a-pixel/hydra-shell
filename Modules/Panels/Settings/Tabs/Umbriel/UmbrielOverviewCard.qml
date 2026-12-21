@@ -8,9 +8,10 @@ ColumnLayout {
   id: root
   readonly property var settings: UmbrielSettingsStore
   readonly property var overview: settings.draft.overview || ({})
+  readonly property var spread: root.overview.spread || ({})
   Layout.fillWidth: true
   spacing: Style.marginXL
-  enabled: settings.loaded && !settings.externallyOwned && !settings.busy
+  enabled: settings.loaded && !settings.isOwned("overview") && !settings.busy
 
   NSettingsSection {
     title: I18n.tr("panels.umbriel.overview-group-scale")
@@ -78,5 +79,63 @@ ColumnLayout {
       text: root.overview.shortcut_keys ?? "1234567890"
       onEditingFinished: root.settings.updateOverview("shortcut_keys", text)
     }
+  }
+  NSettingsSection {
+    title: I18n.tr("panels.umbriel.overview-group-cards")
+    icon: "app-window"
+    NToggle {
+      Layout.fillWidth: true
+      label: I18n.tr("panels.umbriel.overview-titles")
+      description: I18n.tr("panels.umbriel.overview-titles-description")
+      checked: root.overview.titles ?? true
+      onToggled: checked => root.settings.updateOverview("titles", checked)
+    }
+    NToggle {
+      Layout.fillWidth: true
+      label: I18n.tr("panels.umbriel.overview-close-buttons")
+      description: I18n.tr("panels.umbriel.overview-close-buttons-description")
+      checked: root.overview.close_buttons ?? true
+      onToggled: checked => root.settings.updateOverview("close_buttons", checked)
+    }
+    NToggle {
+      Layout.fillWidth: true
+      label: I18n.tr("panels.umbriel.overview-right-button-pan")
+      description: I18n.tr("panels.umbriel.overview-right-button-pan-description")
+      checked: root.overview.right_button_pan ?? false
+      onToggled: checked => root.settings.updateOverview("right_button_pan", checked)
+    }
+  }
+  NSettingsSection {
+    title: I18n.tr("panels.umbriel.overview-group-spread")
+    icon: "layout-grid"
+    NToggle {
+      Layout.fillWidth: true
+      label: I18n.tr("panels.umbriel.overview-spread-workspace-strip")
+      description: I18n.tr("panels.umbriel.overview-spread-workspace-strip-description")
+      checked: root.spread.workspace_strip ?? true
+      onToggled: checked => root.settings.updateOverviewSpread("workspace_strip", checked)
+    }
+    NToggle {
+      Layout.fillWidth: true
+      label: I18n.tr("panels.umbriel.overview-spread-all-workspaces")
+      description: I18n.tr("panels.umbriel.overview-spread-all-workspaces-description")
+      checked: root.spread.all_workspaces ?? true
+      onToggled: checked => root.settings.updateOverviewSpread("all_workspaces", checked)
+    }
+    NToggle {
+      Layout.fillWidth: true
+      label: I18n.tr("panels.umbriel.overview-spread-all-outputs")
+      description: I18n.tr("panels.umbriel.overview-spread-all-outputs-description")
+      checked: root.spread.all_outputs ?? true
+      onToggled: checked => root.settings.updateOverviewSpread("all_outputs", checked)
+    }
+  }
+  NText {
+    Layout.fillWidth: true
+    text: I18n.tr("panels.umbriel.native-overview-note")
+    color: HydraColor.mOnSurfaceVariant
+    pointSize: Style.fontSizeS
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
   }
 }

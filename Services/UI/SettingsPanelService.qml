@@ -23,11 +23,11 @@ Singleton {
   // Requested entry for search navigation
   property var requestedEntry: null
 
-  // Session-only expansion state survives page loaders being destroyed.
-  property var umbrielGroupState: ({ keybinds: true, overview: false, switcher: false, interaction: false, corners: false, sharing: false })
+  // Grouped pages retain the active internal tab while page loaders come and go.
+  property var settingsGroupActive: ({})
 
-  // Grouped pages retain their open sections while category loaders come and go.
-  property var settingsGroupStates: ({})
+  // Per-tab scroll offsets survive page reloads and are restored on return.
+  property var settingsGroupScroll: ({})
 
   signal windowOpened
   signal windowClosed
@@ -47,10 +47,8 @@ Singleton {
         return;
       }
       var settingsPanel = PanelService.getPanel("settingsPanel", screen);
-      if (settingsPanel) {
-        settingsPanel.requestedEntry = entry;
-        settingsPanel.open();
-      }
+      if (settingsPanel)
+        settingsPanel.openToEntry(entry);
     }
   }
 

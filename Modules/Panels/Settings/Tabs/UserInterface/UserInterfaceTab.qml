@@ -4,12 +4,6 @@ import qs.Widgets
 
 NSettingsGroupPage {
   pageKey: "interface"
-  summaries: ({
-                appearance: I18n.tr("settings.content.appearance-summary", {
-                                      scale: Math.round(Settings.data.general.scaleRatio * 100),
-                                      motion: Style.animationNormal > 0 ? I18n.tr("common.enabled") : I18n.tr("common.disabled")
-                                    })
-              })
   groups: [
     {
       key: "appearance",

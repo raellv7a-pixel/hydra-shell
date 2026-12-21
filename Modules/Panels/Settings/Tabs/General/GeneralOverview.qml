@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.Commons
+import qs.Services.Compositor
 import qs.Services.System
 import qs.Services.UI
 import qs.Widgets
@@ -19,9 +20,11 @@ NBox {
   readonly property bool solidWallpaper: WallpaperService.isSolidColorPath(wallpaperPath)
   signal wallpaperRequested
   signal colorsRequested
+  signal keybindsRequested
+  signal compositorKeybindsRequested
 
   Layout.fillWidth: true
-  implicitHeight: overviewRow.implicitHeight + Style.margin2XL
+  implicitHeight: overviewRow.implicitHeight + Style.margin2L
   color: HydraColor.mSurfaceContainerLow
   forceOpaque: true
   border.width: 0
@@ -38,13 +41,14 @@ NBox {
   RowLayout {
     id: overviewRow
     anchors.fill: parent
-    anchors.margins: Style.marginXL
-    spacing: Style.marginXL
+    anchors.margins: Style.marginL
+    spacing: Style.marginL
 
     NBox {
-      Layout.preferredWidth: root.width * 0.36
+      Layout.preferredWidth: Math.min(root.width * 0.34, 220 * Style.uiScaleRatio)
+      Layout.minimumWidth: 0
       Layout.preferredHeight: Layout.preferredWidth * 9 / 16
-      visible: root.width >= 680 * Style.uiScaleRatio
+      visible: root.width >= 560 * Style.uiScaleRatio
       color: root.solidWallpaper ? WallpaperService.getSolidColor(root.wallpaperPath) : HydraColor.mSurfaceContainerHigh
       forceOpaque: true
       border.width: 0
@@ -63,53 +67,32 @@ NBox {
     ColumnLayout {
       Layout.fillWidth: true
       Layout.minimumWidth: 0
-      spacing: Style.marginL
+      spacing: Style.marginS
 
-      RowLayout {
+      NText {
         Layout.fillWidth: true
-        spacing: Style.marginM
-
-        NImageRounded {
-          Layout.preferredWidth: Style.baseWidgetSize * 1.5 * Style.uiScaleRatio
-          Layout.preferredHeight: Layout.preferredWidth
-          radius: width / 2
-          imagePath: Settings.preprocessPath(Settings.data.general.avatarImage)
-          fallbackIcon: "person"
-          imageSourceSize: Qt.size(Math.round(width), Math.round(height))
-          Accessible.ignored: true
-        }
-
-        ColumnLayout {
-          Layout.fillWidth: true
-          Layout.minimumWidth: 0
-          spacing: Style.marginXXS
-          NText {
-            Layout.fillWidth: true
-            text: I18n.tr("system.welcome-back")
-            pointSize: Style.fontSizeM
-            color: HydraColor.mOnSurfaceVariant
-            wrapMode: Text.WordWrap
-          }
-          NText {
-            Layout.fillWidth: true
-            text: HostService.displayName
-            pointSize: Style.fontSizeXXL
-            font.weight: Style.fontWeightSemiBold
-            elide: Text.ElideRight
-          }
-        }
+        Layout.minimumWidth: 0
+        text: I18n.tr("panels.general.overview-quick-access")
+        pointSize: Style.fontSizeL
+        font.weight: Style.fontWeightSemiBold
+        color: HydraColor.mOnSurface
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
       }
 
       NText {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         text: ["Hydra", HostService.osPretty, root.screen ? root.screen.width + " × " + root.screen.height : ""].filter(value => value !== "").join(" · ")
         color: HydraColor.mOnSurfaceVariant
         pointSize: Style.fontSizeS
         wrapMode: Text.WordWrap
+        elide: Text.ElideNone
       }
 
       Flow {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         spacing: Style.marginS
 
         NButton {
@@ -117,20 +100,7 @@ NBox {
           icon: "settings-wallpaper"
           backgroundColor: HydraColor.mSecondaryContainer
           textColor: HydraColor.mOnSecondaryContainer
-          activeFocusOnTab: true
-          Accessible.role: Accessible.Button
-          Accessible.name: text
-          Accessible.onPressAction: clicked()
-          Keys.onReturnPressed: clicked()
-          Keys.onSpacePressed: clicked()
           onClicked: root.wallpaperRequested()
-          Rectangle {
-            anchors.fill: parent
-            radius: Style.iRadiusS
-            color: "transparent"
-            border.width: parent.activeFocus ? Style.borderM : 0
-            border.color: HydraColor.mPrimary
-          }
         }
 
         NButton {
@@ -138,20 +108,24 @@ NBox {
           icon: "settings-color-scheme"
           backgroundColor: HydraColor.mSurfaceContainerHigh
           textColor: HydraColor.mOnSurface
-          activeFocusOnTab: true
-          Accessible.role: Accessible.Button
-          Accessible.name: text
-          Accessible.onPressAction: clicked()
-          Keys.onReturnPressed: clicked()
-          Keys.onSpacePressed: clicked()
           onClicked: root.colorsRequested()
-          Rectangle {
-            anchors.fill: parent
-            radius: Style.iRadiusS
-            color: "transparent"
-            border.width: parent.activeFocus ? Style.borderM : 0
-            border.color: HydraColor.mPrimary
-          }
+        }
+
+        NButton {
+          text: I18n.tr("panels.general.overview-internal-shortcuts")
+          icon: "keyboard"
+          backgroundColor: HydraColor.mSurfaceContainerHigh
+          textColor: HydraColor.mOnSurface
+          onClicked: root.keybindsRequested()
+        }
+
+        NButton {
+          visible: CompositorService.isUmbriel
+          text: I18n.tr("panels.general.overview-compositor-shortcuts")
+          icon: "app-window"
+          backgroundColor: HydraColor.mSurfaceContainerHigh
+          textColor: HydraColor.mOnSurface
+          onClicked: root.compositorKeybindsRequested()
         }
       }
     }

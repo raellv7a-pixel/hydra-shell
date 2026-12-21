@@ -674,13 +674,13 @@ PanelWindow {
 
   Shortcut {
     sequence: "Tab"
-    enabled: root.isPanelOpen && (root.shortcutPanel?.onTabPressed !== undefined)
+    enabled: root.isPanelOpen && (root.shortcutPanel?.onTabPressed !== undefined) && !PanelService.isKeybindRecording
     onActivated: root.shortcutPanel?.onTabPressed?.()
   }
 
   Shortcut {
     sequence: "Backtab"
-    enabled: root.isPanelOpen && (root.shortcutPanel?.onBackTabPressed !== undefined)
+    enabled: root.isPanelOpen && (root.shortcutPanel?.onBackTabPressed !== undefined) && !PanelService.isKeybindRecording
     onActivated: root.shortcutPanel?.onBackTabPressed?.()
   }
 

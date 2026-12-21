@@ -31,14 +31,13 @@ ColumnLayout {
     Layout.fillWidth: true
 
     NSettingsSection {
-      title: I18n.tr("settings.content.selector")
-      icon: "layout-grid"
       RowLayout {
+        Layout.fillWidth: true
 
         NLabel {
           label: I18n.tr("tooltips.wallpaper-selector")
-          description: I18n.tr("panels.wallpaper.settings-selector-description")
-          Layout.alignment: Qt.AlignTop
+          Layout.fillWidth: true
+          Layout.alignment: Qt.AlignVCenter
         }
 
         NIconButton {

@@ -10,12 +10,15 @@ NSettingsGroupPage {
   property ShellScreen screen: null
   signal wallpaperRequested
   signal colorsRequested
+  signal umbrielKeybindsRequested
   pageKey: "general"
   header: Component {
     GeneralOverview {
       screen: root.screen
       onWallpaperRequested: root.wallpaperRequested()
       onColorsRequested: root.colorsRequested()
+      onKeybindsRequested: root.selectGroup("keybinds")
+      onCompositorKeybindsRequested: root.umbrielKeybindsRequested()
     }
   }
   groups: [

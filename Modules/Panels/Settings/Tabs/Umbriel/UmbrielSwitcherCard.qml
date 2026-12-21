@@ -14,15 +14,15 @@ ColumnLayout {
     NComboBox {
       Layout.fillWidth: true
       label: I18n.tr("panels.umbriel.switcher-style")
-      description: "Janelas com ícone, título e workspace; sem captura de imagem"
+      description: I18n.tr("panels.umbriel.switcher-style-description")
       model: [
         {
           key: "compact",
-          name: "Compacto"
+          name: I18n.tr("panels.umbriel.switcher-style-compact")
         },
         {
           key: "carousel",
-          name: "Carrossel"
+          name: I18n.tr("panels.umbriel.switcher-style-carousel")
         }
       ]
       currentKey: root.options.style
@@ -49,7 +49,7 @@ ColumnLayout {
     icon: "apps"
     NToggle {
       label: I18n.tr("panels.umbriel.switcher-mru")
-      description: "Ordenar pelo histórico de foco da sessão"
+      description: I18n.tr("panels.umbriel.switcher-mru-description")
       checked: root.options.mru
       onToggled: value => root.options.mru = value
     }
@@ -65,10 +65,19 @@ ColumnLayout {
     }
     NText {
       Layout.fillWidth: true
-      text: "Alt+Tab avança · Shift+Alt+Tab volta · Soltar o modificador confirma. Atalhos pessoais existentes têm prioridade sobre os novos padrões."
+      text: I18n.tr("panels.umbriel.switcher-hint")
       color: HydraColor.mOnSurfaceVariant
       pointSize: Style.fontSizeS
       wrapMode: Text.WordWrap
+      elide: Text.ElideNone
     }
+  }
+  NText {
+    Layout.fillWidth: true
+    text: I18n.tr("panels.umbriel.switcher-scope-note")
+    color: HydraColor.mOnSurfaceVariant
+    pointSize: Style.fontSizeS
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
   }
 }

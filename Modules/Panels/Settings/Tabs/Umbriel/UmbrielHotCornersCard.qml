@@ -10,7 +10,7 @@ ColumnLayout {
   readonly property var settings: UmbrielSettingsStore
   Layout.fillWidth: true
   spacing: Style.marginXL
-  enabled: settings.loaded && !settings.externallyOwned && !settings.busy
+  enabled: settings.loaded && !settings.isOwned("hot_corners") && !settings.busy
 
   GridLayout {
     Layout.fillWidth: true

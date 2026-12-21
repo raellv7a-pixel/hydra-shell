@@ -5,8 +5,26 @@ import qs.Services.Compositor
 import qs.Widgets
 
 ColumnLayout {
+  id: root
   spacing: Style.marginL
   Layout.fillWidth: true
+
+  readonly property string captureHint: {
+    if (UmbrielSettingsStore.error)
+      return I18n.tr("panels.umbriel.interaction-capture-suspended", {
+                       "error": UmbrielSettingsStore.error
+                     });
+    if (UmbrielSettingsStore.dirty)
+      return I18n.tr("panels.umbriel.interaction-dirty-hint");
+    if (!UmbrielSettingsStore.loaded || UmbrielSettingsStore.busy)
+      return I18n.tr("panels.umbriel.interaction-checking");
+    if (UmbrielSettingsStore.isOwned("overview"))
+      return I18n.tr("panels.umbriel.interaction-external-hint");
+    if (UmbrielSettingsStore.committed.overview?.shortcuts ?? true)
+      return I18n.tr("panels.umbriel.interaction-shortcuts-priority");
+    return I18n.tr("panels.umbriel.interaction-available-hint");
+  }
+
   NSettingsSection {
     title: I18n.tr("settings.content.input")
     icon: "keyboard"
@@ -18,13 +36,10 @@ ColumnLayout {
     }
     NText {
       Layout.fillWidth: true
-      text: UmbrielSettingsStore.error ? "Captura suspensa: " + UmbrielSettingsStore.error : UmbrielSettingsStore.dirty ? "Salve ou reverta as alterações nativas antes de digitar na Overview. O draft não é descartado ao entrar nela." : (!UmbrielSettingsStore.loaded || UmbrielSettingsStore.busy)
-                                                                                                                          ? "Verificando a configuração nativa; a captura permanece suspensa até concluir." : UmbrielSettingsStore.externallyOwned
-                                                                                                                            ? "A captura está suspensa: a configuração da Overview pertence a um arquivo externo. Configure os atalhos nativos no arquivo proprietário." : (UmbrielSettingsStore.committed.overview?.shortcuts ?? true)
-                                                                                                                              ? "Os atalhos nativos da Visão Geral têm prioridade. Desative ‘Atalhos de janelas’ no grupo Visão Geral e salve para permitir digitar para pesquisar. Nenhuma preferência é alterada automaticamente." :
-                                                                                                                                "Disponível com os atalhos nativos de janelas desativados. O Lançador aberto pela Visão Geral fecha junto com ela; o Lançador normal mantém seu comportamento."
+      text: root.captureHint
       color: HydraColor.mOnSurfaceVariant
       wrapMode: Text.WordWrap
+      elide: Text.ElideNone
       pointSize: Style.fontSizeS
     }
   }
@@ -37,5 +52,13 @@ ColumnLayout {
       checked: Settings.data.umbriel.showSubmapIndicator
       onToggled: value => Settings.data.umbriel.showSubmapIndicator = value
     }
+  }
+  NText {
+    Layout.fillWidth: true
+    text: I18n.tr("panels.umbriel.interaction-scope-note")
+    color: HydraColor.mOnSurfaceVariant
+    pointSize: Style.fontSizeS
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
   }
 }

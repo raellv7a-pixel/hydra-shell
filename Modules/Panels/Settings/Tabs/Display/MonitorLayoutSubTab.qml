@@ -178,6 +178,7 @@ ColumnLayout {
         icon: "code"
       }
     ]
+    selectedKey: root.activeSubTab === 1 ? "config" : "visual"
     expandedGroups: ({
                        visual: root.activeSubTab === 0,
                        config: root.activeSubTab === 1
@@ -224,7 +225,7 @@ ColumnLayout {
           NText {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Manter nova configuração de telas?"
+            text: I18n.tr("panels.display.monitor-layout-keep-title")
             font.weight: Style.fontWeightBold
             color: HydraColor.mOnSurface
             pointSize: Style.fontSizeM
@@ -232,14 +233,18 @@ ColumnLayout {
           NText {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Revertendo automaticamente em " + MonitorService.confirmationRemainingSeconds + " segundos se não for confirmada..."
+            text: I18n.tr("panels.display.monitor-layout-keep-countdown", {
+                           "seconds": MonitorService.confirmationRemainingSeconds
+                         })
             color: HydraColor.mOnSurfaceVariant
             pointSize: Style.fontSizeS
           }
         }
 
         NButton {
-          text: "Manter (" + MonitorService.confirmationRemainingSeconds + "s)"
+          text: I18n.tr("panels.display.monitor-layout-keep-button", {
+                          "seconds": MonitorService.confirmationRemainingSeconds
+                        })
           icon: "check"
           backgroundColor: HydraColor.mPrimary
           textColor: HydraColor.mOnPrimary
@@ -247,7 +252,7 @@ ColumnLayout {
         }
 
         NButton {
-          text: "Reverter Agora"
+          text: I18n.tr("panels.display.monitor-layout-revert-now")
           icon: "arrow-back"
           backgroundColor: HydraColor.mError
           textColor: HydraColor.mOnError
@@ -282,14 +287,14 @@ ColumnLayout {
 
         NText {
           Layout.fillWidth: true
-          text: "Falha ao restaurar o layout anterior. O snapshot seguro continua preservado na memória."
+          text: I18n.tr("panels.display.monitor-layout-rollback-failed")
           color: HydraColor.mOnErrorContainer || HydraColor.mError
           pointSize: Style.fontSizeS
           wrapMode: Text.WordWrap
         }
 
         NButton {
-          text: "Tentar Reverter Novamente"
+          text: I18n.tr("panels.display.monitor-layout-retry-rollback")
           icon: "refresh"
           backgroundColor: HydraColor.mError
           textColor: HydraColor.mOnError
@@ -319,8 +324,8 @@ ColumnLayout {
 
         NText {
           Layout.fillWidth: true
-          text: MonitorService.transactionState === "preparing" ? "Capturando a configuração atual antes de aplicar..." : MonitorService.transactionState === "applying" ? "Aplicando configuração de monitores no compositor..." : MonitorService.transactionState === "verifying" ? "Verificando integridade das saídas de vídeo..." :
-                                                                                                                                                                                                                                                                                      "Revertendo para a configuração anterior segura..."
+          text: MonitorService.transactionState === "preparing" ? I18n.tr("panels.display.monitor-layout-state-preparing") : MonitorService.transactionState === "applying" ? I18n.tr("panels.display.monitor-layout-state-applying") : MonitorService.transactionState === "verifying" ? I18n.tr("panels.display.monitor-layout-state-verifying") :
+                                                                                                                                                                                                                                                                                      I18n.tr("panels.display.monitor-layout-state-reverting")
           color: HydraColor.mOnSurface
           pointSize: Style.fontSizeS
         }
@@ -421,7 +426,7 @@ ColumnLayout {
                   pointSize: Style.fontSizeXXS
                 }
                 NText {
-                  text: "Principal"
+                  text: I18n.tr("panels.display.monitor-layout-primary-badge")
                   pointSize: Style.fontSizeXXS
                   color: HydraColor.mOnPrimary
                   font.weight: Style.fontWeightBold
@@ -476,7 +481,10 @@ ColumnLayout {
     // 2. INSPECTOR & CONTROLS (FULL WIDTH STACKED BELOW)
     // ----------------------------------------------------
     NText {
-      text: root.selectedOutput ? ("Ajustes do Monitor: " + root.selectedOutput.name + " (" + (root.selectedOutput.model || root.selectedOutput.make || "Monitor") + ")") : "Ajustes do Monitor"
+      text: root.selectedOutput ? I18n.tr("panels.display.monitor-layout-inspector-selected", {
+                                            "name": root.selectedOutput.name,
+                                            "model": root.selectedOutput.model || root.selectedOutput.make || I18n.tr("panels.display.monitor-layout-model-fallback")
+                                          }) : I18n.tr("panels.display.monitor-layout-inspector-title")
       pointSize: Style.fontSizeM
       font.weight: Style.fontWeightBold
       color: HydraColor.mOnSurface
@@ -492,8 +500,8 @@ ColumnLayout {
         icon: "device-desktop"
         NToggle {
           Layout.fillWidth: true
-          label: "Ativar Monitor"
-          description: "Habilita ou desabilita a saída de vídeo deste monitor"
+          label: I18n.tr("panels.display.monitor-layout-enable-label")
+          description: I18n.tr("panels.display.monitor-layout-enable-description")
           enabled: !MonitorService.isBusy
           checked: root.selectedOutput ? (root.selectedOutput.active !== false && !root.selectedOutput.disabled) : true
           onToggled: checked => {
@@ -509,7 +517,7 @@ ColumnLayout {
         // Explicit Main Monitor Control
         NButton {
           Layout.fillWidth: true
-          text: (root.selectedOutput && root.selectedOutput.isPrimary) ? "Monitor Principal Definido (Origem 0, 0)" : "Definir como Monitor Principal"
+          text: (root.selectedOutput && root.selectedOutput.isPrimary) ? I18n.tr("panels.display.monitor-layout-primary-current") : I18n.tr("panels.display.monitor-layout-primary-set")
           icon: "star"
           backgroundColor: (root.selectedOutput && root.selectedOutput.isPrimary) ? Qt.alpha(HydraColor.mPrimary, 0.2) : HydraColor.mSurfaceVariant
           textColor: (root.selectedOutput && root.selectedOutput.isPrimary) ? HydraColor.mPrimary : HydraColor.mOnSurfaceVariant
@@ -523,15 +531,15 @@ ColumnLayout {
 
         NComboBox {
           Layout.fillWidth: true
-          label: "Espelhar Tela (Mirror)"
-          description: "Espelha o conteúdo exibido em outro monitor"
+          label: I18n.tr("panels.display.monitor-layout-mirror-label")
+          description: I18n.tr("panels.display.monitor-layout-mirror-description")
           enabled: !MonitorService.isBusy
           currentKey: root.selectedOutput ? (root.selectedOutput.mirror || "") : ""
           model: {
             var list = [
                   {
                     key: "",
-                    name: "Nenhum (Tela Independente)"
+                    name: I18n.tr("panels.display.monitor-layout-mirror-none")
                   }
                 ];
             for (var i = 0; i < root.outputs.length; i++) {
@@ -539,7 +547,9 @@ ColumnLayout {
               if (root.selectedOutput && out.outputId !== root.selectedOutput.outputId) {
                 list.push({
                             key: out.outputId,
-                            name: "Espelhar " + out.name
+                            name: I18n.tr("panels.display.monitor-layout-mirror-target", {
+                                            "name": out.name
+                                          })
                           });
               }
             }
@@ -560,8 +570,8 @@ ColumnLayout {
         NComboBox {
           id: resCombo
           Layout.fillWidth: true
-          label: "Resolução & Taxa de Atualização"
-          description: "Modos de exibição suportados pelo compositor para esta tela"
+          label: I18n.tr("panels.display.monitor-layout-resolution-label")
+          description: I18n.tr("panels.display.monitor-layout-resolution-description")
           enabled: !MonitorService.isBusy
           model: root.resolutionModel(root.selectedOutput)
           currentKey: root.selectedOutput ? (root.selectedOutput.modeId || (root.selectedOutput.width + "x" + root.selectedOutput.height + "@" + Math.round(root.selectedOutput.refresh))) : ""
@@ -591,8 +601,8 @@ ColumnLayout {
         // Resolution-aware Discrete Scale Ladder ComboBox
         NComboBox {
           Layout.fillWidth: true
-          label: "Escala do Monitor"
-          description: "Selecione o fator de escala discreto (DPI) baseado na resolução desta tela"
+          label: I18n.tr("panels.display.monitor-layout-scale-label")
+          description: I18n.tr("panels.display.monitor-layout-scale-description")
           enabled: !MonitorService.isBusy
           currentKey: String(root.selectedOutput ? (root.selectedOutput.scale || 1.0) : 1.0)
           model: {
@@ -627,26 +637,26 @@ ColumnLayout {
 
         NComboBox {
           Layout.fillWidth: true
-          label: "Orientação / Rotação da Tela"
-          description: "Gira a exibição do monitor em ângulos de 90 graus"
+          label: I18n.tr("panels.display.monitor-layout-rotation-label")
+          description: I18n.tr("panels.display.monitor-layout-rotation-description")
           enabled: !MonitorService.isBusy
           currentKey: String(root.selectedOutput ? (root.selectedOutput.transform || 0) : 0)
           model: [
             {
               key: "0",
-              name: "Normal (0° - Paisagem)"
+              name: I18n.tr("panels.display.monitor-layout-rotation-normal")
             },
             {
               key: "1",
-              name: "90° Rotação (Retrato)"
+              name: I18n.tr("panels.display.monitor-layout-rotation-90")
             },
             {
               key: "2",
-              name: "180° Invertido"
+              name: I18n.tr("panels.display.monitor-layout-rotation-180")
             },
             {
               key: "3",
-              name: "270° Rotação"
+              name: I18n.tr("panels.display.monitor-layout-rotation-270")
             }
           ]
           onSelected: key => {
@@ -663,7 +673,7 @@ ColumnLayout {
         icon: "arrows-move"
         NValueSlider {
           Layout.fillWidth: true
-          label: "Posição Horizontal X (px)"
+          label: I18n.tr("panels.display.monitor-layout-x-label")
           enabled: !MonitorService.isBusy
           from: -3840
           to: 7680
@@ -678,7 +688,7 @@ ColumnLayout {
 
         NValueSlider {
           Layout.fillWidth: true
-          label: "Posição Vertical Y (px)"
+          label: I18n.tr("panels.display.monitor-layout-y-label")
           enabled: !MonitorService.isBusy
           from: -2160
           to: 4320
@@ -705,7 +715,7 @@ ColumnLayout {
       spacing: Style.marginM
 
       NButton {
-        text: "Aplicar Agora"
+        text: I18n.tr("panels.display.monitor-layout-apply")
         icon: "check"
         backgroundColor: HydraColor.mPrimary
         textColor: HydraColor.mOnPrimary
@@ -714,7 +724,7 @@ ColumnLayout {
       }
 
       NButton {
-        text: "Salvar na Umbriel"
+        text: I18n.tr("panels.display.monitor-layout-save-umbriel")
         icon: "device-floppy"
         backgroundColor: HydraColor.mPrimary
         textColor: HydraColor.mOnPrimary
@@ -723,7 +733,7 @@ ColumnLayout {
       }
 
       NButton {
-        text: "Copiar TOML"
+        text: I18n.tr("panels.display.monitor-layout-copy-toml")
         icon: "copy"
         backgroundColor: HydraColor.mSurfaceVariant
         textColor: HydraColor.mOnSurfaceVariant
@@ -731,13 +741,13 @@ ColumnLayout {
           var snippet = MonitorService.generateConfigSnippet();
           if (snippet) {
             Quickshell.execDetached(["bash", "-c", "printf '%s' " + JSON.stringify(snippet) + " | wl-copy"]);
-            ToastService.showNotice("Configuração Copiada", "Linhas de monitor salvas na área de transferência!", "copy");
+            ToastService.showNotice(I18n.tr("panels.display.monitor-layout-copied-title"), I18n.tr("panels.display.monitor-layout-copied-snippet"), "copy");
           }
         }
       }
 
       NButton {
-        text: "Restaurar Padrão"
+        text: I18n.tr("panels.display.monitor-layout-restore-defaults")
         icon: "refresh"
         backgroundColor: HydraColor.mSurfaceVariant
         textColor: HydraColor.mOnSurfaceVariant
@@ -756,14 +766,14 @@ ColumnLayout {
     visible: root.activeSubTab === 1
     spacing: Style.marginM
     NText {
-      text: "Código de Configuração dos Monitores"
+      text: I18n.tr("panels.display.monitor-layout-config-title")
       pointSize: Style.fontSizeM
       font.weight: Style.fontWeightBold
       color: HydraColor.mOnSurface
     }
 
     NText {
-      text: "Configuração gerada para o arquivo Hydra-owned hydra/outputs.toml. A aplicação valida o TOML antes de recarregar a Umbriel."
+      text: I18n.tr("panels.display.monitor-layout-config-description")
       pointSize: Style.fontSizeS
       color: HydraColor.mOnSurfaceVariant
       wrapMode: Text.WordWrap
@@ -771,7 +781,7 @@ ColumnLayout {
     }
 
     NText {
-      text: "Umbriel — hydra/outputs.toml:"
+      text: I18n.tr("panels.display.monitor-layout-umbriel-file")
       pointSize: Style.fontSizeS
       font.weight: Style.fontWeightBold
       color: HydraColor.mOnSurfaceVariant
@@ -794,7 +804,7 @@ ColumnLayout {
 
         NText {
           id: configCodeText
-          text: MonitorService.generateConfigSnippet() || "# Nenhum monitor"
+          text: MonitorService.generateConfigSnippet() || I18n.tr("panels.display.monitor-layout-no-monitors")
           font.family: "monospace"
           pointSize: Style.fontSizeS
           color: HydraColor.mOnSurfaceVariant
@@ -807,7 +817,7 @@ ColumnLayout {
       spacing: Style.marginM
 
       NButton {
-        text: "Salvar em outputs.toml"
+        text: I18n.tr("panels.display.monitor-layout-save-outputs")
         icon: "device-floppy"
         backgroundColor: HydraColor.mPrimary
         textColor: HydraColor.mOnPrimary
@@ -816,7 +826,7 @@ ColumnLayout {
       }
 
       NButton {
-        text: "Copiar TOML"
+        text: I18n.tr("panels.display.monitor-layout-copy-toml")
         icon: "copy"
         backgroundColor: HydraColor.mSurfaceVariant
         textColor: HydraColor.mOnSurfaceVariant
@@ -824,7 +834,7 @@ ColumnLayout {
           var snippet = MonitorService.generateConfigSnippet();
           if (snippet) {
             Quickshell.execDetached(["bash", "-c", "printf '%s' " + JSON.stringify(snippet) + " | wl-copy"]);
-            ToastService.showNotice("Configuração Copiada", "TOML salvo na área de transferência!", "copy");
+            ToastService.showNotice(I18n.tr("panels.display.monitor-layout-copied-title"), I18n.tr("panels.display.monitor-layout-copied-toml"), "copy");
           }
         }
       }

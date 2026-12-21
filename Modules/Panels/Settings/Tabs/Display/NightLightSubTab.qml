@@ -37,8 +37,6 @@ ColumnLayout {
     Layout.fillWidth: true
 
     NSettingsSection {
-      title: I18n.tr("common.night-light")
-      icon: "sun-moon"
       NLabel {
         label: I18n.tr("panels.display.night-light-temperature-night")
         description: I18n.tr("panels.display.night-light-temperature-night-description")

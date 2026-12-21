@@ -762,6 +762,7 @@ Singleton {
       property bool panelsAttachedToBar: true
       property string settingsPanelMode: "window" // "centered", "attached", "window"
       property bool settingsPanelSideBarCardStyle: false
+      property string settingsIconStyle: "tabler" // "tabler" | "colored"
     }
 
     // location

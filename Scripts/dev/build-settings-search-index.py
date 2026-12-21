@@ -37,6 +37,15 @@ WIDGET_TYPES = (
     "HookRow",
     "UmbrielActionPicker",
     "UmbrielSearchField",
+    "UmbrielLayoutModePicker",
+    "UmbrielLayoutWorkspaceEditor",
+    "UmbrielOutputPicker",
+    "UmbrielTargetPicker",
+    "UmbrielRuleNamespacePicker",
+    "UmbrielFieldKeyboard",
+    "UmbrielFieldScrollFactor",
+    "UmbrielFieldGestureGrid",
+    "UmbrielFieldDeviceSection",
 )
 
 # Regex patterns
@@ -61,6 +70,52 @@ RESOLVABLE_PREFIXES = (
     "LocationService.",
     "false",
 )
+
+# Umbriel pages are independent sidebar entries, so their cards map directly
+# to the page wrapper declared in SettingsContent.qml instead of internal tabs.
+UMBRIEL_CARD_PAGES = {
+    "UmbrielKeybindsCard": "UmbrielKeybindsPage",
+    "UmbrielOverviewCard": "UmbrielOverviewPage",
+    "UmbrielWorkspacesCard": "UmbrielWorkspacesPage",
+    "UmbrielFocusCard": "UmbrielFocusPage",
+    "UmbrielSwitcherCard": "UmbrielSwitcherPage",
+    "UmbrielInteractionCard": "UmbrielInteractionPage",
+    "UmbrielHotCornersCard": "UmbrielHotCornersPage",
+    "UmbrielSharingCard": "UmbrielSharingPage",
+}
+
+# Studio pages keep their editors in reusable components beside the page
+# wrappers. Map those component files to the page that hosts their fields.
+UMBRIEL_COMPONENT_PAGES = {
+    "UmbrielLayoutModePicker": "UmbrielLayoutPage",
+    "UmbrielLayoutWorkspaceEditor": "UmbrielLayoutPage",
+    "UmbrielOutputPicker": "UmbrielLayoutPage",
+    "UmbrielRuleEditor": "UmbrielRulesPage",
+    "UmbrielRuleCriteria": "UmbrielRulesPage",
+    "UmbrielRuleActions": "UmbrielRulesPage",
+    "UmbrielTargetPicker": "UmbrielRulesPage",
+    "UmbrielRuleLayerEditor": "UmbrielLayersPage",
+    "UmbrielRuleNamespacePicker": "UmbrielLayersPage",
+    "UmbrielPadCard": "UmbrielScratchpadsPage",
+    "UmbrielPadEditor": "UmbrielScratchpadsPage",
+    "UmbrielPadAdvanced": "UmbrielScratchpadsPage",
+    "UmbrielPadShortcutRow": "UmbrielScratchpadsPage",
+    "UmbrielMotionPresets": "UmbrielAnimationPage",
+    "UmbrielMotionPreview": "UmbrielAnimationPage",
+    "UmbrielLookPreview": "UmbrielAppearancePage",
+    "UmbrielFieldKeyboard": "UmbrielInputPage",
+    "UmbrielFieldScrollFactor": "UmbrielInputPage",
+    "UmbrielFieldGestureGrid": "UmbrielInputPage",
+    "UmbrielFieldDeviceSection": "UmbrielInputPage",
+    "UmbrielAccessInputPermission": "UmbrielPermissionsPage",
+    "UmbrielAccessSecurityRules": "UmbrielPermissionsPage",
+    "UmbrielAccessShortcutOverrides": "UmbrielPermissionsPage",
+    "UmbrielAccessCaptureGrants": "UmbrielPermissionsPage",
+    "UmbrielAccessRuntimeShortcuts": "UmbrielPermissionsPage",
+    "UmbrielAccessRuleEditor": "UmbrielPermissionsPage",
+    "UmbrielAccessDiagnosticsContent": "UmbrielDiagnosticsPage",
+    "UmbrielAccessDiagnosticCard": "UmbrielDiagnosticsPage",
+}
 
 
 def parse_component_declarations(content: str) -> dict[str, str]:
@@ -87,52 +142,109 @@ def parse_component_declarations(content: str) -> dict[str, str]:
     return components
 
 
-def parse_tabs_model_order(content: str) -> list[tuple[str, str]]:
-    """
-    Parse updateTabsModel() to get the ordered list of (source_id, label_key) pairs.
+def _extract_balanced(text: str, start: int, opener: str = "[", closer: str = "]") -> str | None:
+    """Return the contents between matching delimiters, ignoring quoted strings."""
+    depth = 0
+    quote = None
+    escape = False
+    for index in range(start, len(text)):
+        char = text[index]
+        if quote is not None:
+            if escape:
+                escape = False
+            elif char == "\\":
+                escape = True
+            elif char == quote:
+                quote = None
+            continue
+        if char in ('"', "'"):
+            quote = char
+            continue
+        if char == opener:
+            depth += 1
+        elif char == closer:
+            depth -= 1
+            if depth == 0:
+                return text[start + 1:index]
+    return None
 
-    Returns: list of (component_id, i18n_label_key) in display order.
+
+def _split_top_level_objects(body: str) -> list[str]:
+    """Split a QML list body into the contents of its top-level objects."""
+    blocks = []
+    depth = 0
+    start = None
+    quote = None
+    escape = False
+    for index, char in enumerate(body):
+        if quote is not None:
+            if escape:
+                escape = False
+            elif char == "\\":
+                escape = True
+            elif char == quote:
+                quote = None
+            continue
+        if char in ('"', "'"):
+            quote = char
+            continue
+        if char == "{":
+            if depth == 0:
+                start = index
+            depth += 1
+        elif char == "}":
+            if depth > 0:
+                depth -= 1
+                if depth == 0 and start is not None:
+                    blocks.append(body[start + 1:index])
+                    start = None
+    return blocks
+
+
+def parse_tabs_model_order(content: str) -> list[tuple[str, str, str]]:
     """
-    # Find the updateTabsModel function body
+    Parse updateTabsModel() to get ordered (source_id, label_key, section_key) tuples.
+    """
     match = re.search(r"function updateTabsModel\(\)\s*\{", content)
     if not match:
         return []
 
     func_body = content[match.end():]
+    array_match = re.search(r"let\s+newTabs\s*=\s*\[", func_body)
+    if not array_match:
+        return []
+    body = _extract_balanced(func_body, array_match.end() - 1, "[", "]")
+    if body is None:
+        return []
 
-    # Extract tab entries: each has "label" and "source" fields
     entries = []
-    for m in re.finditer(
-        r'"label":\s*"([^"]+)"[^}]*?"source":\s*(\w+)',
-        func_body,
-        re.DOTALL,
-    ):
-        entries.append((m.group(2), m.group(1)))
-
+    for block in _split_top_level_objects(body):
+        label = re.search(r'"label":\s*"([^"]+)"', block)
+        section = re.search(r'"section":\s*"([^"]*)"', block)
+        source = re.search(r'"source":\s*(\w+)', block)
+        if label and source:
+            entries.append((source.group(1), label.group(1), section.group(1) if section else ""))
     return entries
 
 
-def build_tab_mappings(content: str) -> tuple[dict[str, int], dict[str, str]]:
+def build_tab_mappings(content: str) -> tuple[dict[str, int], dict[str, str], dict[str, str]]:
     """
-    Build mappings from QML type name to tabsModel index and label key.
-
-    Parses Component declarations and updateTabsModel() order.
-    Returns: (type_to_index, type_to_label)
-      - type_to_index: e.g. {"GeneralTab": 0, ...}
-      - type_to_label: e.g. {"GeneralTab": "common.general", ...}
+    Build mappings from QML type name to tabsModel index, label key and section key.
     """
     components = parse_component_declarations(content)
     entries = parse_tabs_model_order(content)
 
     type_to_index = {}
     type_to_label = {}
-    for idx, (source_id, label_key) in enumerate(entries):
+    type_to_section = {}
+    for idx, (source_id, label_key, section_key) in enumerate(entries):
         type_name = components.get(source_id)
         if type_name:
             type_to_index[type_name] = idx
             type_to_label[type_name] = label_key
+            type_to_section[type_name] = section_key
 
-    return type_to_index, type_to_label
+    return type_to_index, type_to_label, type_to_section
 
 
 def get_subtab_info(parent_tab_file: Path) -> tuple[list[str], list[str | None], list[str | None]]:
@@ -141,14 +253,21 @@ def get_subtab_info(parent_tab_file: Path) -> tuple[list[str], list[str | None],
 
     if "NSettingsGroupPage {" in content:
         components = dict(re.findall(
-            r"Component\s*\{\s*id:\s*(\w+)\s*;?\s*(\w+SubTab)\s*\{", content
+            r"Component\s*\{\s*id:\s*(\w+)\s*;?\s*([A-Z]\w*)\s*\{", content
         ))
-        groups = re.findall(
-            r'\{\s*key:\s*"([^"]+)",\s*labelKey:\s*"([^"]+)",\s*icon:\s*"[^"]+",\s*content:\s*(\w+)',
-            content,
-        )
-        mapped = [(components[component], label, key) for key, label, component in groups
-                  if component in components]
+        groups_match = re.search(r"\bgroups:\s*\[", content)
+        group_body = _extract_balanced(content, groups_match.end() - 1, "[", "]") if groups_match else None
+        mapped = []
+        if group_body is not None:
+            for block in _split_top_level_objects(group_body):
+                key_match = re.search(r'\bkey:\s*"([^"]+)"', block)
+                label_match = re.search(r'\blabelKey:\s*"([^"]+)"', block)
+                content_match = re.search(r"\bcontent:\s*(\w+)", block)
+                if not (key_match and label_match and content_match):
+                    continue
+                component = content_match.group(1)
+                if component in components:
+                    mapped.append((components[component], label_match.group(1), key_match.group(1)))
         return ([type_name for type_name, _, _ in mapped],
                 [label for _, label, _ in mapped],
                 [key for _, _, key in mapped])
@@ -214,48 +333,67 @@ def resolve_tab_info(
     qml_file: Path,
     type_to_index: dict[str, int],
     type_to_label: dict[str, str],
-) -> tuple[int | None, str | None, int | None, str | None, str | None]:
-    """Return tab index, title key, subtab index, title key, and optional group."""
+    type_to_section: dict[str, str],
+) -> tuple[int | None, str | None, int | None, str | None, str | None, str | None]:
+    """Return tab index, title key, subtab index, title key, group key and section key."""
     parent = qml_file.parent
     stem = qml_file.stem
+
+    # Any QML type declared as a SettingsContent page is a tab destination.
+    if stem in type_to_index:
+        return (type_to_index[stem], type_to_label[stem], None, None, None,
+                type_to_section.get(stem, ""))
+
+    # Umbriel category cards live beside their independent page wrappers.
+    if stem in UMBRIEL_CARD_PAGES:
+        page_type = UMBRIEL_CARD_PAGES[stem]
+        return (type_to_index.get(page_type), type_to_label.get(page_type),
+                None, None, None, type_to_section.get(page_type, ""))
+
+    # Reusable Studio editor components belong to their hosting page.
+    if stem in UMBRIEL_COMPONENT_PAGES:
+        page_type = UMBRIEL_COMPONENT_PAGES[stem]
+        return (type_to_index.get(page_type), type_to_label.get(page_type),
+                None, None, None, type_to_section.get(page_type, ""))
 
     # Top-level tab files (directly in Tabs/)
     if parent == TABS_DIR:
         tab_index = type_to_index.get(stem)
         tab_label = type_to_label.get(stem)
-        return tab_index, tab_label, None, None, None
+        return tab_index, tab_label, None, None, None, type_to_section.get(stem, "")
 
     # Sub-directory files
     dir_name = parent.name  # e.g. "Audio", "Bar"
     parent_type = f"{dir_name}Tab"  # e.g. "AudioTab"
     tab_index = type_to_index.get(parent_type)
     tab_label = type_to_label.get(parent_type)
+    section_label = type_to_section.get(parent_type, "")
 
     if tab_index is None:
-        return None, None, None, None, None
+        return None, None, None, None, None, None
 
     # Skip the parent tab file itself (e.g. AudioTab.qml) — still scan for widgets
     if stem.endswith("Tab") and not stem.endswith("SubTab"):
-        return tab_index, tab_label, None, None, None
+        return tab_index, tab_label, None, None, None, section_label
 
-    # Determine sub-tab index and label from parent tab's NTabBar/NTabView
+    # Determine sub-tab index and label from parent tab's groups or legacy tabs
     parent_tab_file = parent / f"{dir_name}Tab.qml"
     if not parent_tab_file.exists():
         parent_tab_file = TABS_DIR / f"{dir_name}Tab.qml"
     if not parent_tab_file.exists():
-        return tab_index, tab_label, None, None, None
+        return tab_index, tab_label, None, None, None, section_label
 
     subtab_names, subtab_labels, group_keys = get_subtab_info(parent_tab_file)
     try:
         idx = subtab_names.index(stem)
-        return tab_index, tab_label, idx, subtab_labels[idx], group_keys[idx]
+        return tab_index, tab_label, idx, subtab_labels[idx], group_keys[idx], section_label
     except ValueError:
         # File doesn't map to any subtab (e.g. a dialog). If the parent tab
         # has subtabs, the focus ring can't reach widgets inside dialogs, so
         # exclude them from the index.
         if subtab_names:
-            return None, None, None, None, None
-        return tab_index, tab_label, None, None, None
+            return None, None, None, None, None, None
+        return tab_index, tab_label, None, None, None, section_label
 
 
 def is_resolvable_condition(cond: str) -> bool:
@@ -351,14 +489,15 @@ def extract_entries(
     qml_file: Path,
     type_to_index: dict[str, int],
     type_to_label: dict[str, str],
+    type_to_section: dict[str, str],
 ) -> list[dict]:
     """Extract all searchable settings entries from a QML file."""
     # Picker internals are transient, shared by keybinds and corners, and have
     # no stable Settings card or highlight target in the global search.
     if qml_file.name == "UmbrielActionPicker.qml":
         return []
-    tab_index, tab_label, sub_tab, sub_tab_label, group_key = resolve_tab_info(
-        qml_file, type_to_index, type_to_label
+    tab_index, tab_label, sub_tab, sub_tab_label, group_key, section_label = resolve_tab_info(
+        qml_file, type_to_index, type_to_label, type_to_section
     )
     if tab_index is None:
         return []
@@ -373,11 +512,16 @@ def extract_entries(
             continue
 
         label_key = label_match.group(1)
+        # Dynamic key prefixes cannot be resolved to one translated destination.
+        if label_key.endswith(("-", ".")):
+            continue
         # Repeated generic headings are wayfinding, not new settings results.
         if widget_type == "NSettingsSection" and label_key.startswith("settings.content."):
             continue
         desc_match = RE_DESCRIPTION.search(block)
         desc_key = desc_match.group(1) if desc_match else None
+        if desc_key and desc_key.endswith(("-", ".")):
+            desc_key = None
 
         # Collect visibility conditions: ancestor scopes + widget's own visible:
         conditions = list(scope_vis.get(start_line, []))
@@ -391,6 +535,8 @@ def extract_entries(
 
         # Keep only externally-resolvable conditions
         conditions = [c for c in conditions if is_resolvable_condition(c)]
+        if section_label == "panels.umbriel.title" and "CompositorService.isUmbriel" not in conditions:
+            conditions.append("CompositorService.isUmbriel")
 
         entry = {
             "labelKey": label_key,
@@ -404,16 +550,10 @@ def extract_entries(
         # search results must reveal the card before the highlight scroll.
         if group_key:
             entry["group"] = group_key
-        elif qml_file.parent.name == "Umbriel":
-            entry["group"] = {
-                "UmbrielKeybindsCard": "keybinds",
-                "UmbrielOverviewCard": "overview",
-                "UmbrielSwitcherCard": "switcher",
-                "UmbrielInteractionCard": "interaction",
-                "UmbrielHotCornersCard": "corners",
-            }.get(qml_file.stem, "keybinds")
         if sub_tab_label is not None:
             entry["subTabLabel"] = sub_tab_label
+        if section_label:
+            entry["sectionLabel"] = section_label
         if conditions:
             entry["visibleWhen"] = conditions
 
@@ -432,9 +572,9 @@ def main():
         print(f"Error: SettingsContent.qml not found: {settings_content}", file=sys.stderr)
         sys.exit(1)
 
-    # Build type -> tabsModel index/label mappings from SettingsContent.qml
+    # Build type -> tabsModel index/label/section mappings from SettingsContent.qml
     content = settings_content.read_text()
-    type_to_index, type_to_label = build_tab_mappings(content)
+    type_to_index, type_to_label, type_to_section = build_tab_mappings(content)
 
     if not type_to_index:
         print("Error: Could not parse tab model from SettingsContent.qml", file=sys.stderr)
@@ -447,7 +587,7 @@ def main():
 
     # Scan all QML files in Tabs/ (recursive)
     for qml_file in sorted(TABS_DIR.rglob("*.qml")):
-        entries = extract_entries(qml_file, type_to_index, type_to_label)
+        entries = extract_entries(qml_file, type_to_index, type_to_label, type_to_section)
         for entry in entries:
             if entry["labelKey"] not in seen_labels:
                 seen_labels.add(entry["labelKey"])

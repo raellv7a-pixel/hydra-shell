@@ -13,8 +13,6 @@ ColumnLayout {
 
   // List of plugin sources
   NSettingsSection {
-    title: I18n.tr("common.sources")
-    icon: "world"
 
     Repeater {
       id: pluginSourcesRepeater

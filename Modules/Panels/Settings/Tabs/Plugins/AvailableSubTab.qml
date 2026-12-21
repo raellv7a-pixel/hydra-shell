@@ -91,8 +91,6 @@ ColumnLayout {
 
   // Available plugins list
   NSettingsSection {
-    title: I18n.tr("common.available")
-    icon: "download"
 
     Repeater {
       id: availablePluginsRepeater

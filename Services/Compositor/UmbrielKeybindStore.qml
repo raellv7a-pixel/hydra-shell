@@ -27,7 +27,21 @@ Singleton {
   signal committedState
   signal saveFailed(string message)
   readonly property bool dirty: canonical(draft) !== canonical(committed)
+  readonly property var catalogById: {
+    const values = ({});
+    for (const item of catalog)
+      values[item.id] = item;
+    return values;
+  }
+  readonly property var defaultChords: {
+    const values = ({});
+    for (const item of catalog)
+      values[item.id] = item.chord;
+    return values;
+  }
   readonly property var rows: {
+    if (externallyOwned)
+      return catalog.map(item => Object.assign({}, item));
     const values = [];
     for (const item of catalog)
       values.push(Object.assign({}, item, draft.overrides[item.id] || {}));
@@ -88,15 +102,21 @@ Singleton {
   }
 
   function rebind(id, value) {
+    if (externallyOwned)
+      return;
     const normalized = Chords.normalize(value);
     if (!normalized) {
-      error = "Atalho inválido: " + value;
+      error = I18n.tr("panels.umbriel.keybind-invalid-chord-value", {
+                        "value": value
+                      });
       return;
     }
     editBind(id, "chord", normalized);
   }
 
   function editBind(id, field, value) {
+    if (externallyOwned)
+      return;
     if (id.startsWith("custom.")) {
       editCustom(Number(id.slice(7)), field, value);
       return;
@@ -119,7 +139,7 @@ Singleton {
   }
 
   function restoreBind(id) {
-    if (id.startsWith("custom."))
+    if (externallyOwned || id.startsWith("custom."))
       return;
     const updated = JSON.parse(JSON.stringify(draft));
     delete updated.overrides[id];
@@ -128,9 +148,11 @@ Singleton {
   }
 
   function addCustom() {
+    if (externallyOwned)
+      return;
     const updated = JSON.parse(JSON.stringify(draft));
     updated.custom.push({
-                          label: "Novo atalho",
+                          label: I18n.tr("panels.umbriel.keybind-custom-default-label"),
                           chord: "",
                           type: "command",
                           action: "",
@@ -143,6 +165,8 @@ Singleton {
   }
 
   function editCustom(index, field, value) {
+    if (externallyOwned)
+      return;
     const updated = JSON.parse(JSON.stringify(draft));
     if (!updated.custom[index])
       return;
@@ -152,6 +176,8 @@ Singleton {
   }
 
   function removeCustom(index) {
+    if (externallyOwned)
+      return;
     const updated = JSON.parse(JSON.stringify(draft));
     updated.custom.splice(index, 1);
     draft = updated;
@@ -162,12 +188,14 @@ Singleton {
     error = "";
   }
   function restoreDefaults() {
+    if (externallyOwned)
+      return;
     draft = { version: 2, overrides: {}, custom: [] };
     error = "";
   }
 
   function save() {
-    if (!loaded || busy || !dirty || hasConflicts)
+    if (!loaded || busy || !dirty || hasConflicts || externallyOwned)
       return;
     savingState = JSON.parse(JSON.stringify(draft));
     savingRecommended = false;
@@ -178,7 +206,7 @@ Singleton {
   }
 
   function commitRecommended() {
-    if (!loaded || busy)
+    if (!loaded || busy || externallyOwned)
       return;
     savingState = JSON.parse(JSON.stringify(committed));
     savingRecommended = true;
@@ -277,7 +305,9 @@ Singleton {
         root.loaded = true;
       } catch (e) {
         root.provisionAfterRead = false;
-        root.error = "Falha ao ler catálogo: " + e;
+        root.error = I18n.tr("panels.umbriel.store-read-failed", {
+                             "error": String(e)
+                           });
       }
       root.preserveLocalOnRead = false;
       const shouldProvision = root.provisionAfterRead && !root.externallyOwned && !root.isFirstRunPending() && !root.isPreserveMode();
@@ -304,7 +334,7 @@ Singleton {
       if (code !== 0) {
         root.savingState = null;
         root.savingRecommended = false;
-        root.error = saveError.text.trim() || "Falha na validação Umbriel";
+        root.error = saveError.text.trim() || I18n.tr("panels.umbriel.store-validation-failed");
         root.saveFailed(root.error);
         root.flushPendingEdgeSync();
         return;

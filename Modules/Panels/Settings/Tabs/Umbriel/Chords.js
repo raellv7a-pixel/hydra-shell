@@ -28,8 +28,8 @@ function conflicts(rows) {
     const normalized = normalize(row.chord);
     if (!normalized) continue;
     if (seen[normalized]) {
-      result[row.id] = seen[normalized].label;
-      result[seen[normalized].id] = row.label;
+      result[row.id] = seen[normalized].id;
+      result[seen[normalized].id] = row.id;
     } else seen[normalized] = row;
   }
   return result;

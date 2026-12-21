@@ -27,12 +27,13 @@ ColumnLayout {
     spacing: Style.marginM
     visible: root.title !== "" || root.icon !== ""
 
-    NColorIcon {
+    NSettingsIcon {
       icon: root.icon
       size: Math.round(22 * Style.uiScaleRatio)
+      pointSize: Style.fontSizeL
+      color: HydraColor.mPrimary
       visible: root.icon !== ""
       Layout.alignment: Qt.AlignTop
-      Accessible.ignored: true
     }
 
     ColumnLayout {

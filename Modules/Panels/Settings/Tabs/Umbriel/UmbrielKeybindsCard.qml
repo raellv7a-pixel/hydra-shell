@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -13,6 +15,7 @@ Item {
   id: root
   implicitHeight: content.implicitHeight
   width: parent ? parent.width : 800
+  Layout.fillWidth: true
 
   property string query: ""
   property string category: "Todas"
@@ -22,14 +25,134 @@ Item {
   property string appPickerId: ""
   readonly property bool recording: recordTarget !== ""
   readonly property var store: UmbrielKeybindStore
+  readonly property bool externallyOwned: store.externallyOwned
   enabled: store.loaded && !store.busy
-  readonly property var categories: ["Todas"].concat([...new Set(store.catalog.map(row => row.category)), "Personalizados"])
-  readonly property var visibleRows: store.rows.filter(row => {
-                                                         if (category !== "Todas" && row.category !== category)
-                                                         return false;
-                                                         const text = (row.label + " " + row.chord + " " + row.action + " " + row.category).toLowerCase();
-                                                         return text.indexOf(query.toLowerCase()) !== -1;
-                                                       })
+  readonly property var categoryLabels: ({
+    "Todas": "panels.umbriel.keybind-category-all",
+    "Personalizados": "panels.umbriel.keybind-category-custom",
+    "Hydra": "panels.umbriel.category-hydra",
+    "Aplicativos": "panels.umbriel.category-apps",
+    "Janelas": "panels.umbriel.category-windows",
+    "Umbriel": "panels.umbriel.category-umbriel",
+    "Workspaces": "panels.umbriel.category-workspaces",
+    "Foco": "panels.umbriel.category-focus",
+    "Captura": "panels.umbriel.category-capture",
+    "Mídia": "panels.umbriel.category-media"
+  })
+  readonly property var categories: {
+    const values = ["Todas"].concat([...new Set(store.catalog.map(row => row.category))]);
+    if (!root.externallyOwned)
+      values.push("Personalizados");
+    return values;
+  }
+  onExternallyOwnedChanged: {
+    if (root.externallyOwned) {
+      captureTimeout.stop();
+      root.advancedId = "";
+      root.appPickerId = "";
+      root.recordTarget = "";
+      root.forming = "";
+      PanelService.isKeybindRecording = false;
+      if (root.category === "Personalizados")
+        root.category = "Todas";
+    }
+  }
+  readonly property var labelKeys: ({
+    "shell.launcher": "panels.umbriel.keybind-label-shell-launcher",
+    "shell.switcher": "panels.umbriel.keybind-label-shell-switcher",
+    "shell.switcher.previous": "panels.umbriel.keybind-label-shell-switcher-previous",
+    "shell.clipboard": "panels.umbriel.keybind-label-shell-clipboard",
+    "shell.settings": "panels.umbriel.keybind-label-shell-settings",
+    "shell.control": "panels.umbriel.keybind-label-shell-control",
+    "shell.notifications": "panels.umbriel.keybind-label-shell-notifications",
+    "shell.calendar": "panels.umbriel.keybind-label-shell-calendar",
+    "shell.bar": "panels.umbriel.keybind-label-shell-bar",
+    "shell.session": "panels.umbriel.keybind-label-shell-session",
+    "shell.lock": "panels.umbriel.keybind-label-shell-lock",
+    "app.terminal": "panels.umbriel.keybind-label-app-terminal",
+    "app.files": "panels.umbriel.keybind-label-app-files",
+    "window.close": "panels.umbriel.keybind-label-window-close",
+    "window.floating": "panels.umbriel.keybind-label-window-floating",
+    "window.fullscreen": "panels.umbriel.keybind-label-window-fullscreen",
+    "window.maximize": "panels.umbriel.keybind-label-window-maximize",
+    "window.pin": "panels.umbriel.keybind-label-window-pin",
+    "window.extent": "panels.umbriel.keybind-label-window-extent",
+    "window.extent_back": "panels.umbriel.keybind-label-window-extent-back",
+    "umbriel.overview": "panels.umbriel.keybind-label-umbriel-overview",
+    "umbriel.layout": "panels.umbriel.keybind-label-umbriel-layout",
+    "umbriel.scratchpad": "panels.umbriel.keybind-label-umbriel-scratchpad",
+    "umbriel.scratchpad_move": "panels.umbriel.keybind-label-umbriel-scratchpad-move",
+    "umbriel.scratchpad_next": "panels.umbriel.keybind-label-umbriel-scratchpad-next",
+    "umbriel.inhibit": "panels.umbriel.keybind-label-umbriel-inhibit",
+    "workspace.next": "panels.umbriel.keybind-label-workspace-next",
+    "workspace.previous": "panels.umbriel.keybind-label-workspace-previous",
+    "tool.region": "panels.umbriel.keybind-label-tool-region",
+    "tool.window": "panels.umbriel.keybind-label-tool-window",
+    "tool.fullscreen": "panels.umbriel.keybind-label-tool-fullscreen",
+    "tool.color": "panels.umbriel.keybind-label-tool-color",
+    "tool.record": "panels.umbriel.keybind-label-tool-record",
+    "tool.ocr": "panels.umbriel.keybind-label-tool-ocr",
+    "media.volume_up": "panels.umbriel.keybind-label-media-volume-up",
+    "media.volume_down": "panels.umbriel.keybind-label-media-volume-down",
+    "media.mute": "panels.umbriel.keybind-label-media-mute",
+    "media.bright_up": "panels.umbriel.keybind-label-media-bright-up",
+    "media.bright_down": "panels.umbriel.keybind-label-media-bright-down",
+    "media.play": "panels.umbriel.keybind-label-media-play",
+    "media.pause": "panels.umbriel.keybind-label-media-pause",
+    "media.next": "panels.umbriel.keybind-label-media-next",
+    "media.previous": "panels.umbriel.keybind-label-media-previous"
+  })
+  function rowMatches(row) {
+    if (!row || !row.id)
+      return false;
+    if (root.category !== "Todas" && row.category !== root.category)
+      return false;
+    const text = (root.displayLabel(row) + " " + row.label + " " + row.chord + " " + row.action + " " + row.category + " " + root.displayCategory(row.category)).toLowerCase();
+    return text.indexOf(root.query.toLowerCase()) !== -1;
+  }
+  function displayCategory(value) {
+    const key = root.categoryLabels[value];
+    return key && I18n.hasTranslation(key) ? I18n.tr(key) : value;
+  }
+  function directionName(direction) {
+    const key = "panels.umbriel.direction-" + direction;
+    return I18n.hasTranslation(key) ? I18n.tr(key) : direction;
+  }
+  function displayConflict(id) {
+    const row = root.store.rows.find(item => item.id === id);
+    return row ? root.displayLabel(row) : id;
+  }
+  function displayLabel(row) {
+    if (!row || !row.id)
+      return "";
+    if (row.id.startsWith("custom."))
+      return row.label || I18n.tr("panels.umbriel.keybind-custom-default-label");
+    const key = root.labelKeys[row.id];
+    if (key)
+      return I18n.tr(key);
+    const parts = row.id.split(".");
+    if (parts.length === 3 && parts[0] === "focus" && parts[1] === "vim")
+      return I18n.tr("panels.umbriel.keybind-label-focus-vim", {
+                       "direction": root.directionName(parts[2])
+                     });
+    if (parts.length === 2 && parts[0] === "focus")
+      return I18n.tr("panels.umbriel.keybind-label-focus", {
+                       "direction": root.directionName(parts[1])
+                     });
+    if (parts.length === 2 && parts[0] === "move")
+      return I18n.tr("panels.umbriel.keybind-label-move", {
+                       "direction": root.directionName(parts[1])
+                     });
+    if (parts.length === 2 && parts[0] === "workspace" && /^\d+$/.test(parts[1]))
+      return I18n.tr("panels.umbriel.keybind-label-workspace", {
+                       "number": parts[1]
+                     });
+    if (parts.length === 3 && parts[0] === "workspace" && parts[1] === "move")
+      return I18n.tr("panels.umbriel.keybind-label-move-workspace", {
+                       "number": parts[2]
+                     });
+    return row.label || "";
+  }
   readonly property bool invalidRows: store.rows.some(row => !Chords.normalize(row.chord) || !row.action || !row.label)
 
   Component.onCompleted: store.init()
@@ -38,10 +161,10 @@ Item {
   }
 
   function startRecord(id) {
-    if (recording)
+    if (recording || root.externallyOwned)
       return;
     recordTarget = id;
-    forming = "Aguardando inibição da Umbriel…";
+    forming = I18n.tr("panels.umbriel.keybind-recording-wait");
     PanelService.isKeybindRecording = true;
     captureTimeout.restart();
   }
@@ -76,7 +199,7 @@ Item {
     interval: 15000
     onTriggered: {
       root.stopRecord("");
-      root.store.error = "Tempo de gravação esgotado. Nenhum atalho foi alterado.";
+      root.store.error = I18n.tr("panels.umbriel.keybind-record-timeout");
     }
   }
 
@@ -84,6 +207,34 @@ Item {
     id: content
     width: root.width
     spacing: Style.marginL
+
+      NText {
+        Layout.fillWidth: true
+        text: I18n.tr("panels.umbriel.keybind-internal-note")
+        color: HydraColor.mOnSurfaceVariant
+        pointSize: Style.fontSizeS
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+      }
+      NText {
+        visible: root.externallyOwned
+        Layout.fillWidth: true
+        text: I18n.tr("panels.umbriel.keybind-external-owned", {
+                        "owners": root.store.owners.join(", ")
+                      })
+        color: HydraColor.mError
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+      }
+      NText {
+        visible: root.externallyOwned
+        Layout.fillWidth: true
+        text: I18n.tr("panels.umbriel.keybind-external-reference")
+        color: HydraColor.mOnSurfaceVariant
+        pointSize: Style.fontSizeS
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+      }
 
       GridLayout {
         Layout.fillWidth: true
@@ -95,7 +246,7 @@ Item {
           label: I18n.tr("panels.umbriel.keybind-search")
           Layout.fillWidth: true
           Layout.preferredWidth: root.width * 0.7
-          placeholderText: "Pesquisar descrição, ação ou combinação"
+          placeholderText: I18n.tr("panels.umbriel.keybind-filter-placeholder")
           onTextChanged: root.query = text
         }
         ColumnLayout {
@@ -113,7 +264,7 @@ Item {
                           ? 200 : Math.max(200, (root.width - Style.margin2XL) / Style.uiScaleRatio)
             model: root.categories.map(value => ({
                                                    key: value,
-                                                   name: value
+                                                   name: root.displayCategory(value)
                                                  }))
             currentKey: root.category
             onSelected: key => root.category = key
@@ -123,7 +274,7 @@ Item {
 
       NText {
         visible: !root.store.loaded
-        text: root.store.busy ? "Carregando atalhos…" : "Não foi possível carregar o catálogo."
+        text: root.store.busy ? I18n.tr("panels.umbriel.keybind-loading") : I18n.tr("panels.umbriel.keybind-load-failed")
         color: HydraColor.mOnSurfaceVariant
       }
       NText {
@@ -135,12 +286,13 @@ Item {
       }
       NText {
         visible: root.store.hasConflicts
-        text: "Resolva os conflitos antes de salvar."
+        text: I18n.tr("panels.umbriel.keybind-conflicts-hint")
         color: HydraColor.mError
       }
 
       NButton {
-        text: "Adicionar atalho personalizado"
+        visible: !root.externallyOwned
+        text: I18n.tr("panels.umbriel.keybind-add-custom")
         icon: "add"
         onClicked: {
           root.store.addCustom();
@@ -150,47 +302,54 @@ Item {
         }
       }
 
-      RowLayout {
+      Flow {
         Layout.fillWidth: true
+        spacing: Style.marginS
         NText {
           visible: root.store.dirty
-          text: "Alterações não salvas"
+          text: I18n.tr("panels.umbriel.keybind-unsaved")
           color: HydraColor.mOnSurfaceVariant
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
         }
         NButton {
-          text: "Restaurar padrões"
+          visible: !root.externallyOwned
+          text: I18n.tr("panels.umbriel.keybind-restore-defaults")
           backgroundColor: HydraColor.mSurfaceContainerHigh
           textColor: HydraColor.mOnSurfaceVariant
           enabled: root.store.loaded && !root.store.busy
           onClicked: root.store.restoreDefaults()
         }
         NButton {
-          text: "Reverter"
-          visible: root.store.dirty || root.store.busy
+          text: I18n.tr("panels.umbriel.keybind-revert")
+          visible: !root.externallyOwned && (root.store.dirty || root.store.busy)
           backgroundColor: HydraColor.mSurfaceContainerHigh
           textColor: HydraColor.mOnSurfaceVariant
           enabled: root.store.dirty && !root.store.busy
           onClicked: root.store.revert()
         }
         NButton {
-          text: root.store.busy ? "Validando…" : "Salvar"
-          visible: root.store.dirty || root.store.busy
+          text: root.store.busy ? I18n.tr("panels.umbriel.validating") : I18n.tr("panels.umbriel.keybind-save")
+          visible: !root.externallyOwned && (root.store.dirty || root.store.busy)
           enabled: root.store.loaded && root.store.dirty && !root.store.busy && !root.store.hasConflicts && !root.invalidRows
           onClicked: root.store.save()
         }
       }
       Repeater {
-        model: root.visibleRows
+        model: root.store.rows.length
         delegate: Item {
           id: rowItem
-          required property var modelData
+          required property int index
+          readonly property var modelData: root.store.rows[index] || ({})
+          readonly property bool matches: root.rowMatches(modelData)
+          visible: matches
           Layout.fillWidth: true
-          implicitHeight: rowContent.implicitHeight + Style.margin2M
+          implicitHeight: matches ? rowContent.implicitHeight + Style.margin2M : 0
           readonly property bool isCustom: modelData.category === "Personalizados"
           readonly property int customIndex: isCustom ? Number(modelData.id.slice(7)) : -1
           readonly property string conflict: root.store.conflicts[modelData.id] || ""
           readonly property bool appMode: root.appPickerId === modelData.id || (modelData.type === "command" && modelData.action.startsWith("gtk-launch "))
-          readonly property string originalChord: isCustom ? "" : (root.store.catalog.find(e => e.id === modelData.id)?.chord || "")
+          readonly property string originalChord: isCustom ? "" : (root.store.defaultChords[modelData.id] || "")
 
           HoverHandler { id: rowHover }
           Rectangle {
@@ -214,40 +373,66 @@ Item {
             ColumnLayout {
               Layout.fillWidth: true
               NText {
-                text: rowItem.modelData.label
+                Layout.fillWidth: true
+                text: root.displayLabel(rowItem.modelData)
                 font.weight: Font.DemiBold
                 color: HydraColor.mOnSurface
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
               }
               NText {
-                text: rowItem.modelData.category + " · " + rowItem.modelData.action
+                text: root.displayCategory(rowItem.modelData.category) + " · " + rowItem.modelData.action
                 color: HydraColor.mOnSurfaceVariant
                 font.pointSize: Style.fontSizeS
-                elide: Text.ElideRight
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
                 Layout.fillWidth: true
               }
               NText {
                 visible: !rowItem.isCustom && rowItem.modelData.chord !== rowItem.originalChord
-                text: "Padrão: " + rowItem.originalChord
+                text: I18n.tr("panels.umbriel.keybind-default-prefix", {
+                                "chord": rowItem.originalChord
+                              })
                 color: HydraColor.mOnSurfaceVariant
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
               }
               NText {
                 visible: rowItem.conflict !== "" || !Chords.normalize(rowItem.modelData.chord)
-                text: rowItem.conflict ? "Conflito com: " + rowItem.conflict : "Combinação inválida"
+                Layout.fillWidth: true
+                text: rowItem.conflict ? I18n.tr("panels.umbriel.keybind-conflict-with", {
+                                                  "conflict": root.displayConflict(rowItem.conflict)
+                                                }) : I18n.tr("panels.umbriel.keybind-invalid-chord")
                 color: HydraColor.mError
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
               }
             }
+            NText {
+              visible: root.externallyOwned
+              text: rowItem.modelData.chord || "—"
+              color: HydraColor.mOnSurface
+              font.weight: Font.DemiBold
+              Layout.alignment: Qt.AlignVCenter
+              wrapMode: Text.NoWrap
+              elide: Text.ElideNone
+            }
             NButton {
-              text: rowItem.modelData.chord || "Gravar"
+              visible: !root.externallyOwned
+              text: rowItem.modelData.chord || I18n.tr("panels.umbriel.keybind-record")
               backgroundColor: HydraColor.mSurfaceContainerHighest
               textColor: HydraColor.mOnSurface
               hoverColor: HydraColor.mSecondaryContainer
               textHoverColor: HydraColor.mOnSecondaryContainer
               buttonRadius: Style.iRadiusL
+              enabled: !root.store.busy
               onClicked: root.startRecord(rowItem.modelData.id)
             }
             NIconButton {
+              visible: !root.externallyOwned
               icon: rowItem.isCustom ? "trash" : "restore"
-              tooltipText: rowItem.isCustom ? "Remover atalho" : "Restaurar tecla, ação e opções originais"
+              tooltipText: rowItem.isCustom ? I18n.tr("panels.umbriel.keybind-remove-custom") : I18n.tr("panels.umbriel.keybind-restore-original")
+              enabled: !root.store.busy
               onClicked: {
                 if (rowItem.isCustom)
                   root.store.removeCustom(rowItem.customIndex);
@@ -256,116 +441,138 @@ Item {
               }
             }
             NIconButton {
+              visible: !root.externallyOwned
               icon: "settings"
-              tooltipText: "Editar ação e opções"
+              tooltipText: I18n.tr("panels.umbriel.keybind-edit-advanced")
+              enabled: !root.store.busy
               onClicked: root.advancedId = root.advancedId === rowItem.modelData.id ? "" : rowItem.modelData.id
             }
           }
 
-          ColumnLayout {
-            visible: root.advancedId === rowItem.modelData.id
+          Loader {
+            id: editorLoader
             Layout.fillWidth: true
-            spacing: Style.marginS
-            NTextInput {
-              visible: rowItem.isCustom
-              Layout.fillWidth: true
-              label: "Descrição"
-              text: rowItem.modelData.label || ""
-              onEditingFinished: root.store.editBind(rowItem.modelData.id, "label", text.trim())
-            }
-            NTextInput {
-              Layout.fillWidth: true
-              label: "Combinação (ou grave com o botão acima)"
-              text: rowItem.modelData.chord || ""
-              onEditingFinished: root.store.editBind(rowItem.modelData.id, "chord", Chords.normalize(text) || text.trim())
-            }
-            NComboBox {
-              Layout.fillWidth: true
-              label: "Tipo"
-              model: [
-                {
-                  key: "umbriel",
-                  name: "Ação nativa Umbriel"
-                },
-                {
-                  key: "hydra",
-                  name: "IPC Hydra"
-                },
-                {
-                  key: "app",
-                  name: "Aplicativo instalado"
-                },
-                {
-                  key: "command",
-                  name: "Executar comando"
-                }
-              ]
-              currentKey: rowItem.appMode ? "app" : rowItem.modelData.type
-              onSelected: key => {
-                            root.appPickerId = key === "app" ? rowItem.modelData.id : "";
-                            root.store.editBind(rowItem.modelData.id, "type", key === "app" ? "command" : key);
-                            root.store.editBind(rowItem.modelData.id, "action", "");
-                          }
-            }
-            NComboBox {
-              visible: rowItem.modelData.type === "hydra"
-              Layout.fillWidth: true
-              label: "Função Hydra"
-              model: Object.keys(root.store.ipc).reduce((all, target) => all.concat(root.store.ipc[target].map(fn => ({
-                                                                                                                        key: target + " " + fn,
-                                                                                                                        name: target + " · " + fn
-                                                                                                                      }))), [])
-              currentKey: rowItem.modelData.action
-              onSelected: key => root.store.editBind(rowItem.modelData.id, "action", key)
-            }
-            UmbrielActionPicker {
-              visible: rowItem.modelData.type === "umbriel"
-              action: rowItem.modelData.action
-              onSelected: action => root.store.editBind(rowItem.modelData.id, "action", action)
-            }
-            UmbrielAppPicker {
-              visible: rowItem.appMode
-              command: rowItem.modelData.action
-              onSelected: command => root.store.editBind(rowItem.modelData.id, "action", command)
-            }
-            NTextInput {
-              visible: rowItem.modelData.type === "command" && !rowItem.appMode
-              Layout.fillWidth: true
-              label: "Executar comando"
-              text: rowItem.modelData.action || ""
-              onEditingFinished: root.store.editBind(rowItem.modelData.id, "action", text.trim())
-            }
-            RowLayout {
-              Layout.fillWidth: true
-              NCheckbox {
-                Layout.fillWidth: true
-                label: "Repetir"
-                checked: rowItem.modelData.repeat || false
-                onToggled: checked => root.store.editBind(rowItem.modelData.id, "repeat", checked)
-              }
-              NCheckbox {
-                Layout.fillWidth: true
-                label: "Durante bloqueio"
-                checked: rowItem.modelData.allow_when_locked || false
-                onToggled: checked => root.store.editBind(rowItem.modelData.id, "allow_when_locked", checked)
-              }
-              NCheckbox {
-                Layout.fillWidth: true
-                label: "Com inibição"
-                checked: rowItem.modelData.allow_when_inhibited || false
-                onToggled: checked => root.store.editBind(rowItem.modelData.id, "allow_when_inhibited", checked)
-              }
-            }
-            NTextInput {
-              Layout.preferredWidth: 220
-              label: "Cooldown (ms)"
-              text: String(rowItem.modelData.cooldown_ms || 0)
-              onEditingFinished: root.store.editBind(rowItem.modelData.id, "cooldown_ms", Number(text))
+            active: root.advancedId === rowItem.modelData.id && !root.externallyOwned
+            visible: active
+            sourceComponent: advancedEditor
+            onLoaded: {
+              if (item)
+                item.rowData = Qt.binding(() => rowItem.modelData);
             }
           }
           }
         }
       }
+  }
+
+  Component {
+    id: advancedEditor
+    ColumnLayout {
+      id: editorRoot
+      property var rowData: ({ id: "", category: "", chord: "", type: "", action: "" })
+      readonly property bool isCustom: rowData.category === "Personalizados"
+      readonly property bool appMode: root.appPickerId === rowData.id || (rowData.type === "command" && rowData.action.startsWith("gtk-launch "))
+      Layout.fillWidth: true
+      spacing: Style.marginS
+
+      NTextInput {
+        visible: editorRoot.isCustom
+        Layout.fillWidth: true
+        label: I18n.tr("panels.umbriel.keybind-description-label")
+        text: editorRoot.isCustom ? (editorRoot.rowData.label || "") : root.displayLabel(editorRoot.rowData)
+        readOnly: !editorRoot.isCustom
+        onEditingFinished: root.store.editBind(editorRoot.rowData.id, "label", text.trim())
+      }
+      NTextInput {
+        Layout.fillWidth: true
+        label: I18n.tr("panels.umbriel.keybind-chord-label")
+        text: editorRoot.rowData.chord || ""
+        onEditingFinished: root.store.editBind(editorRoot.rowData.id, "chord", Chords.normalize(text) || text.trim())
+      }
+      NComboBox {
+        Layout.fillWidth: true
+        label: I18n.tr("panels.umbriel.keybind-type-label")
+        model: [
+          {
+            key: "umbriel",
+            name: I18n.tr("panels.umbriel.keybind-type-umbriel")
+          },
+          {
+            key: "hydra",
+            name: I18n.tr("panels.umbriel.keybind-type-hydra")
+          },
+          {
+            key: "app",
+            name: I18n.tr("panels.umbriel.keybind-type-app")
+          },
+          {
+            key: "command",
+            name: I18n.tr("panels.umbriel.keybind-type-command")
+          }
+        ]
+        currentKey: editorRoot.appMode ? "app" : editorRoot.rowData.type
+        onSelected: key => {
+                      root.appPickerId = key === "app" ? editorRoot.rowData.id : "";
+                      root.store.editBind(editorRoot.rowData.id, "type", key === "app" ? "command" : key);
+                      root.store.editBind(editorRoot.rowData.id, "action", "");
+                    }
+      }
+      NComboBox {
+        visible: editorRoot.rowData.type === "hydra"
+        Layout.fillWidth: true
+        label: I18n.tr("panels.umbriel.keybind-hydra-function-label")
+        model: Object.keys(root.store.ipc).reduce((all, target) => all.concat(root.store.ipc[target].map(fn => ({
+                                                                                                                  key: target + " " + fn,
+                                                                                                                  name: target + " · " + fn
+                                                                                                                }))), [])
+        currentKey: editorRoot.rowData.action
+        onSelected: key => root.store.editBind(editorRoot.rowData.id, "action", key)
+      }
+      UmbrielActionPicker {
+        visible: editorRoot.rowData.type === "umbriel"
+        action: editorRoot.rowData.action
+        onSelected: action => root.store.editBind(editorRoot.rowData.id, "action", action)
+      }
+      UmbrielAppPicker {
+        visible: editorRoot.appMode
+        command: editorRoot.rowData.action
+        onSelected: command => root.store.editBind(editorRoot.rowData.id, "action", command)
+      }
+      NTextInput {
+        visible: editorRoot.rowData.type === "command" && !editorRoot.appMode
+        Layout.fillWidth: true
+        label: I18n.tr("panels.umbriel.keybind-command-label")
+        text: editorRoot.rowData.action || ""
+        onEditingFinished: root.store.editBind(editorRoot.rowData.id, "action", text.trim())
+      }
+      RowLayout {
+        Layout.fillWidth: true
+        NCheckbox {
+          Layout.fillWidth: true
+          label: I18n.tr("panels.umbriel.keybind-repeat-label")
+          checked: editorRoot.rowData.repeat || false
+          onToggled: checked => root.store.editBind(editorRoot.rowData.id, "repeat", checked)
+        }
+        NCheckbox {
+          Layout.fillWidth: true
+          label: I18n.tr("panels.umbriel.keybind-locked-label")
+          checked: editorRoot.rowData.allow_when_locked || false
+          onToggled: checked => root.store.editBind(editorRoot.rowData.id, "allow_when_locked", checked)
+        }
+        NCheckbox {
+          Layout.fillWidth: true
+          label: I18n.tr("panels.umbriel.keybind-inhibited-label")
+          checked: editorRoot.rowData.allow_when_inhibited || false
+          onToggled: checked => root.store.editBind(editorRoot.rowData.id, "allow_when_inhibited", checked)
+        }
+      }
+      NTextInput {
+        Layout.preferredWidth: 220
+        label: I18n.tr("panels.umbriel.keybind-cooldown-label")
+        text: String(editorRoot.rowData.cooldown_ms || 0)
+        onEditingFinished: root.store.editBind(editorRoot.rowData.id, "cooldown_ms", Number(text))
+      }
+    }
   }
 
   Popup {
@@ -400,13 +607,13 @@ Item {
                         if (chord)
                         root.stopRecord(chord);
                         else
-                        root.forming = "Mod / Ctrl / Alt / Shift + tecla…";
+                        root.forming = I18n.tr("panels.umbriel.keybind-record-mod-hint");
                       }
       ColumnLayout {
         anchors.centerIn: parent
         spacing: Style.marginL
         NText {
-          text: inhibitor.active ? "Grave a combinação" : "Aguardando proteção de atalhos…"
+          text: inhibitor.active ? I18n.tr("panels.umbriel.keybind-record-title-active") : I18n.tr("panels.umbriel.keybind-record-title-waiting")
           font.pointSize: Style.fontSizeXL
         }
         NText {
@@ -414,11 +621,11 @@ Item {
           color: HydraColor.mOnSurfaceVariant
         }
         NText {
-          text: "Escape cancela · timeout: 15 s"
+          text: I18n.tr("panels.umbriel.keybind-record-footer")
           color: HydraColor.mOnSurfaceVariant
         }
         NButton {
-          text: "Cancelar"
+          text: I18n.tr("panels.umbriel.keybind-cancel")
           outlined: true
           onClicked: root.stopRecord("")
         }

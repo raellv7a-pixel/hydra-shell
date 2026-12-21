@@ -68,7 +68,7 @@ ColumnLayout {
         visible: input.text !== ""
         icon: "x"
         baseSize: Style.baseWidgetSize * 0.8
-        tooltipText: "Limpar busca"
+        tooltipText: I18n.tr("panels.umbriel.search-clear")
         onClicked: { input.clear(); input.forceActiveFocus(); }
       }
     }

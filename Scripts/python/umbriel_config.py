@@ -15,6 +15,9 @@ import tomllib
 from umbriel_keybinds import atomic
 
 
+SETTINGS_SECTIONS = ('overview', 'workspaces', 'input.focus', 'screencast', 'hot_corners')
+
+
 def statements(text):
     """Yield TOML statement spans, respecting strings, arrays and comments."""
     start = 0
@@ -129,9 +132,20 @@ def config_dir():
     return (Path(value) if value.startswith('/') else Path.home() / '.config') / 'umbriel'
 
 
-def settings_sources(master_text, directory, managed=('overview', 'hot_corners', 'screencast'), owned='settings.toml'):
-    """Identify competing native settings and snapshot every personal include."""
+def path_present(data, dotted):
+    """Return whether a parsed TOML document defines the exact dotted table path."""
+    current = data
+    for part in dotted.split('.'):
+        if not isinstance(current, dict) or part not in current:
+            return False
+        current = current[part]
+    return True
+
+
+def settings_ownership(master_text, directory, managed=SETTINGS_SECTIONS, owned='settings.toml'):
+    """Identify competing native settings per section and snapshot every personal include."""
     owners = []
+    by_section = {}
     sources = {}
 
     def scan(text, path):
@@ -141,8 +155,10 @@ def settings_sources(master_text, directory, managed=('overview', 'hot_corners',
         sources[key] = text
         data = tomllib.loads(text)
         for name in managed:
-            if name in data:
-                owners.append(str(path) + ': [' + name + ']')
+            if path_present(data, name):
+                owner = str(path) + ': [' + name + ']'
+                owners.append(owner)
+                by_section.setdefault(name, []).append(owner)
         includes = data.get('include', {})
         if not isinstance(includes, dict):
             raise ValueError('Invalid Umbriel include table')
@@ -166,6 +182,12 @@ def settings_sources(master_text, directory, managed=('overview', 'hot_corners',
             elif entry in required:
                 raise ValueError('Arquivo include obrigatório ausente: ' + str(target))
     scan(master_text, directory / 'config.toml')
+    return owners, by_section, sources
+
+
+def settings_sources(master_text, directory, managed=SETTINGS_SECTIONS, owned='settings.toml'):
+    """Identify competing native settings and snapshot every personal include."""
+    owners, _, sources = settings_ownership(master_text, directory, managed, owned)
     return owners, sources
 
 
@@ -182,9 +204,8 @@ def settings_revision(master_text, owned_text, sources):
 
 
 def commit(kind, content, *, reload=True, expected_revision=None):
-    if kind not in ('outputs', 'visual', 'theme', 'cursor', 'settings'):
+    if kind not in ('outputs', 'visual', 'theme', 'cursor', 'settings', 'studio'):
         raise ValueError('Unknown Hydra fragment')
-    tomllib.loads(content)
     directory = config_dir()
     master = directory / 'config.toml'
     owned = directory / 'hydra' / (kind + '.toml')
@@ -196,12 +217,27 @@ def commit(kind, content, *, reload=True, expected_revision=None):
         old_master = master.read_text() if master.exists() else ''
         old_owned = owned.read_text() if owned.exists() else None
         relative = 'hydra/' + owned.name
+        parsed_content = tomllib.loads(content)
         if kind == 'settings':
-            owners, sources = settings_sources(old_master, directory)
-            if owners:
-                raise ValueError('Configuração Umbriel controlada externamente: ' + ', '.join(owners))
+            owners, by_section, sources = settings_ownership(old_master, directory)
+            conflicts = []
+            for section in SETTINGS_SECTIONS:
+                if section in by_section and path_present(parsed_content, section):
+                    conflicts.extend(by_section[section])
+            if conflicts:
+                raise ValueError('Configuração Umbriel controlada externamente: ' + ', '.join(conflicts))
             if (expected_revision is not None
                     and settings_revision(old_master, old_owned, sources) != expected_revision):
+                raise ValueError('Configuração Umbriel mudou desde a leitura; recarregue a página')
+        elif kind == 'studio':
+            from umbriel_studio import find_conflicts, studio_ownership, studio_revision, validate_draft
+            validate_draft(parsed_content)
+            studio_owners, studio_info, studio_sources = studio_ownership(old_master, directory, 'studio.toml')
+            conflicts = find_conflicts(parsed_content, studio_info)
+            if conflicts:
+                raise ValueError('Configuração Umbriel controlada externamente: ' + ', '.join(conflicts))
+            if (expected_revision is not None
+                    and studio_revision(old_master, old_owned, studio_sources) != expected_revision):
                 raise ValueError('Configuração Umbriel mudou desde a leitura; recarregue a página')
         final_master = with_includes(old_master, {relative: relative})
         if content == old_owned and old_master == final_master:
@@ -222,7 +258,9 @@ def commit(kind, content, *, reload=True, expected_revision=None):
                 raise ValueError((result.stderr or result.stdout).strip())
             if (master.read_text() if master.exists() else '') != old_master or (owned.read_text() if owned.exists() else None) != old_owned:
                 raise ValueError('Umbriel config changed during validation')
-            if kind == 'settings' and settings_sources(old_master, directory) != (owners, sources):
+            if kind == 'settings' and settings_ownership(old_master, directory) != (owners, by_section, sources):
+                raise ValueError('Um include Umbriel foi alterado durante a validação')
+            if kind == 'studio' and studio_ownership(old_master, directory, 'studio.toml') != (studio_owners, studio_info, studio_sources):
                 raise ValueError('Um include Umbriel foi alterado durante a validação')
             atomic(owned, content)
             installed = True
