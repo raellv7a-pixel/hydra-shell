@@ -26,11 +26,11 @@ All Hydra-specific design authority, overrides, tokens, and component mappings l
 - **Upstream Repository:** `https://github.com/TheQtCompanyRnD/agent-skills`
 - **Vendored Path:** `.agents/skills/qt-qml/`
 - **Upstream Path:** `skills/qt-qml/`
-- **Pinned Commit SHA:** `4b3374472ebdaddb1585e6667441baf7028076ee`
-- **Commit Date:** `2026-09-29 15:46:10 +0300`
-- **Commit Message:** `Bump plugin version to 1.7.1`
+- **Pinned Commit SHA:** `6b14b705c2cda548cf7d40d0473320ffea5bb642`
+- **Commit Date:** `2026-12-01 11:39:31 +0000`
+- **Commit Message:** `Bump plugin version to 1.9.0`
 - **License:** LicenseRef-Qt-Commercial OR BSD-3-Clause (Copyright (c) 2026, The Qt Company Ltd.)
-- **Imported At:** 2026-10-04
+- **Imported At:** 2026-12-20
 - **Authority / Purpose:** Technical authority on Qt 6 / QML implementation standards: property binding efficiency, signal handling, Loader usage, memory lifecycle, component scoping, and QML engine idioms.
 - **Hydra Architectural Constraint:** Hydra conventions and Quickshell-specific types take precedence when in conflict with generic Qt Quick Controls style guidelines.
 
@@ -41,15 +41,25 @@ All Hydra-specific design authority, overrides, tokens, and component mappings l
 - **Upstream Repository:** `https://github.com/TheQtCompanyRnD/agent-skills`
 - **Vendored Path:** `.agents/skills/qt-ui-design/`
 - **Upstream Path:** `skills/qt-ui-design/`
-- **Pinned Commit SHA:** `4b3374472ebdaddb1585e6667441baf7028076ee`
-- **Commit Date:** `2026-09-29 15:46:10 +0300`
-- **Commit Message:** `Bump plugin version to 1.7.1`
+- **Pinned Commit SHA:** `6b14b705c2cda548cf7d40d0473320ffea5bb642`
+- **Commit Date:** `2026-12-01 11:39:31 +0000`
+- **Commit Message:** `Bump plugin version to 1.9.0`
 - **License:** LicenseRef-Qt-Commercial OR BSD-3-Clause (Copyright (c) 2026, The Qt Company Ltd.)
-- **Imported At:** 2026-10-04
+- **Imported At:** 2026-12-20
 - **Authority / Purpose:** Reference principles for desktop and display interaction design in Qt/QML: F-shaped/Z-shaped scanning, cognitive load reduction, contrast and touch/pointer ergonomics, progressive disclosure, and modularity.
 - **Hydra Architectural Constraint:** Generic desktop UI recommendations (such as central dialogs, default Qt Quick Controls styling, or geometry animation bans) are strictly subordinate to Hydra's Framed-first spatial system and `docs/UI_DESIGN.md`.
 
 ---
+
+## 4. Qt QML Review (`qt-qml-review`)
+
+- [The Qt Company — skills/qt-qml-review](https://github.com/TheQtCompanyRnD/agent-skills/tree/6b14b705c2cda548cf7d40d0473320ffea5bb642/skills/qt-qml-review) → `.agents/skills/qt-qml-review/`
+- Imported 2026-12-20. LicenseRef-Qt-Commercial OR BSD-3-Clause. Review guidance, checklist and Python lint script.
+
+## 5. Impeccable (`impeccable`)
+
+- [pbakaus/impeccable — shared distribution](https://github.com/pbakaus/impeccable/tree/ba1ff6f68a9f5ac8b0ef3275214765a0ec41a83f/.agents/skills/impeccable) → `.agents/skills/impeccable/`
+- Imported 2026-12-20. Apache-2.0; see LICENSE and NOTICE.md. Use native design guidance, not web implementation recipes.
 
 ## Update Strategy (Manual Procedure)
 

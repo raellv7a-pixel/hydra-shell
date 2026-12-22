@@ -218,4 +218,4 @@ The following names are NOT defined in Hydra. Do NOT use them:
 - `Style.spacing*` — Spacing tokens in Hydra are named `Style.margin*`.
 - `Style.fontSize*` sizes like `Style.fontSizeBase` or `Style.fontSizeHeader` — Use `Style.fontSizeM`, `Style.fontSizeXL`, etc.
 - `Theme.*` — Theming is in `HydraColor.*` and `Style.*`. There is no `Theme` singleton.
-- `NCard.qml` — Does not exist as a separate widget file. The container primitive is `NBox.qml` or `NSettingsGroupCard.qml`.
+- `NCard.qml` — Does not exist as a separate widget file. The container primitive is `NBox.qml`; grouped settings pages use `NSettingsGroupPage` tabs and `NSettingsSection` blocks instead of accordion cards.
