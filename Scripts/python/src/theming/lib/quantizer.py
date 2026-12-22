@@ -6,7 +6,9 @@ WSMeans refines Wu's output via weighted k-means in Lab space (QuantizerCelebi p
 Together they match the QuantizerCelebi pipeline used by matugen/material-color-utilities.
 """
 
-from typing import Dict, List, Tuple
+from functools import cache
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
 
 from .color import rgb_to_lab, lab_to_rgb
 
@@ -461,6 +463,192 @@ def _lab_distance_squared(a: Tuple[float, float, float], b: Tuple[float, float, 
     return dL * dL + da * da + db * db
 
 
+_NATIVE_MIN_WORK = 64
+_NATIVE_MAX_CLUSTERS = 128
+_NATIVE_MAX_WEIGHT = 12544
+
+
+@cache
+def _load_native_wsmeans():
+    """Use only the accelerator built alongside this copy of the shell."""
+    source = Path(__file__).resolve()
+    if len(source.parents) < 6 or source.parents[4].name != "Scripts":
+        return None
+    library_path = source.parents[5] / "Native/build/libhydrapalette.so"
+    if not library_path.is_file():
+        return None
+    try:
+        import ctypes
+        fn = ctypes.CDLL(str(library_path)).hydra_wsmeans_v1
+    except (ImportError, OSError, AttributeError):
+        return None
+    doubles = ctypes.POINTER(ctypes.c_double)
+    counts = ctypes.POINTER(ctypes.c_uint32)
+    fn.argtypes = [doubles, counts, ctypes.c_size_t, doubles, counts, ctypes.c_size_t]
+    fn.restype = ctypes.c_int
+    return fn
+
+
+def _refine_wsmeans_native(
+    points: List[Tuple[float, float, float]],
+    point_counts: List[int],
+    clusters: List[Tuple[float, float, float]],
+    cluster_count: int,
+) -> Optional[Tuple[List[Tuple[float, float, float]], List[int]]]:
+    """Run the refinement loop in native code, or return None to fall back."""
+    from array import array
+
+    points_len = len(points)
+    if not (1 <= cluster_count <= _NATIVE_MAX_CLUSTERS):
+        return None
+    if not (cluster_count <= points_len <= _NATIVE_MAX_WEIGHT):
+        return None
+    if points_len * cluster_count < _NATIVE_MIN_WORK:
+        return None
+    if array("I").itemsize != 4 or len(clusters) < cluster_count:
+        return None
+    total_weight = sum(point_counts)
+    if total_weight > _NATIVE_MAX_WEIGHT or len(point_counts) != points_len:
+        return None
+
+    fn = _load_native_wsmeans()
+    if fn is None:
+        return None
+
+    import ctypes
+    from itertools import chain
+
+    flat_points = array("d", chain.from_iterable(points))
+    weights = array("I", point_counts)
+    centers = array("d", chain.from_iterable(clusters))
+    populations = array("I", [0]) * cluster_count
+    result = fn(
+        (ctypes.c_double * len(flat_points)).from_buffer(flat_points),
+        (ctypes.c_uint32 * points_len).from_buffer(weights),
+        points_len,
+        (ctypes.c_double * len(centers)).from_buffer(centers),
+        (ctypes.c_uint32 * cluster_count).from_buffer(populations),
+        cluster_count,
+    )
+    if result != 0:
+        return None
+    refined = [(centers[i], centers[i + 1], centers[i + 2])
+               for i in range(0, 3 * cluster_count, 3)]
+    return refined, list(populations)
+
+
+def _refine_wsmeans_python(
+    points: List[Tuple[float, float, float]],
+    point_counts: List[int],
+    clusters: List[Tuple[float, float, float]],
+    cluster_count: int,
+) -> Tuple[List[Tuple[float, float, float]], List[int]]:
+    """Exact Python refinement loop used when the native bridge is unavailable."""
+    # Initialize assignments
+    cluster_indices = [i % cluster_count for i in range(len(points))]
+
+    # Distance matrix: rows of sorted inter-cluster distances (ids are unused)
+    distance_rows: List[List[float]] = [
+        [0.0] * cluster_count for _ in range(cluster_count)
+    ]
+    pixel_count_sums = [0] * cluster_count
+    component_l = [0.0] * cluster_count
+    component_a = [0.0] * cluster_count
+    component_b = [0.0] * cluster_count
+    points_len = len(points)
+
+    for iteration in range(10):
+        points_moved = 0
+
+        # Compute inter-cluster distance matrix, sorting each row as it is built
+        for i in range(cluster_count):
+            ci = clusters[i]
+            ci_l = ci[0]
+            ci_a = ci[1]
+            ci_b = ci[2]
+            row_i = distance_rows[i]
+            for j in range(i + 1, cluster_count):
+                cj = clusters[j]
+                dL = ci_l - cj[0]
+                da = ci_a - cj[1]
+                db = ci_b - cj[2]
+                dist = dL * dL + da * da + db * db
+                distance_rows[j][i] = dist
+                row_i[j] = dist
+
+            # Sort row by distance
+            row_i.sort()
+
+        # Assignment step: find nearest cluster for each point
+        for i in range(points_len):
+            point = points[i]
+            prev_idx = cluster_indices[i]
+            prev_cluster = clusters[prev_idx]
+            p_l = point[0]
+            p_a = point[1]
+            p_b = point[2]
+            dL = p_l - prev_cluster[0]
+            da = p_a - prev_cluster[1]
+            db = p_b - prev_cluster[2]
+            prev_dist = dL * dL + da * da + db * db
+
+            min_dist = prev_dist
+            new_idx = -1
+            threshold = 4.0 * prev_dist
+            row = distance_rows[prev_idx]
+
+            for j in range(cluster_count):
+                # Sorted row: all remaining inter-cluster distances are >= threshold
+                if row[j] >= threshold:
+                    break
+
+                c = clusters[j]
+                dL = p_l - c[0]
+                da = p_a - c[1]
+                db = p_b - c[2]
+                dist = dL * dL + da * da + db * db
+                if dist < min_dist:
+                    min_dist = dist
+                    new_idx = j
+
+            if new_idx != -1:
+                points_moved += 1
+                cluster_indices[i] = new_idx
+
+        # Early stop
+        if points_moved == 0 and iteration > 0:
+            break
+
+        # Update step: compute new centroids as weighted mean in Lab space
+        for k in range(cluster_count):
+            pixel_count_sums[k] = 0
+            component_l[k] = 0.0
+            component_a[k] = 0.0
+            component_b[k] = 0.0
+
+        for i in range(points_len):
+            cidx = cluster_indices[i]
+            pt = points[i]
+            count = point_counts[i]
+            pixel_count_sums[cidx] += count
+            component_l[cidx] += pt[0] * count
+            component_a[cidx] += pt[1] * count
+            component_b[cidx] += pt[2] * count
+
+        for i in range(cluster_count):
+            count = pixel_count_sums[i]
+            if count == 0:
+                clusters[i] = (0.0, 0.0, 0.0)
+            else:
+                clusters[i] = (
+                    component_l[i] / count,
+                    component_a[i] / count,
+                    component_b[i] / count,
+                )
+
+    return clusters, pixel_count_sums
+
+
 def quantize_wsmeans(
     pixels: List[Tuple[int, int, int]],
     max_colors: int,
@@ -516,84 +704,14 @@ def quantize_wsmeans(
         for index in indices:
             clusters.append(points[index])
 
-    # Initialize assignments
-    cluster_indices = [i % cluster_count for i in range(len(points))]
+    point_counts = [pixel_to_count[u] for u in unique_pixels]
 
-    # Distance matrix and sorted index matrix
-    distance_to_index_matrix: List[List[List]] = [
-        [[0.0, j] for j in range(cluster_count)]
-        for _ in range(cluster_count)
-    ]
-    pixel_count_sums = [0] * cluster_count
-
-    for iteration in range(10):
-        points_moved = 0
-
-        # Compute inter-cluster distance matrix
-        for i in range(cluster_count):
-            for j in range(i + 1, cluster_count):
-                dist = _lab_distance_squared(clusters[i], clusters[j])
-                distance_to_index_matrix[j][i][0] = dist
-                distance_to_index_matrix[j][i][1] = i
-                distance_to_index_matrix[i][j][0] = dist
-                distance_to_index_matrix[i][j][1] = j
-
-            # Sort row by distance
-            distance_to_index_matrix[i].sort(key=lambda x: x[0])
-
-        # Assignment step: find nearest cluster for each point
-        for i in range(len(points)):
-            point = points[i]
-            prev_idx = cluster_indices[i]
-            prev_dist = _lab_distance_squared(point, clusters[prev_idx])
-
-            min_dist = prev_dist
-            new_idx = -1
-
-            for j in range(cluster_count):
-                # Triangle inequality: skip if inter-cluster dist >= 4 * current dist
-                if distance_to_index_matrix[prev_idx][j][0] >= 4.0 * prev_dist:
-                    continue
-
-                dist = _lab_distance_squared(point, clusters[j])
-                if dist < min_dist:
-                    min_dist = dist
-                    new_idx = j
-
-            if new_idx != -1:
-                points_moved += 1
-                cluster_indices[i] = new_idx
-
-        # Early stop
-        if points_moved == 0 and iteration > 0:
-            break
-
-        # Update step: compute new centroids as weighted mean in Lab space
-        component_l = [0.0] * cluster_count
-        component_a = [0.0] * cluster_count
-        component_b = [0.0] * cluster_count
-        for k in range(cluster_count):
-            pixel_count_sums[k] = 0
-
-        for i in range(len(points)):
-            cidx = cluster_indices[i]
-            pt = points[i]
-            count = pixel_to_count[unique_pixels[i]]
-            pixel_count_sums[cidx] += count
-            component_l[cidx] += pt[0] * count
-            component_a[cidx] += pt[1] * count
-            component_b[cidx] += pt[2] * count
-
-        for i in range(cluster_count):
-            count = pixel_count_sums[i]
-            if count == 0:
-                clusters[i] = (0.0, 0.0, 0.0)
-            else:
-                clusters[i] = (
-                    component_l[i] / count,
-                    component_a[i] / count,
-                    component_b[i] / count,
-                )
+    refined = _refine_wsmeans_native(points, point_counts, clusters, cluster_count)
+    if refined is None:
+        refined = _refine_wsmeans_python(
+            points, point_counts, clusters, cluster_count
+        )
+    clusters, pixel_count_sums = refined
 
     # Build result: convert cluster centroids from Lab to ARGB with populations
     cluster_argbs: List[int] = []

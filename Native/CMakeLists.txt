@@ -17,3 +17,9 @@ file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/install-qmldir.cmake" CONTENT
 add_custom_target(hydrainput_descriptor ALL
   COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_BINARY_DIR}/install-qmldir.cmake"
   DEPENDS hydrainputplugin)
+
+# Standalone palette quantizer kernel (no Qt dependency).
+add_library(hydrapalette SHARED Palette.cpp)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+  target_compile_options(hydrapalette PRIVATE -fno-fast-math -ffp-contract=off)
+endif()
