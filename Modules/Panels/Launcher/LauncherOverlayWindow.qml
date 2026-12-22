@@ -32,7 +32,7 @@ Variants {
         closing = false;
         retainedActive = true;
       } else if (retainedActive) {
-        if (PanelService.closedImmediately || Style.animationFast <= 0) {
+        if (PanelService.closedImmediately || Style.launcherDuration <= 0) {
           closing = false;
           retainedActive = false;
         } else {
@@ -47,7 +47,7 @@ Variants {
 
     Timer {
       id: closeRetentionTimer
-      interval: Style.animationFast
+      interval: Style.launcherDuration
       repeat: false
       onTriggered: {
         windowLoader.retainedActive = false;
@@ -114,8 +114,8 @@ Variants {
         Behavior on opacity {
           enabled: Style.animationFast > 0
           OpacityAnimator {
-            duration: Style.animationFast
-            easing.type: launcherPanel.presented ? Easing.OutCubic : Easing.InCubic
+            duration: Style.launcherDuration
+            easing.type: launcherPanel.presented ? Style.panelEnterCurve : Style.panelExitCurve
           }
         }
 
@@ -141,7 +141,7 @@ Variants {
         property bool presented: false
 
         opacity: presented ? 1.0 : 0.0
-        scale: presented ? 1.0 : 0.965
+        scale: presented || Style.minimalMotion ? 1.0 : 0.965
         transformOrigin: {
           if (touchingTop && touchingLeft)
             return Item.TopLeft;
@@ -172,16 +172,16 @@ Variants {
         Behavior on opacity {
           enabled: Style.animationFast > 0
           OpacityAnimator {
-            duration: Style.animationFast
-            easing.type: launcherPanel.presented ? Easing.OutCubic : Easing.InCubic
+            duration: Style.launcherDuration
+            easing.type: launcherPanel.presented ? Style.panelEnterCurve : Style.panelExitCurve
           }
         }
 
         Behavior on scale {
           enabled: Style.animationFast > 0
           ScaleAnimator {
-            duration: Style.animationFast
-            easing.type: launcherPanel.presented ? Easing.OutCubic : Easing.InCubic
+            duration: Style.launcherDuration
+            easing.type: launcherPanel.presented ? Style.panelEnterCurve : Style.panelExitCurve
           }
         }
 

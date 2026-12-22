@@ -63,6 +63,8 @@ Item {
   // off this one flag so open and close each run as one animated phase
   // instead of a hand-sequenced chain of flags.
   readonly property bool presented: isPanelVisible && !isClosing
+  readonly property int transitionDuration: isClosing ? Style.panelExitDuration : Style.panelEnterDuration
+  readonly property int transitionCurve: isClosing ? Style.panelExitCurve : Style.panelEnterCurve
 
   // Cached animation direction - set when panel opens, doesn't change during animation
   // These are computed once when opening and used for the entire open/close cycle
@@ -693,8 +695,8 @@ Item {
   Behavior on opacity {
     enabled: !PanelService.closedImmediately
     NumberAnimation {
-      duration: Style.animationNormal
-      easing.type: root.isClosing ? Easing.InCubic : Easing.OutCubic
+      duration: root.transitionDuration
+      easing.type: root.transitionCurve
     }
   }
 
@@ -705,7 +707,7 @@ Item {
   // (hence the "safety" watchdogs that patched over it).
   Timer {
     id: closeFinalizeTimer
-    interval: Style.animationNormal
+    interval: Style.panelExitDuration
     repeat: false
     onTriggered: root.finalizeClose()
   }
@@ -1017,16 +1019,16 @@ Item {
         NumberAnimation {
           // 0ms until the first layout pass has real dimensions, so the
           // panel doesn't animate in from a stale/default size.
-          duration: !panelBackground.dimensionsInitialized ? 0 : Style.animationNormal
-          easing.type: root.isClosing ? Easing.InCubic : Easing.OutCubic
+          duration: !panelBackground.dimensionsInitialized ? 0 : root.transitionDuration
+          easing.type: root.transitionCurve
         }
       }
 
       Behavior on height {
         enabled: !PanelService.closedImmediately
         NumberAnimation {
-          duration: !panelBackground.dimensionsInitialized ? 0 : Style.animationNormal
-          easing.type: root.isClosing ? Easing.InCubic : Easing.OutCubic
+          duration: !panelBackground.dimensionsInitialized ? 0 : root.transitionDuration
+          easing.type: root.transitionCurve
         }
       }
 

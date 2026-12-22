@@ -25,6 +25,20 @@ Item {
 
   readonly property color panelBackgroundColor: HydraColor.mSurfaceContainer
 
+  function screenPanel(slot) {
+    const panel = PanelService.backgroundSlotAssignments[slot];
+    return panel && panel.screen === windowRoot.screen ? panel : null;
+  }
+
+  JoinedPanelGeometry {
+    id: geometry
+    frame: unifiedFrame
+    opening: root.screenPanel(0)
+    closing: root.screenPanel(1)
+  }
+  readonly property bool joined: geometry.joined
+  readonly property color joinedColor: geometry.withFrame ? HydraColor.mSurfaceContainerLow : (geometry.opening?.panelBackgroundColor ?? panelBackgroundColor)
+
   anchors.fill: parent
 
   // Unified background container
@@ -67,10 +81,16 @@ Item {
           *  Bar
           */
           BarBackground {
+            id: unifiedFrame
             bar: root.bar
             shapeContainer: unifiedBackgroundsShape
             windowRoot: root.windowRoot
-            backgroundColor: Style.materialColor(HydraColor.mSurfaceContainerLow)
+            backgroundColor: root.joined && geometry.withFrame ? "transparent" : Style.materialColor(HydraColor.mSurfaceContainerLow)
+          }
+
+          JoinedPanelPath {
+            outline: Settings.data.bar.useSeparateOpacity ? "" : geometry.path
+            surface: root.joinedColor
           }
 
           /**
@@ -81,32 +101,21 @@ Item {
 
           // Slot 0: Currently open/opening panel
           PanelBackground {
-            assignedPanel: {
-              var p = PanelService.backgroundSlotAssignments[0];
-              // Only render if this panel belongs to this screen
-              return (p && p.screen === root.windowRoot.screen) ? p : null;
-            }
+            assignedPanel: root.joined ? null : geometry.opening
             shapeContainer: unifiedBackgroundsShape
             defaultBackgroundColor: panelBackgroundColor
           }
 
           // Slot 1: Closing panel (during transitions)
           PanelBackground {
-            assignedPanel: {
-              var p = PanelService.backgroundSlotAssignments[1];
-              // Only render if this panel belongs to this screen
-              return (p && p.screen === root.windowRoot.screen) ? p : null;
-            }
+            assignedPanel: root.joined ? null : geometry.closing
             shapeContainer: unifiedBackgroundsShape
             defaultBackgroundColor: panelBackgroundColor
           }
 
           // Slot 2: Modal overlay, drawn over whatever occupies slot 0
           PanelBackground {
-            assignedPanel: {
-              var p = PanelService.backgroundSlotAssignments[2];
-              return (p && p.screen === root.windowRoot.screen) ? p : null;
-            }
+            assignedPanel: root.screenPanel(2)
             shapeContainer: unifiedBackgroundsShape
             defaultBackgroundColor: panelBackgroundColor
           }
@@ -161,34 +170,28 @@ Item {
             *  overlay (polkit), which stacks on top of slot 0 instead of replacing it.
             */
 
+            JoinedPanelPath {
+              outline: Settings.data.bar.useSeparateOpacity ? geometry.path : ""
+              surface: root.joinedColor
+            }
+
             // Slot 0: Currently open/opening panel
             PanelBackground {
-              assignedPanel: {
-                var p = PanelService.backgroundSlotAssignments[0];
-                // Only render if this panel belongs to this screen
-                return (p && p.screen === root.windowRoot.screen) ? p : null;
-              }
+              assignedPanel: root.joined ? null : geometry.opening
               shapeContainer: panelBackgroundsShape
               defaultBackgroundColor: panelBackgroundColor
             }
 
             // Slot 1: Closing panel (during transitions)
             PanelBackground {
-              assignedPanel: {
-                var p = PanelService.backgroundSlotAssignments[1];
-                // Only render if this panel belongs to this screen
-                return (p && p.screen === root.windowRoot.screen) ? p : null;
-              }
+              assignedPanel: root.joined ? null : geometry.closing
               shapeContainer: panelBackgroundsShape
               defaultBackgroundColor: panelBackgroundColor
             }
 
             // Slot 2: Modal overlay, drawn over whatever occupies slot 0
             PanelBackground {
-              assignedPanel: {
-                var p = PanelService.backgroundSlotAssignments[2];
-                return (p && p.screen === root.windowRoot.screen) ? p : null;
-              }
+              assignedPanel: root.screenPanel(2)
               shapeContainer: panelBackgroundsShape
               defaultBackgroundColor: panelBackgroundColor
             }
@@ -265,7 +268,7 @@ Item {
         delegate: PanelRevealSeam {
           required property var modelData
 
-          assignedPanel: modelData
+          assignedPanel: root.joined && !modelData.modalOverlay ? null : modelData
         }
       }
     }

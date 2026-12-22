@@ -21,8 +21,13 @@ DashboardCard {
   radius: height / 2
   border.color: activeFocus ? (destructive ? HydraColor.mError : panelRoot.componentAccent(styleKey)) : "transparent"
   border.width: activeFocus ? Style.borderM : 0
-  scale: mouseArea.pressed ? 0.96 : (mouseArea.containsMouse || activeFocus ? 1.02 : 1)
-  transformOrigin: Item.Center
+  transform: NMotionScale {
+    surface: toolkitButton
+    pressed: mouseArea.pressed
+    targetScale: pressed ? 0.96 : (mouseArea.containsMouse || toolkitButton.activeFocus ? 1.02 : 1)
+    duration: Style.animationFast
+    instant: panelRoot.dashboardPerformanceMode
+  }
   activeFocusOnTab: true
   Accessible.role: Accessible.Button
   Accessible.name: labelText
@@ -31,13 +36,6 @@ DashboardCard {
     ColorAnimation {
       duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationFast
       easing.type: Easing.OutCubic
-    }
-  }
-
-  Behavior on scale {
-    ScaleAnimator {
-      duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationFast
-      easing.type: mouseArea.pressed ? Easing.OutCubic : Easing.OutBack
     }
   }
 

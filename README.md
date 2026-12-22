@@ -424,7 +424,8 @@ Regressões nativas isoladas:
 
 **Geral** abre com uma visão inicial compacta (papel de parede, cores e acessos a atalhos), sem repetir o perfil já exibido na lateral e no editor de perfil. As categorias laterais expandem e recolhem de forma independente; a categoria da página ativa é revelada automaticamente e o caminho aparece no cabeçalho fixo. **Conexões** e **Sobre** têm acesso direto; **Umbriel** é uma categoria expansível com páginas independentes.
 
-- **Aparência:** interface (inclui tipografia e o estilo dos ícones do painel), cores e papel de parede.
+- **Aparência:** interface (tipografia, ícones e movimento), cores e papel de parede. Em **Interface → Movimento**, escolha Clássico (padrão), Fluido, Expressivo, Mola, Líquido ou Mínimo. Use **Experimentar movimento** duas vezes seguidas para ver a mudança de direção. A velocidade é independente do perfil; a intensidade regula o balanço nos três perfis elásticos. Os perfis afetam a Shell, não as janelas da Umbriel.
+  - **Líquido:** com a barra em moldura e opacidade compartilhada, os painéis encaixados e a moldura formam um contorno contínuo durante a abertura, a troca e o fechamento. A intensidade ajusta a curvatura do encaixe. Com opacidades separadas, a moldura continua independente. Diálogos modais, painéis soltos, cores personalizadas incompatíveis e o modo de desempenho mantêm o desenho convencional.
 - **Área de Trabalho:** barra, dock, lançador e widgets do desktop. Na barra, **Aparência** e **Comportamento** ficam em abas separadas.
 - **Interface da Shell:** central de controle, notificações e OSD.
 - **Umbriel:** atalhos, visão geral, áreas de trabalho, foco do mouse, alternador de janelas, interação da Hydra, cantos ativos, compartilhamento e as páginas nativas do Studio (layout, entrada, regras de janelas, scratchpads, animações, aparência, camadas e efeitos, permissões e diagnóstico).

@@ -199,7 +199,7 @@ Variants {
         spacing: -notifWindow.shadowPadding * 2 + Style.marginM
 
         Behavior on implicitHeight {
-          enabled: !Settings.data.general.animationDisabled
+          enabled: Style.motionEnabled && !Style.minimalMotion
           SpringAnimation {
             spring: 2.0
             damping: 0.4
@@ -220,8 +220,8 @@ Variants {
             property bool isHovered: false
             property bool isRemoving: false
 
-            readonly property int animationDelay: index * 100
-            readonly property int slideDistance: 300
+            readonly property int animationDelay: Style.minimalMotion ? 0 : index * 100
+            readonly property int slideDistance: Style.minimalMotion ? 0 : 300
 
             Layout.preferredWidth: notifWidth + notifWindow.shadowPadding * 2
             Layout.preferredHeight: (notifWindow.isCompact ? compactContent.implicitHeight : notificationContent.implicitHeight) + Style.margin2M + notifWindow.shadowPadding * 2
@@ -242,7 +242,7 @@ Variants {
             readonly property real swipeDismissThreshold: Math.max(110, cardBackground.width * 0.32)
             readonly property real verticalSwipeDismissThreshold: Math.max(70, cardBackground.height * 0.35)
 
-            scale: scaleValue
+            scale: Style.minimalMotion ? 1 : scaleValue
             opacity: opacityValue
             transform: Translate {
               x: card.swipeOffset
@@ -278,7 +278,7 @@ Variants {
               isSwiping = false;
               swipeOffset = 0;
               swipeOffsetY = 0;
-              if (Settings.data.general.animationDisabled) {
+              if (!Style.motionEnabled) {
                 slideOffset = 0;
                 scaleValue = 1.0;
                 opacityValue = 1.0;
@@ -318,7 +318,7 @@ Variants {
               isSwiping = false;
               swipeOffset = 0;
               swipeOffsetY = 0;
-              if (!Settings.data.general.animationDisabled) {
+              if (Style.motionEnabled) {
                 slideOffset = slideOutOffset;
                 scaleValue = 0.8;
                 opacityValue = 0.0;
@@ -332,7 +332,7 @@ Variants {
               resumeTimer.stop();
               isRemoving = true;
               isSwiping = false;
-              if (!Settings.data.general.animationDisabled) {
+              if (Style.motionEnabled) {
                 if (useVerticalSwipe) {
                   swipeOffset = 0;
                   swipeOffsetY = swipeOffsetY >= 0 ? cardBackground.height + Style.marginXL : -cardBackground.height - Style.marginXL;
@@ -375,35 +375,35 @@ Variants {
             }
 
             Behavior on scale {
-              enabled: !Settings.data.general.animationDisabled
+              enabled: Style.motionEnabled && !Style.minimalMotion
               SpringAnimation {
                 spring: 3
-                damping: 0.4
+                damping: Style.motionProfile === "classic" ? 0.4 : Style.feedbackDamping
                 epsilon: 0.01
                 mass: 0.8
               }
             }
 
             Behavior on opacity {
-              enabled: !Settings.data.general.animationDisabled
+              enabled: Style.motionEnabled
               NumberAnimation {
-                duration: Style.animationNormal
-                easing.type: Easing.OutCubic
+                duration: card.isRemoving ? Style.panelExitDuration : Style.panelEnterDuration
+                easing.type: Style.panelEnterCurve
               }
             }
 
             Behavior on slideOffset {
-              enabled: !Settings.data.general.animationDisabled
+              enabled: Style.motionEnabled && !Style.minimalMotion
               SpringAnimation {
                 spring: 2.5
-                damping: 0.3
+                damping: Style.motionProfile === "classic" ? 0.3 : Style.feedbackDamping
                 epsilon: 0.01
                 mass: 0.6
               }
             }
 
             Behavior on swipeOffset {
-              enabled: !Settings.data.general.animationDisabled && !card.isSwiping
+              enabled: Style.motionEnabled && !card.isSwiping
               NumberAnimation {
                 duration: Style.animationFast
                 easing.type: Easing.OutCubic
@@ -411,7 +411,7 @@ Variants {
             }
 
             Behavior on swipeOffsetY {
-              enabled: !Settings.data.general.animationDisabled && !card.isSwiping
+              enabled: Style.motionEnabled && !card.isSwiping
               NumberAnimation {
                 duration: Style.animationFast
                 easing.type: Easing.OutCubic

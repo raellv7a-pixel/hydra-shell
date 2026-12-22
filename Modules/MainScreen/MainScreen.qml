@@ -102,7 +102,7 @@ PanelWindow {
   Behavior on color {
     enabled: !PanelService.closedImmediately
     ColorAnimation {
-      duration: isPanelClosing ? Style.animationFaster : Style.animationNormal
+      duration: isPanelClosing ? Style.animationFaster : Style.panelEnterDuration
       easing.type: Easing.OutQuad
     }
   }

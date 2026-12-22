@@ -184,25 +184,59 @@ Singleton {
   readonly property real shadowHorizontalOffset: Settings.data.general.shadowOffsetX
   readonly property real shadowVerticalOffset: Settings.data.general.shadowOffsetY
 
-  // Animation duration (ms).
-  //
-  // Easing convention (keep new animations on one of these three so panels
-  // feel consistent — see SmartPanel.qml/ControlCenterPanel.qml for the
-  // reference implementation):
-  //   - Easing.OutCubic (open/show) + Easing.InCubic (close/hide): panel and
-  //     surface open/close, size and position changes.
-  //   - Easing.OutBack: interactive press/settle feedback (buttons, pills,
-  //     toggles) — a small controlled overshoot, not OutBounce/OutElastic.
-  //   - Easing.InOutQuad: passive state changes (hover/color fades) that
-  //     aren't a direct response to a press.
-  readonly property int animationFaster: (Settings.data.general.animationDisabled || PowerProfileService.hydraPerformanceMode) ? 0 : Math.round(75 * materialMotionScale / Settings.data.general.animationSpeed)
-  readonly property int animationFast: (Settings.data.general.animationDisabled || PowerProfileService.hydraPerformanceMode) ? 0 : Math.round(150 * materialMotionScale / Settings.data.general.animationSpeed)
-  readonly property int animationNormal: (Settings.data.general.animationDisabled || PowerProfileService.hydraPerformanceMode) ? 0 : Math.round(300 * materialMotionScale / Settings.data.general.animationSpeed)
-  readonly property int animationSlow: (Settings.data.general.animationDisabled || PowerProfileService.hydraPerformanceMode) ? 0 : Math.round(450 * materialMotionScale / Settings.data.general.animationSpeed)
-  readonly property int animationSlowest: (Settings.data.general.animationDisabled || PowerProfileService.hydraPerformanceMode) ? 0 : Math.round(750 * materialMotionScale / Settings.data.general.animationSpeed)
-  // Pointer feedback settles quickly on leave so rapid traversal never trails.
-  readonly property int hoverEnterDuration: (Settings.data.general.animationDisabled || PowerProfileService.hydraPerformanceMode) ? 0 : Math.round(100 / Settings.data.general.animationSpeed)
-  readonly property int hoverLeaveDuration: (Settings.data.general.animationDisabled || PowerProfileService.hydraPerformanceMode) ? 0 : Math.round(30 / Settings.data.general.animationSpeed)
+  // Profiles change spatial motion, never functional timers or material selection.
+  readonly property bool motionEnabled: !Settings.data.general.animationDisabled && !PowerProfileService.hydraPerformanceMode
+  readonly property string motionProfile: {
+    const id = Settings.data.general.animationProfile;
+    return ["fluid", "expressive", "spring", "liquid", "minimal"].includes(id) ? id : "classic";
+  }
+  readonly property real motionAmount: Math.max(0, Math.min(1, Settings.data.general.animationIntensity))
+  readonly property bool springMotion: motionProfile === "spring" || motionProfile === "liquid"
+  readonly property bool minimalMotion: motionProfile === "minimal"
+  readonly property real motionTimeScale: motionEnabled ? 1 / Math.max(0.05, Settings.data.general.animationSpeed) : 0
+  readonly property real materialTimeScale: motionTimeScale * materialMotionScale
+  readonly property int animationFaster: Math.round(75 * materialTimeScale)
+  readonly property int animationFast: Math.round(150 * materialTimeScale)
+  readonly property int animationNormal: Math.round(300 * materialTimeScale)
+  readonly property int animationSlow: Math.round(450 * materialTimeScale)
+  readonly property int animationSlowest: Math.round(750 * materialTimeScale)
+  readonly property int hoverEnterDuration: Math.round(100 * motionTimeScale)
+  readonly property int hoverLeaveDuration: Math.round(30 * motionTimeScale)
+
+  // Bound panel geometry and opacity to monotone curves. Only tactile feedback
+  // may overshoot; a physics solver must never own panel teardown.
+  readonly property int panelEnterDuration: Math.round(panelMotion.enter * materialTimeScale)
+  readonly property int panelExitDuration: Math.round(panelMotion.exit * materialTimeScale)
+  readonly property int panelEnterCurve: panelMotion.inCurve
+  readonly property int panelExitCurve: panelMotion.outCurve
+  readonly property int launcherDuration: Math.min(animationFast, panelExitDuration)
+  readonly property var panelMotion: {
+    switch (motionProfile) {
+    case "classic":
+      return {enter: 300, exit: 300, inCurve: Easing.OutCubic, outCurve: Easing.InCubic};
+    case "minimal":
+      return {enter: 75, exit: 75, inCurve: Easing.Linear, outCurve: Easing.Linear};
+    case "fluid":
+      return {enter: 330, exit: 220, inCurve: Easing.InOutSine, outCurve: Easing.InQuad};
+    default:
+      return {enter: motionProfile === "liquid" ? 360 : 300, exit: 180, inCurve: Easing.OutQuint, outCurve: Easing.InQuad};
+    }
+  }
+  readonly property int feedbackCurve: {
+    if (motionProfile === "fluid")
+      return Easing.OutSine;
+    if (minimalMotion || (motionProfile !== "classic" && motionAmount === 0))
+      return Easing.OutCubic;
+    return Easing.OutBack;
+  }
+  readonly property int feedbackDuration: minimalMotion ? 0 : motionProfile === "expressive" ? Math.round(340 * materialTimeScale) : animationNormal
+  readonly property real feedbackDamping: motionProfile === "fluid" ? 0.7 : 0.7 - 0.42 * motionAmount
+
+  function feedbackOvershoot(classic = 1.70158) {
+    if (motionProfile === "classic")
+      return classic;
+    return motionAmount * (motionProfile === "expressive" ? 2.6 : 1.8);
+  }
 
   // Material state layers tint the existing surface; they never replace selection.
   readonly property real stateHoverOpacity: 0.08

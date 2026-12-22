@@ -92,7 +92,7 @@ SmartPanel {
     readonly property real contentPreferredHeight: root.preferredHeight
 
     opacity: launcherCore.resultsReady && presented ? 1.0 : 0.0
-    scale: presented ? 1.0 : 0.965
+    scale: presented || Style.minimalMotion ? 1.0 : 0.965
     transformOrigin: Item.Center
 
     Component.onCompleted: root.launcherCoreRef = launcherCore
@@ -100,16 +100,16 @@ SmartPanel {
     Behavior on opacity {
       enabled: Style.animationFast > 0
       OpacityAnimator {
-        duration: Style.animationFast
-        easing.type: presented ? Easing.OutCubic : Easing.InCubic
+        duration: Style.launcherDuration
+        easing.type: presented ? Style.panelEnterCurve : Style.panelExitCurve
       }
     }
 
     Behavior on scale {
       enabled: Style.animationFast > 0
       ScaleAnimator {
-        duration: Style.animationFast
-        easing.type: presented ? Easing.OutCubic : Easing.InCubic
+        duration: Style.launcherDuration
+        easing.type: presented ? Style.panelEnterCurve : Style.panelExitCurve
       }
     }
 

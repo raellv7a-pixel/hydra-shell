@@ -98,6 +98,8 @@
     "screenRadiusRatio": 1,
     "animationSpeed": 1,
     "animationDisabled": false,
+    "animationProfile": "classic",
+    "animationIntensity": 0.65,
     "compactLockScreen": false,
     "lockScreenAnimations": false,
     "lockOnSuspend": true,

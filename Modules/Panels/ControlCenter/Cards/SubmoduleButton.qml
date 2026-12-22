@@ -23,8 +23,13 @@ Item {
   implicitHeight: Layout.preferredHeight
   width: implicitWidth
   height: implicitHeight
-  scale: submoduleTap.pressed ? 0.96 : (submoduleHover.hovered || activeFocus ? 1.025 : 1)
-  transformOrigin: Item.Center
+  transform: NMotionScale {
+    surface: submoduleButton
+    pressed: submoduleTap.pressed
+    targetScale: pressed ? 0.96 : (submoduleHover.hovered || submoduleButton.activeFocus ? 1.025 : 1)
+    duration: Style.animationFast
+    instant: panelRoot.dashboardPerformanceMode
+  }
   activeFocusOnTab: true
   Accessible.role: Accessible.Button
   Accessible.name: labelText
@@ -70,13 +75,6 @@ Item {
   TapHandler {
     id: submoduleTap
     onTapped: panelRoot.activeDetailView = submoduleButton.targetView
-  }
-
-  Behavior on scale {
-    ScaleAnimator {
-      duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationFast
-      easing.type: submoduleTap.pressed ? Easing.OutCubic : Easing.OutBack
-    }
   }
 
   Keys.onReturnPressed: panelRoot.activeDetailView = submoduleButton.targetView

@@ -26,8 +26,13 @@ DashboardCard {
   radius: Style.iRadiusL
   border.color: activeFocus ? panelRoot.componentAccent(styleKey) : "transparent"
   border.width: activeFocus ? Style.borderM : 0
-  scale: actionTap.pressed ? 0.975 : (hoverHandler.hovered || activeFocus ? 1.012 : 1)
-  transformOrigin: Item.Center
+  transform: NMotionScale {
+    surface: actionTile
+    pressed: actionTap.pressed
+    targetScale: pressed ? 0.975 : (hoverHandler.hovered || actionTile.activeFocus ? 1.012 : 1)
+    duration: Style.animationFast
+    instant: panelRoot.dashboardPerformanceMode
+  }
   activeFocusOnTab: true
   Accessible.role: Accessible.Button
   Accessible.name: labelText
@@ -44,13 +49,6 @@ DashboardCard {
     ColorAnimation {
       duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationNormal
       easing.type: Easing.OutCubic
-    }
-  }
-
-  Behavior on scale {
-    ScaleAnimator {
-      duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationFast
-      easing.type: actionTap.pressed ? Easing.OutCubic : Easing.OutBack
     }
   }
 
@@ -78,12 +76,13 @@ DashboardCard {
         icon: iconName
         color: active ? HydraColor.mOnPrimaryContainer : panelRoot.componentText(actionTile.styleKey, false)
         pointSize: Style.fontSizeXL
-        scale: active ? 1.08 : 1
+        scale: active && !Style.minimalMotion ? 1.08 : 1
 
         Behavior on scale {
           ScaleAnimator {
             duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationFast
-            easing.type: Easing.OutBack
+            easing.type: Style.feedbackCurve
+            easing.overshoot: Style.feedbackOvershoot()
           }
         }
       }

@@ -5129,6 +5129,34 @@
     "sectionLabel": "common.appearance"
   },
   {
+    "labelKey": "panels.user-interface.animation-profile-label",
+    "descriptionKey": null,
+    "widget": "NComboBox",
+    "tab": 1,
+    "tabLabel": "panels.user-interface.title",
+    "subTab": 0,
+    "group": "appearance",
+    "subTabLabel": "common.appearance",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "!Settings.data.general.animationDisabled"
+    ]
+  },
+  {
+    "labelKey": "panels.user-interface.animation-intensity-label",
+    "descriptionKey": "panels.user-interface.animation-intensity-description",
+    "widget": "NValueSlider",
+    "tab": 1,
+    "tabLabel": "panels.user-interface.title",
+    "subTab": 0,
+    "group": "appearance",
+    "subTabLabel": "common.appearance",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "!Settings.data.general.animationDisabled"
+    ]
+  },
+  {
     "labelKey": "panels.user-interface.animation-speed-label",
     "descriptionKey": "panels.user-interface.animation-speed-description",
     "widget": "NValueSlider",
