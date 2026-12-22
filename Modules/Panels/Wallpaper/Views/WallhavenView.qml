@@ -22,6 +22,7 @@ Item {
   property bool loading: false
   property string errorMessage: ""
   property bool initialized: false
+  property var pendingApply: null
 
   // Wallpaper the side preview should show: whatever the grid cursor is on.
   // The large thumbnail is enough for the mock-up; the full file is only
@@ -80,6 +81,32 @@ Item {
     function onSearchFailed(error) {
       root.loading = false;
       root.errorMessage = error || "";
+    }
+  }
+
+  function applyTargetMatches(requested, actual) {
+    return requested === undefined || requested === null || requested === "" || requested === actual;
+  }
+
+  Connections {
+    target: WallpaperService
+
+    function onWallpaperConfirmed(screenName, path) {
+      const pending = root.pendingApply;
+      if (!pending || pending.path !== path || !root.applyTargetMatches(pending.screenName, screenName)) {
+        return;
+      }
+      root.pendingApply = null;
+      ToastService.showNotice(I18n.tr("wallpaper.panel.applied-toast-title"), I18n.tr("wallpaper.selector.applied-toast-body"), "check", 2500);
+    }
+
+    function onWallpaperApplyFailed(screenName, path, error) {
+      const pending = root.pendingApply;
+      if (!pending || pending.path !== path || !root.applyTargetMatches(pending.screenName, screenName)) {
+        return;
+      }
+      root.pendingApply = null;
+      ToastService.showError("Wallhaven", error || I18n.tr("wallpaper.selector.apply-failed"));
     }
   }
 
@@ -177,6 +204,10 @@ Item {
   }
 
   function _apply(path, screenName, appearance) {
+    root.pendingApply = {
+      "path": path,
+      "screenName": screenName
+    };
     WallpaperService.changeWallpaperWithFavorite(path, screenName, appearance);
   }
 

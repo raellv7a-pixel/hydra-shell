@@ -49,6 +49,7 @@ Singleton {
 
       property string videoId: ""
       property string url: ""
+      property string fallbackUrl: ""
       property string destinationDirectory: ""
       property string finalPath: ""
       property string temporaryPath: ""
@@ -193,12 +194,18 @@ Singleton {
 
   function downloadVideo(item, callback) {
     const id = item && item.id ? String(item.id).replace(/[^0-9]/g, "") : "";
-    const url = item && item.dl ? String(item.dl) : "";
-    if (id === "" || !url.startsWith(baseUrl + "/")) {
+    const primaryUrl = item && item.dl ? String(item.dl) : "";
+    const hdUrl = item && item.video ? String(item.video) : "";
+    const url = primaryUrl.startsWith(baseUrl + "/") ? primaryUrl : (hdUrl.startsWith(baseUrl + "/") ? hdUrl : "");
+    if (id === "" || url === "") {
       const error = I18n.tr("wallpaper.motionbgs.error-invalid-download");
       videoDownloadFailed(id, error);
+      if (callback) {
+        callback("");
+      }
       return;
     }
+    const fallbackUrl = (hdUrl.startsWith(baseUrl + "/") && hdUrl !== url) ? hdUrl : "";
 
     const destinationDirectory = Quickshell.env("HOME") + "/Pictures/livewalls";
     const finalPath = destinationDirectory + "/motionbgs-" + id + ".mp4";
@@ -213,6 +220,7 @@ Singleton {
     const process = downloadProcessComponent.createObject(root, {
                                                             videoId: id,
                                                             url: url,
+                                                            fallbackUrl: fallbackUrl,
                                                             destinationDirectory: destinationDirectory,
                                                             finalPath: finalPath,
                                                             temporaryPath: finalPath + ".part-" + Date.now(),
@@ -220,11 +228,43 @@ Singleton {
                                                           });
     if (!process) {
       videoDownloadFailed(id, I18n.tr("wallpaper.motionbgs.error-process"));
+      if (callback) {
+        callback("");
+      }
       return;
     }
 
     inFlightDownloads[finalPath] = process;
     process.running = true;
+  }
+
+  function _retryWithHdFallback(process) {
+    if (!process || !process.fallbackUrl) {
+      return false;
+    }
+    Logger.w("MotionBGS", "Falling back to HD source for", process.videoId);
+    process.url = process.fallbackUrl;
+    process.fallbackUrl = "";
+    if (process.temporaryPath) {
+      Quickshell.execDetached(["rm", "-f", "--", process.temporaryPath]);
+    }
+    _runDownloadStage(process, "download");
+    return true;
+  }
+
+  function _extensionForMime(mime) {
+    switch (mime) {
+    case "video/mp4":
+      return "mp4";
+    case "video/webm":
+      return "webm";
+    case "video/ogg":
+      return "ogv";
+    case "video/quicktime":
+      return "mov";
+    default:
+      return "";
+    }
   }
 
   function _handleDownloadStage(process, exitCode) {
@@ -236,6 +276,9 @@ Singleton {
       if (detail !== "") {
         Logger.e("MotionBGS", "Download failed:", detail);
       }
+      if (process.stage === "download" && _retryWithHdFallback(process)) {
+        return;
+      }
       _finishDownload(process, false, I18n.tr("wallpaper.motionbgs.download-failed"));
       return;
     }
@@ -245,10 +288,21 @@ Singleton {
     } else if (process.stage === "download") {
       _runDownloadStage(process, "validate");
     } else if (process.stage === "validate") {
-      const mimeType = process.stdout.text.trim();
-      if (!mimeType.startsWith("video/")) {
+      const mimeType = (process.stdout.text || "").trim().toLowerCase();
+      const extension = _extensionForMime(mimeType);
+      if (extension === "") {
+        if (_retryWithHdFallback(process)) {
+          return;
+        }
         _finishDownload(process, false, I18n.tr("wallpaper.motionbgs.error-invalid-download"));
         return;
+      }
+      const directory = process.finalPath.substring(0, process.finalPath.lastIndexOf("/"));
+      const desiredPath = directory + "/motionbgs-" + process.videoId + "." + extension;
+      if (desiredPath !== process.finalPath) {
+        delete inFlightDownloads[process.finalPath];
+        process.finalPath = desiredPath;
+        inFlightDownloads[desiredPath] = process;
       }
       _runDownloadStage(process, "commit");
     } else if (process.stage === "commit") {
@@ -290,13 +344,13 @@ Singleton {
                                     videoDownloadFailed(id, error);
                                   }
 
-                                  for (let index = 0; index < callbacks.length; index++) {
-                                    try {
-                                      callbacks[index](success ? finalPath : "");
-                                    } catch (callbackError) {
-                                      Logger.e("MotionBGS", "Download callback failed:", callbackError);
+                                    for (let index = 0; index < callbacks.length; index++) {
+                                      try {
+                                        callbacks[index](success ? finalPath : "", success ? "" : error);
+                                      } catch (callbackError) {
+                                        Logger.e("MotionBGS", "Download callback failed:", callbackError);
+                                      }
                                     }
-                                  }
                                 });
                  });
   }

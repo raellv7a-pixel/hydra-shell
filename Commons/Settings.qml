@@ -825,6 +825,13 @@ Singleton {
       property list<string> transitionType: ["fade", "disc", "stripes", "wipe", "pixelate", "honeycomb"]
       property bool skipStartupTransition: false
       property real transitionEdgeSmoothness: 0.05
+      // X-Wallpaper (skwd-walld) engine options. Transition is one of the 44
+      // wall-proto IDs or "random"; duration is clamped to 50..10000 ms.
+      property string xwallpaperTransition: "crossfade"
+      property int xwallpaperDurationMs: 900
+      property bool xwallpaperPaused: false
+      property bool xwallpaperMute: true
+      property int xwallpaperVolume: 100
       property string panelPosition: "follow_bar"
       // Active source tab of the wallpaper panel: "local" | "wallhaven" | "moewalls" | "motionbgs"
       property string wallpaperSource: "local"

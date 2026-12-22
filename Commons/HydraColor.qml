@@ -46,13 +46,16 @@ Singleton {
   // Suppress transition animations until the first colors.json load completes
   property bool skipTransition: true
 
+  // Shared color transition duration: transient in-memory previews use the fast duration
+  readonly property int transitionDuration: isPreviewing ? Style.animationFast : Style.animationSlowest
+
   // Flag indicating theme colors are currently transitioning (for widgets to disable their own animations)
   property bool isTransitioning: false
 
   // Timer to reset isTransitioning after animation completes
   Timer {
     id: transitionTimer
-    interval: Style.animationSlowest + 50 // Small buffer after animation
+    interval: root.transitionDuration + 50 // Small buffer after animation
     onTriggered: root.isTransitioning = false
   }
 
@@ -129,35 +132,35 @@ Singleton {
   Behavior on _surfaceContainerLowest {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on _surfaceContainerLow {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on _surfaceContainer {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on _surfaceContainerHigh {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on _surfaceContainerHighest {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
@@ -165,42 +168,42 @@ Singleton {
   Behavior on _primaryContainer {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on _onPrimaryContainer {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on _secondaryContainer {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on _onSecondaryContainer {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on _tertiaryContainer {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on _onTertiaryContainer {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
@@ -209,112 +212,112 @@ Singleton {
   Behavior on mPrimary {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mOnPrimary {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mSecondary {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mOnSecondary {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mTertiary {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mOnTertiary {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mError {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mOnError {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mSurface {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mOnSurface {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mSurfaceVariant {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mOnSurfaceVariant {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mOutline {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mShadow {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mHover {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }
   Behavior on mOnHover {
     enabled: !root.skipTransition
     ColorAnimation {
-      duration: Style.animationSlowest
+      duration: root.transitionDuration
       easing.type: Easing.OutCubic
     }
   }

@@ -15,7 +15,125 @@ Variants {
 
     required property ShellScreen modelData
 
-    active: modelData && Settings.data.wallpaper.enabled && (!PowerProfileService.hydraPerformanceMode || !Settings.data.hydraPerformance.disableWallpaper)
+    readonly property string screenName: modelData ? (modelData.name || "") : ""
+    // Read deckRevision so the binding re-evaluates when the effective
+    // renderer for this screen changes. While X-Wallpaper owns the output the
+    // native layer is unloaded, preventing two wallpaper surfaces/players.
+    readonly property bool deckActive: {
+      WallpaperService.deckRevision;
+      // Keep the native surface until Deck confirms ownership, not while an
+      // apply is still pending.
+      return WallpaperService.isDeckManaged(screenName);
+    }
+
+    active: modelData && !deckActive && Settings.data.wallpaper.enabled && (!PowerProfileService.hydraPerformanceMode || !Settings.data.hydraPerformance.disableWallpaper)
+
+    // Transient X-Wallpaper selector preview: the candidate painted where the
+    // wallpaper will land, above the Deck surface and below every window, so
+    // the real bar, widgets and windows stay visible. Click-through, no
+    // exclusive zone, unloaded as soon as the selector drops the candidate.
+    Loader {
+      id: selectorPreviewLoader
+
+      active: modelData && WallpaperService.previewPath !== "" && WallpaperService.previewScreenName === screenName
+      visible: active
+
+      sourceComponent: PanelWindow {
+        id: selectorPreview
+
+        readonly property string path: WallpaperService.previewPath
+        readonly property bool isSolid: path.indexOf(WallpaperService.solidColorPrefix) === 0
+        // Route each new path to just one decoder, including rapid switches.
+        readonly property string mediaSource: {
+          if (!path || path.startsWith(WallpaperService.solidColorPrefix))
+            return "";
+          return path.startsWith("/") ? "file://" + encodeURI(path).replace(/#/g, "%23").replace(/\?/g, "%3F") : path;
+        }
+        readonly property string videoSource: /\.(webm|mp4|mkv|mov|avi|m4v)$/i.test(mediaSource) ? mediaSource : ""
+
+        color: "transparent"
+        screen: modelData
+        WlrLayershell.layer: WlrLayer.Bottom
+        WlrLayershell.exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.namespace: "hydra-wallpaper-preview-" + (screen?.name || "unknown")
+        mask: Region {}
+
+        anchors {
+          bottom: true
+          top: true
+          right: true
+          left: true
+        }
+
+        // Same fill and letterbox colour as the native wallpaper layer.
+        Rectangle {
+          anchors.fill: parent
+          color: selectorPreview.isSolid ? selectorPreview.path.slice(WallpaperService.solidColorPrefix.length) : Settings.data.wallpaper.fillColor
+        }
+
+        Image {
+          anchors.fill: parent
+          source: selectorPreview.videoSource ? "" : selectorPreview.mediaSource
+          retainWhileLoading: true
+          fillMode: {
+            switch (Settings.data.wallpaper.fillMode) {
+            case "fit":
+              return Image.PreserveAspectFit;
+            case "stretch":
+              return Image.Stretch;
+            case "repeat":
+              return Image.Tile;
+            default:
+              return Image.PreserveAspectCrop;
+            }
+          }
+          asynchronous: true
+          cache: true
+          smooth: true
+        }
+
+        Loader {
+          anchors.fill: parent
+          active: selectorPreview.videoSource !== ""
+          visible: active
+
+          sourceComponent: Item {
+            anchors.fill: parent
+
+            MediaPlayer {
+              source: selectorPreview.videoSource
+              // The loader stays alive when browsing between two videos.
+              onMediaStatusChanged: {
+                if (mediaStatus === MediaPlayer.LoadedMedia)
+                  play();
+              }
+              loops: MediaPlayer.Infinite
+              videoOutput: previewVideoOutput
+              audioOutput: AudioOutput {
+                muted: true
+              }
+              Component.onDestruction: stop()
+            }
+
+            VideoOutput {
+              id: previewVideoOutput
+
+              anchors.fill: parent
+              fillMode: {
+                switch (Settings.data.wallpaper.fillMode) {
+                case "fit":
+                  return VideoOutput.PreserveAspectFit;
+                case "stretch":
+                  return VideoOutput.Stretch;
+                default:
+                  return VideoOutput.PreserveAspectCrop;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
 
     sourceComponent: PanelWindow {
       id: root
@@ -56,6 +174,12 @@ Variants {
       property string activeVideoSource: ""
       // Track the original wallpaper path being transitioned to (before caching)
       property string transitioningToOriginalPath: ""
+      // Plain JS lifecycle token captured by async callbacks. A destroyed
+      // Loader delegate cannot answer property reads, so callbacks check this
+      // token before touching this object.
+      property var _lifeToken: ({
+        "alive": true
+      })
 
       // Fillmode default is "crop"
       property real fillMode: WallpaperService.getFillModeUniform()
@@ -72,6 +196,7 @@ Variants {
       Component.onCompleted: setWallpaperInitial()
 
       Component.onDestruction: {
+        _lifeToken.alive = false;
         transitionAnimation.stop();
         startupTransitionTimer.stop();
         debounceTimer.stop();
@@ -114,7 +239,7 @@ Variants {
       Connections {
         target: WallpaperService
         function onWallpaperChanged(screenName, path) {
-          if (screenName === modelData.name) {
+          if (screenName === modelData.name && !WallpaperService.isDeckPending(screenName)) {
             requestPreprocessedWallpaper(path);
           }
         }
@@ -137,8 +262,13 @@ Variants {
             const compositorScale = CompositorService.getDisplayScale(modelData.name);
             const targetWidth = Math.round(modelData.width * compositorScale);
             const targetHeight = Math.round(modelData.height * compositorScale);
+            const owner = root;
+            const life = root._lifeToken;
+            const screenName = modelData.name;
             ImageCacheService.getLarge(currentPath, targetWidth, targetHeight, function (cachedPath, success) {
-              WallpaperService.wallpaperProcessingComplete(modelData.name, currentPath, success ? cachedPath : "");
+              if (!life.alive)
+                return;
+              WallpaperService.wallpaperProcessingComplete(screenName, currentPath, success ? cachedPath : "");
             });
             return;
           }
@@ -648,17 +778,22 @@ Variants {
         const compositorScale = CompositorService.getDisplayScale(modelData.name);
         const targetWidth = Math.round(modelData.width * compositorScale);
         const targetHeight = Math.round(modelData.height * compositorScale);
+        const owner = root;
+        const life = root._lifeToken;
+        const screenName = modelData.name;
 
         ImageCacheService.getLarge(wallpaperPath, targetWidth, targetHeight, function (cachedPath, success) {
+          if (!life.alive)
+            return;
           if (success) {
-            futureWallpaper = cachedPath;
+            owner.futureWallpaper = cachedPath;
           } else {
             // Fallback to original
-            futureWallpaper = wallpaperPath;
+            owner.futureWallpaper = wallpaperPath;
           }
-          performStartupTransition();
+          owner.performStartupTransition();
           // Pass cached path for blur optimization (already resized)
-          WallpaperService.wallpaperProcessingComplete(modelData.name, wallpaperPath, success ? cachedPath : "");
+          WallpaperService.wallpaperProcessingComplete(screenName, wallpaperPath, success ? cachedPath : "");
         });
       }
 
@@ -691,28 +826,35 @@ Variants {
         const compositorScale = CompositorService.getDisplayScale(modelData.name);
         const targetWidth = Math.round(modelData.width * compositorScale);
         const targetHeight = Math.round(modelData.height * compositorScale);
+        const owner = root;
+        const life = root._lifeToken;
+        const screenName = modelData.name;
+        const currentImage = currentWallpaper;
+        const timer = debounceTimer;
 
         ImageCacheService.getLarge(originalPath, targetWidth, targetHeight, function (cachedPath, success) {
+          if (!life.alive)
+            return;
           // Ignore stale callback if we've moved on to a different wallpaper
-          if (originalPath !== transitioningToOriginalPath) {
+          if (originalPath !== owner.transitioningToOriginalPath) {
             return;
           }
           if (success) {
-            futureWallpaper = cachedPath;
+            owner.futureWallpaper = cachedPath;
           } else {
-            futureWallpaper = originalPath;
+            owner.futureWallpaper = originalPath;
           }
 
           // Skip transition if the resolved path matches what's already displayed
-          if (_pathStr(futureWallpaper) === _pathStr(currentWallpaper.source)) {
-            transitioningToOriginalPath = "";
-            WallpaperService.wallpaperProcessingComplete(modelData.name, originalPath, success ? cachedPath : "");
+          if (owner._pathStr(owner.futureWallpaper) === owner._pathStr(currentImage.source)) {
+            owner.transitioningToOriginalPath = "";
+            WallpaperService.wallpaperProcessingComplete(screenName, originalPath, success ? cachedPath : "");
             return;
           }
 
-          debounceTimer.restart();
+          timer.restart();
           // Pass cached path for blur optimization (already resized)
-          WallpaperService.wallpaperProcessingComplete(modelData.name, originalPath, success ? cachedPath : "");
+          WallpaperService.wallpaperProcessingComplete(screenName, originalPath, success ? cachedPath : "");
         });
       }
 

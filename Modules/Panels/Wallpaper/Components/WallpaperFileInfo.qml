@@ -14,6 +14,11 @@ Item {
   property int pixelHeight: 0
   property real fileBytes: 0
   property real modifiedEpoch: 0
+  // True while a stat call for the current path is in flight; false once it
+  // answered (or never started for a non-local path).
+  property bool pending: false
+  // True only when stat answered successfully for the current path.
+  property bool exists: false
 
   readonly property bool isLocalFile: path !== "" && path.startsWith("/")
   readonly property bool hasResolution: pixelWidth > 0 && pixelHeight > 0
@@ -31,14 +36,17 @@ Item {
     pixelHeight = 0;
     fileBytes = 0;
     modifiedEpoch = 0;
+    exists = false;
 
     const generation = ++_generation;
     // Read `path` directly: the isLocalFile binding may not have been
     // re-evaluated yet when this runs from onPathChanged.
     const target = path;
     if (target === "" || !target.startsWith("/")) {
+      pending = false;
       return;
     }
+    pending = true;
 
     statProcess.targetPath = target;
     statProcess.generation = generation;
@@ -77,13 +85,18 @@ Item {
     stdout: StdioCollector {}
 
     onExited: exitCode => {
-                if (exitCode !== 0 || generation !== root._generation) {
+                if (generation !== root._generation) {
+                  return;
+                }
+                root.pending = false;
+                if (exitCode !== 0) {
                   return;
                 }
                 const parts = stdout.text.trim().split(/\s+/);
                 if (parts.length < 2) {
                   return;
                 }
+                root.exists = true;
                 root.fileBytes = parseFloat(parts[0]) || 0;
                 root.modifiedEpoch = parseFloat(parts[1]) || 0;
               }

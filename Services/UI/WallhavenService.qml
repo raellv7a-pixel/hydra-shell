@@ -27,6 +27,7 @@ Singleton {
   property string resolutions: ""
   property string ratios: ""
   property string colors: ""
+  property string atmost: ""
 
   readonly property string envApiKey: Quickshell.env("HYDRA_WALLHAVEN_API_KEY") || ""
   readonly property string apiKey: envApiKey !== "" ? envApiKey : (Settings.data.wallpaper.wallhavenApiKey || "")
@@ -199,6 +200,7 @@ Singleton {
       resolutions: resolutions || "",
       ratios: ratios || "",
       colors: colors || "",
+      atmost: atmost || "",
       authenticated: apiKey !== "",
       forceRefresh: forceRefresh,
       attempt: 0
@@ -295,8 +297,9 @@ Singleton {
           return;
         }
         const meta = response.meta || {};
-        _cachePut(cacheKey, response.data, meta);
-        _publishSearchSuccess(request, response.data, meta);
+        const filtered = _filterAtmost(response.data, request.atmost);
+        _cachePut(cacheKey, filtered, meta);
+        _publishSearchSuccess(request, filtered, meta);
       } catch (error) {
         Logger.e("Wallhaven", "Failed to parse API response:", error);
         _publishSearchFailure(I18n.tr("wallpaper.wallhaven.error-invalid-response"));
@@ -331,6 +334,25 @@ Singleton {
     }
   }
 
+  function _filterAtmost(results, maxResolution) {
+    if (!maxResolution || maxResolution.indexOf("x") < 0) {
+      return results;
+    }
+    const limit = maxResolution.split("x");
+    const maxWidth = Number(limit[0]) || 0;
+    const maxHeight = Number(limit[1]) || 0;
+    if (maxWidth <= 0 || maxHeight <= 0) {
+      return results;
+    }
+    return results.filter(function (item) {
+      const match = /^(\d+)x(\d+)$/.exec((item && item.resolution) || "");
+      if (!match) {
+        return true;
+      }
+      return Number(match[1]) <= maxWidth && Number(match[2]) <= maxHeight;
+    });
+  }
+
   function _publishSearchSuccess(request, results, meta) {
     fetching = false;
     lastError = "";
@@ -354,7 +376,7 @@ Singleton {
   }
 
   function _cacheKey(request) {
-    return JSON.stringify([request.query, request.page, request.categories, request.purity, request.sorting, request.order, request.topRange, request.sorting === "random" ? request.seed : "", request.minResolution, request.resolutions, request.ratios, request.colors, request.authenticated]);
+    return JSON.stringify([request.query, request.page, request.categories, request.purity, request.sorting, request.order, request.topRange, request.sorting === "random" ? request.seed : "", request.minResolution, request.resolutions, request.ratios, request.colors, request.atmost, request.authenticated]);
   }
 
   function _cacheGet(key) {
@@ -446,9 +468,9 @@ Singleton {
       wallpaperDirectory = wallpaperDirectory.slice(0, -1);
     }
 
-    const extension = _wallpaperExtension(wallpaper, url);
-    const localPath = wallpaperDirectory + "/wallhaven_" + wallpaperId + "." + extension;
-    const existing = inFlightDownloads[localPath];
+    // Deduplicate concurrent requests for the same wallpaper, even if the
+    // caller passed a URL whose inferred extension differs.
+    const existing = _findInFlightById(wallpaperId);
     if (existing) {
       if (callback) {
         existing.callbacks.push(callback);
@@ -456,6 +478,8 @@ Singleton {
       return;
     }
 
+    const extension = _wallpaperExtension(wallpaper, url);
+    const localPath = wallpaperDirectory + "/wallhaven_" + wallpaperId + "." + extension;
     const temporaryPath = localPath + ".part-" + Date.now();
     const process = downloadProcessComponent.createObject(root, {
                                                             wallpaperId: wallpaperId,
@@ -478,6 +502,17 @@ Singleton {
     downloadRevision++;
     wallpaperDownloadStarted(wallpaperId);
     process.running = true;
+  }
+
+  function _findInFlightById(wallpaperId) {
+    const keys = Object.keys(inFlightDownloads);
+    for (let index = 0; index < keys.length; index++) {
+      const process = inFlightDownloads[keys[index]];
+      if (process && process.wallpaperId === wallpaperId) {
+        return process;
+      }
+    }
+    return null;
   }
 
   function isDownloading(wallpaperId) {
@@ -507,6 +542,22 @@ Singleton {
     return "jpg";
   }
 
+  function _extensionForMime(mime) {
+    switch (mime) {
+    case "image/jpeg":
+    case "image/jpg":
+      return "jpg";
+    case "image/png":
+      return "png";
+    case "image/webp":
+      return "webp";
+    case "image/gif":
+      return "gif";
+    default:
+      return "";
+    }
+  }
+
   function _handleDownloadStage(process, exitCode) {
     if (!process) {
       return;
@@ -522,10 +573,18 @@ Singleton {
     } else if (process.stage === "download") {
       _runDownloadStage(process, "validate");
     } else if (process.stage === "validate") {
-      const mime = process.stdout && process.stdout.text ? process.stdout.text.trim() : "";
-      if (!mime.startsWith("image/")) {
+      const mime = process.stdout && process.stdout.text ? process.stdout.text.trim().toLowerCase() : "";
+      const extension = _extensionForMime(mime);
+      if (extension === "") {
         _finishDownload(process, false, "Downloaded file is not a valid image.");
         return;
+      }
+      const directory = process.finalPath.substring(0, process.finalPath.lastIndexOf("/"));
+      const desiredPath = directory + "/wallhaven_" + process.wallpaperId + "." + extension;
+      if (desiredPath !== process.finalPath) {
+        delete inFlightDownloads[process.finalPath];
+        process.finalPath = desiredPath;
+        inFlightDownloads[desiredPath] = process;
       }
       _runDownloadStage(process, "commit");
     } else if (process.stage === "commit") {
@@ -547,7 +606,9 @@ Singleton {
     const wallpaperId = process.wallpaperId;
     const finalPath = process.finalPath;
     const temporaryPath = process.temporaryPath;
+    process.callbacks = [];
     delete inFlightDownloads[finalPath];
+    delete inFlightDownloads[temporaryPath];
     activeDownloadCount = Math.max(0, activeDownloadCount - 1);
     downloadRevision++;
 
