@@ -41,15 +41,27 @@ Singleton {
   }
   readonly property var rows: {
     if (externallyOwned)
-      return catalog.map(item => Object.assign({}, item));
+      return catalog.map(item => Object.assign({
+                                                 release: "",
+                                                 submap: "",
+                                                 compact: false
+                                               }, item));
     const values = [];
     for (const item of catalog)
-      values.push(Object.assign({}, item, draft.overrides[item.id] || {}));
+      values.push(Object.assign({
+                                  release: "",
+                                  submap: "",
+                                  compact: false
+                                }, item, draft.overrides[item.id] || {}));
     for (let i = 0; i < draft.custom.length; i++)
-    values.push(Object.assign({
-                                id: "custom." + i,
-                                category: "Personalizados"
-                              }, draft.custom[i]));
+      values.push(Object.assign({
+                                  release: "",
+                                  submap: "",
+                                  compact: false
+                                }, draft.custom[i], {
+                                  id: "custom." + i,
+                                  category: "Personalizados"
+                                }));
     return Chords.adoptSwitcherDefaults(values, draft.overrides);
   }
   readonly property var conflicts: Chords.conflicts(rows)
@@ -101,6 +113,64 @@ Singleton {
     refresh();
   }
 
+  function normalizeOptionalField(field, value, currentChord) {
+    const text = typeof value === "string" ? value.trim() : null;
+    if (field === "submap") {
+      if (text === null || !Chords.isValidSubmap(text)) {
+        error = I18n.tr("panels.umbriel.keybind-release-submap.binding-submap-invalid");
+        return null;
+      }
+      return text;
+    }
+    if (field === "release") {
+      if (text === null || !Chords.isValidRelease(text)) {
+        error = I18n.tr("panels.umbriel.keybind-release-submap.release-invalid");
+        return null;
+      }
+      if (!Chords.releaseAllowedForChord(text, currentChord)) {
+        error = I18n.tr("panels.umbriel.keybind-release-submap.release-wheel");
+        return null;
+      }
+      return text;
+    }
+    return value;
+  }
+
+  function compactBlockers(row) {
+    const blockers = [];
+    if (!row)
+      return blockers;
+    if (String(row.release || "") !== "")
+      blockers.push("release");
+    if (String(row.submap || "") !== "")
+      blockers.push("submap");
+    if (row.repeat !== true)
+      blockers.push("repeat");
+    if (row.allow_when_locked === true)
+      blockers.push("allow_when_locked");
+    if (row.allow_when_inhibited === true)
+      blockers.push("allow_when_inhibited");
+    if (Number(row.cooldown_ms || 0) !== 0)
+      blockers.push("cooldown_ms");
+    return blockers;
+  }
+
+  function compactBlockerLabel(field) {
+    const labels = ({
+      "release": "panels.umbriel.keybind-form.option-release",
+      "submap": "panels.umbriel.keybind-form.option-submap",
+      "repeat": "panels.umbriel.keybind-form.option-repeat",
+      "allow_when_locked": "panels.umbriel.keybind-form.option-locked",
+      "allow_when_inhibited": "panels.umbriel.keybind-form.option-inhibited",
+      "cooldown_ms": "panels.umbriel.keybind-form.option-cooldown"
+    });
+    return labels[field] ? I18n.tr(labels[field]) : String(field);
+  }
+
+  function compactBlockerText(row) {
+    return compactBlockers(row).map(field => compactBlockerLabel(field)).join(", ");
+  }
+
   function rebind(id, value) {
     if (externallyOwned)
       return;
@@ -122,14 +192,36 @@ Singleton {
       return;
     }
     const original = catalog.find(item => item.id === id);
-    if (!original || !["chord", "type", "action", "repeat", "allow_when_locked", "allow_when_inhibited", "cooldown_ms"].includes(field))
+    if (!original || !["chord", "type", "action", "release", "submap", "repeat", "allow_when_locked", "allow_when_inhibited", "cooldown_ms", "compact"].includes(field))
       return;
+    const current = root.rows.find(item => item.id === id) || original;
+    if (field === "release" || field === "submap") {
+      const normalized = normalizeOptionalField(field, value, current.chord);
+      if (normalized === null)
+        return;
+      value = normalized;
+    } else if (field === "compact") {
+      value = value === true;
+      if (value && compactBlockers(current).length > 0) {
+        error = I18n.tr("panels.umbriel.keybind-form.incompatible-error", {
+                          "options": compactBlockerText(current)
+                        });
+        return;
+      }
+    } else if (field === "chord" && current.release && !Chords.releaseAllowedForChord(current.release, value)) {
+      error = I18n.tr("panels.umbriel.keybind-release-submap.release-wheel");
+      return;
+    }
     const updated = JSON.parse(JSON.stringify(draft));
     const override = updated.overrides[id] || {};
-    if (value === original[field])
+    const originalValue = field === "compact" ? original.compact === true : (original[field] === undefined ? "" : original[field]);
+    if (value === originalValue)
       delete override[field];
     else
       override[field] = value;
+    const effective = Object.assign({}, original, { compact: false }, override);
+    if (field !== "compact" && effective.compact === true && compactBlockers(effective).length > 0)
+      delete override.compact;
     if (Object.keys(override).length)
       updated.overrides[id] = override;
     else
@@ -156,21 +248,51 @@ Singleton {
                           chord: "",
                           type: "command",
                           action: "",
+                          release: "",
+                          submap: "",
                           repeat: false,
                           allow_when_locked: false,
                           allow_when_inhibited: false,
                           cooldown_ms: 0
                         });
     draft = updated;
+    error = "";
   }
 
   function editCustom(index, field, value) {
     if (externallyOwned)
       return;
     const updated = JSON.parse(JSON.stringify(draft));
-    if (!updated.custom[index])
+    const custom = updated.custom[index];
+    if (!custom)
       return;
-    updated.custom[index][field] = value;
+    if (field === "release" || field === "submap") {
+      const normalized = normalizeOptionalField(field, value, custom.chord);
+      if (normalized === null)
+        return;
+      value = normalized;
+    } else if (field === "compact") {
+      value = value === true;
+      if (value && compactBlockers(custom).length > 0) {
+        error = I18n.tr("panels.umbriel.keybind-form.incompatible-error", {
+                          "options": compactBlockerText(custom)
+                        });
+        return;
+      }
+    } else if (field === "chord" && custom.release && !Chords.releaseAllowedForChord(custom.release, value)) {
+      error = I18n.tr("panels.umbriel.keybind-release-submap.release-wheel");
+      return;
+    }
+    if (field === "compact") {
+      if (value)
+        custom.compact = true;
+      else
+        delete custom.compact;
+    } else {
+      custom[field] = value;
+      if (custom.compact === true && compactBlockers(custom).length > 0)
+        delete custom.compact;
+    }
     draft = updated;
     error = "";
   }
@@ -181,6 +303,7 @@ Singleton {
     const updated = JSON.parse(JSON.stringify(draft));
     updated.custom.splice(index, 1);
     draft = updated;
+    error = "";
   }
 
   function revert() {

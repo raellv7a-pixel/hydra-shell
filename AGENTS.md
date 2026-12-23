@@ -31,10 +31,10 @@ there; the CLI needs no server and is the first choice.
 
 Auto-generated from the Prowl index, refreshed on each `overview`/`init`. Prefer retrieving from Prowl (and reading the cited files) over grepping or relying on training memory; this is the current shape of the repo.
 
-- size: 1071 files, 96442 symbols, 6729 edges (resolved 5019, external deps 559, unresolved 1151)
-- languages: qml:696 json:83 markdown:83 python:76 javascript:47 bash:37 toml:16 css:13
-- subsystems: Modules/Panels(377,qml) · Widgets(65,qml) · Modules/Bar(45,qml) · Commons/Migrations(28,qml) · Services/UI(22,qml) · Modules/ScreenToolkit(21,qml) · Services/System(15,qml) · Modules/MainScreen(14,qml)
-- entrypoints: shell.qml · Modules/Cards/MediaCard.qml · Modules/Panels/Settings/Bar/WidgetSettings/CustomButtonSettings.qml · Modules/Panels/SessionMenu/SessionMenu.qml · Modules/Panels/Wallpaper/WallhavenSettingsPopup.qml · Modules/Panels/Settings/Bar/WidgetSettings/ClockSettings.qml · Modules/Panels/Settings/DesktopWidgets/WidgetSettings/ClockSettings.qml · Modules/ScreenToolkit/Panel.qml · (+74 more)
+- size: 1183 files, 104445 symbols, 7667 edges (resolved 5702, external deps 711, unresolved 1254)
+- languages: qml:775 python:89 json:83 markdown:83 javascript:61 bash:39 toml:20 css:13
+- subsystems: Modules/Panels(447,qml) · Widgets(68,qml) · Modules/Bar(45,qml) · Commons/Migrations(28,qml) · Services/UI(23,qml) · Modules/ScreenToolkit(21,qml) · Modules/MainScreen(16,qml) · Services/System(15,qml)
+- entrypoints: shell.qml · Modules/Panels/Wallpaper/Components/WallpaperPanelHeader.qml · Modules/Cards/MediaCard.qml · Modules/Panels/Settings/Bar/WidgetSettings/CustomButtonSettings.qml · Modules/Panels/SessionMenu/SessionMenu.qml · Modules/Panels/Wallpaper/WallhavenSettingsPopup.qml · Modules/Panels/Wallpaper/Components/WallpaperPreviewPane.qml · Modules/Panels/Settings/Bar/WidgetSettings/ClockSettings.qml · (+75 more)
 - central files (most depended-on): Commons/Settings.qml · Commons/Logger.qml · Commons/HydraColor.qml · Commons/Style.qml · Commons/I18n.qml
 - read these guides first: README.md · AGENTS.md · docs/AI_DEVELOPMENT.md · docs/UI_DESIGN.md
 

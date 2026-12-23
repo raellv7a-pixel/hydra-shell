@@ -1,3 +1,5 @@
+// From Uiverse.io by Smit-Prajapati - https://uiverse.io/Smit-Prajapati/quick-panther-98
+// MIT License, Copyright (c) Smit-Prajapati (Smit Prajapati)
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -12,6 +14,7 @@ import qs.Modules.Panels.Settings.Tabs.Connections
 import qs.Modules.Panels.Settings.Tabs.ControlCenter
 import qs.Modules.Panels.Settings.Tabs.Display
 import qs.Modules.Panels.Settings.Tabs.Dock
+import qs.Modules.Panels.Settings.Tabs.General
 import qs.Modules.Panels.Settings.Tabs.Hooks
 import qs.Modules.Panels.Settings.Tabs.Idle
 import qs.Modules.Panels.Settings.Tabs.Launcher
@@ -35,6 +38,7 @@ import "../../../Helpers/SettingsNavigation.js" as SettingsNavigation
 
 Item {
   id: root
+  readonly property bool hydraSettingsSurface: true
 
   Component.onDestruction: SystemStatService.unregisterComponent("settings")
 
@@ -42,7 +46,7 @@ Item {
   property var screen
 
   // Input: which tab to show initially
-  property int requestedTab: 0
+  property int requestedTab: SettingsPanel.Tab.General
   property int requestedSubTab: -1
 
   // Exposed state for parent to access
@@ -52,6 +56,12 @@ Item {
   property var activeTabContent: null
   property int _activePageIndex: -1
   property bool sidebarExpanded: true
+  // Sidebar motion: real currentItem position and text ink share the panel's
+  // reduced-motion and animation-speed settings.
+  readonly property int sidebarSelectionDuration: Math.round(500 * Style.motionTimeScale)
+  readonly property int sidebarTextDuration: Math.round(300 * Style.motionTimeScale)
+  readonly property bool sidebarMotion: Style.motionEnabled && !Style.minimalMotion && !HydraColor.isTransitioning
+  readonly property int sidebarStrokeInset: Math.round(4 * Style.uiScaleRatio)
   // Sidebar categories expand and collapse independently.
   property var expandedSections: ({})
   readonly property string currentSection: tabsModel[currentTabIndex]?.section ?? ""
@@ -59,19 +69,28 @@ Item {
   readonly property var sectionIcons: ({
     "common.appearance": "palette",
     "settings.sidebar.workspace": "layout-dashboard",
+    "settings.sidebar.windows": "app-window",
     "settings.sidebar.shell-interface": "settings-2",
-    "panels.umbriel.title": "app-window",
+    "settings.sidebar.shortcuts": "keyboard",
+    "settings.sidebar.input": "mouse",
+    "settings.sidebar.media": "device-desktop",
     "settings.sidebar.session-security": "shield-lock",
-    "common.devices": "device-desktop",
     "panels.system.title": "settings",
-    "settings.sidebar.integrations": "plugin"
+    "settings.sidebar.integrations": "plugin",
+    "panels.umbriel.title": "app-window"
   })
-  // Legacy IPC settings openTab umbriel/0..5 keeps the old tab order.
+  readonly property var sidebarDividerSections: ({
+    "common.appearance": true,
+    "settings.sidebar.shortcuts": true,
+    "settings.sidebar.session-security": true
+  })
+  // Legacy IPC settings openTab umbriel/0..5 keeps the old tab order; index 3
+  // (the former Interaction page) redirects to Overview.
   readonly property var legacyUmbrielTabs: [
     SettingsPanel.Tab.Umbriel,
     SettingsPanel.Tab.UmbrielOverview,
     SettingsPanel.Tab.UmbrielSwitcher,
-    SettingsPanel.Tab.UmbrielInteraction,
+    SettingsPanel.Tab.UmbrielOverview,
     SettingsPanel.Tab.UmbrielHotCorners,
     SettingsPanel.Tab.UmbrielSharing
   ]
@@ -131,7 +150,14 @@ Item {
   // Signal when close button is clicked
   signal closeRequested
 
-  // Search function
+  Connections {
+    target: SettingsSearchService
+    function onSearchIndexChanged() {
+      if (root.searchText.trim() !== "")
+        root.refreshSearchResults();
+    }
+  }
+
   onSearchTextChanged: {
     if (searchText.trim() === "") {
       searchResults = [];
@@ -151,6 +177,10 @@ Item {
       root.sidebarExpanded = true;
     }
 
+    refreshSearchResults();
+  }
+
+  function refreshSearchResults() {
     if (SettingsSearchService.searchIndex.length === 0) {
       searchResults = SettingsNavigation.prependExactMatches(root.searchText, root.tabsModel, [], [], key => I18n.tr(key));
       return;
@@ -278,9 +308,15 @@ Item {
 
   // Navigate to a tab and optionally a subtab (simpler than navigateToResult, no highlighting)
   function resolveNavigationTarget(tabId, subTabIndex) {
-    return SettingsNavigation.resolveUmbrielRoute(tabId, subTabIndex,
+    const resolved = SettingsNavigation.resolveUmbrielRoute(tabId, subTabIndex,
                                                   SettingsPanel.Tab.Umbriel,
                                                   root.legacyUmbrielTabs);
+    if (resolved.tab === SettingsPanel.Tab.UmbrielInteraction)
+      return {
+        "tab": SettingsPanel.Tab.UmbrielOverview,
+        "subTab": -1
+      };
+    return resolved;
   }
 
   function navigateToTab(tabId, subTabIndex) {
@@ -410,29 +446,122 @@ Item {
     return true;
   }
 
-  // Find and highlight a widget by its label key.
+  // Row controls live in asynchronous Loaders. Preserve an existing selection,
+  // otherwise open the first renderable row (not a hidden scratchpad rule).
+  function _revealStudioRow(page, key, path) {
+    if ((page instanceof UmbrielRulesPage && (path.startsWith("window_rule[].") || key.startsWith("studioRules.rule-"))) ||
+        (page instanceof UmbrielLayersPage && (path.startsWith("layer_rule[].") || key.startsWith("studioRules.layer-")))) {
+      if (!page.rows.length)
+        return page instanceof UmbrielRulesPage ? "studioRules.rules-title" : "studioRules.layers-title";
+      if (!page.rows.some(row => row.index === page.editingIndex))
+        page.editingIndex = page.rows[0].index;
+    } else if (page instanceof UmbrielLayoutPage && (path.startsWith("workspace[].") || key.startsWith("studioRules.layout-workspace-"))) {
+      if (!page.workspaces.length)
+        return "studioRules.layout-workspaces-title";
+      if (page.editingIndex < 0 || page.editingIndex >= page.workspaces.length)
+        page.editingIndex = 0;
+    } else if (page instanceof UmbrielScratchpadsPage && (path.startsWith("scratchpad[].") || key.startsWith("studioPads.") || key.startsWith("studioPadGuide."))) {
+      if (key === "studioPads.name-label" || key === "studioPadGuide.create-title") {
+        if (page.pads.length)
+          page.createOpen = true;
+        return key;
+      }
+      if (!page.pads.length)
+        return "studioPadGuide.create-title";
+      if (page.expandedIndex < 0 || page.expandedIndex >= page.pads.length)
+        page.expandedIndex = 0;
+    }
+    return key;
+  }
+
   function findAndHighlightWidget(item, labelKey) {
-    if (!item)
+    if (!item || !isEffectivelyVisible(item))
+      return null;
+    const target = SettingsSearchService.studioTargetForKey(labelKey);
+    const path = target ? target.path : "";
+    const key = _revealStudioRow(item, labelKey, path);
+    return _findVisibleWidget(item, key, I18n.tr(key), key === labelKey ? path : "");
+  }
+
+  function _findVisibleWidget(item, key, label, path) {
+    if (!item.visible || item.opacity <= 0)
       return null;
 
-    // Skip hidden branches to avoid highlighting controls that are not on screen.
-    if (!isEffectivelyVisible(item))
-      return null;
-
-    // Section titles can retain a search destination when a label becomes a heading.
-    const matchingLabel = item.hasOwnProperty("label") && item.label === I18n.tr(labelKey);
-    const matchingSection = item.toString().startsWith("NSettingsSection") && item.title === I18n.tr(labelKey);
-    if ((matchingLabel || matchingSection) && item.width > 0 && item.height > 0) {
-      return item;
+    // Open only the matching branch. The highlight timer revisits asynchronous
+    // loaders after creation; never write to a delegate's bound expanded flag.
+    if (path.startsWith("animation.") && item instanceof UmbrielMotionEventSection && path.startsWith("animation." + item.eventKey + "."))
+      item.expanded = true;
+    if (path && (item instanceof UmbrielRuleEditor || item instanceof UmbrielRuleLayerEditor) && item.expanded)
+      item.advancedOpen = true;
+    if (item instanceof UmbrielPadEditor && (path.startsWith("scratchpad[].") || key.startsWith("studioPads.")))
+      item.advancedOpen = true;
+    if (key.startsWith("studioConsent.rule-")) {
+      if (item instanceof UmbrielAccessSecurityRules && !item.rules.length && !item.newRuleOpen)
+        return item;
+      if (key === "studioConsent.rule-globals-label" && item instanceof UmbrielAccessRuleEditor)
+        item.globalsExpanded = true;
+    }
+    if (key === "studioFields.ui.input.manualDeviceLabel" && item instanceof UmbrielFieldDeviceSection)
+      item.manualOpen = true;
+    if (item instanceof UmbrielFieldKeyboard) {
+      if (key === "studioFields.ui.keyboard.modelLabel" || key.startsWith("studioFields.ui.keyboard.manual"))
+        item.advancedOpen = true;
+      if (/^input\.device\[\]\.(layout|variant|model|options)$/.test(path)) {
+        const field = path.split(".").pop();
+        const suffix = field === "options" ? "manualOptions" : field + "Label";
+        key = "studioFields.ui.keyboard." + suffix;
+        label = I18n.tr(key);
+        path = "";
+        if (field === "model" || field === "options")
+          item.advancedOpen = true;
+      }
+    }
+    if (item instanceof UmbrielFieldScrollFactor) {
+      if (path.startsWith("input.touchpad.scroll_factor.")) {
+        key = path.endsWith(".vertical") ? "studioFields.ui.input.scrollFactorVertical" : "studioFields.ui.input.scrollFactorHorizontal";
+        path = "";
+        label = I18n.tr(key);
+      }
+      if ((!item.perAxis && (key.endsWith("scrollFactorVertical") || key.endsWith("scrollFactorHorizontal"))) ||
+          (item.perAxis && key.endsWith("scrollFactorUniform")))
+        return item;
+    }
+    if (item instanceof UmbrielFieldDeviceSection && path.startsWith("input.device[].")) {
+      const field = path.slice("input.device[].".length);
+      const supports = name => !item.excludeForRule(name).includes(field);
+      if (!item.expandedName || !supports(item.expandedName)) {
+        const name = item.ruleNames.find(supports);
+        if (!name)
+          return item;
+        item.expandedName = name;
+      }
+    }
+    if ((key.startsWith("studioFields.ui.curveControlPoint") && item instanceof UmbrielFieldBezierCurves) ||
+        (key.startsWith("studioFields.ui.curveSpring") && item instanceof UmbrielFieldSpringCurves)) {
+      if (!item.names.length)
+        return item;
+      if (!item.expandedName)
+        item.expandedName = item.names[0];
     }
 
-    // Recursively search children
-    if (item.children) {
-      for (let i = 0; i < item.children.length; i++) {
-        const found = findAndHighlightWidget(item.children[i], labelKey);
-        if (found)
-          return found;
+    // A translated label can repeat across events or between global and
+    // workspace settings. Schema results have a more precise identity.
+    if (item.width > 0 && item.height > 0) {
+      if (path) {
+        if (item.descriptor && item.descriptor.path === path)
+          return item;
+      } else if ((item.hasOwnProperty("label") && item.label === label) ||
+                 (item instanceof NSettingsSection && item.title === label) ||
+                 ((key.startsWith("studioFields.ui.input.gestures") || key.startsWith("studioFields.ui.input.direction") ||
+                   key.startsWith("studioConsent.rule-")) &&
+                  item instanceof NText && item.text === label)) {
+        return item;
       }
+    }
+    for (let i = 0; i < item.children.length; i++) {
+      const found = _findVisibleWidget(item.children[i], key, label, path);
+      if (found)
+        return found;
     }
     return null;
   }
@@ -579,7 +708,6 @@ Item {
 
   Component.onCompleted: {
     SystemStatService.registerComponent("settings");
-    // Restore sidebar state
     sidebarExpanded = ShellState.getSettingsSidebarExpanded();
   }
 
@@ -589,8 +717,12 @@ Item {
     GeneralTab {
       onWallpaperRequested: root.navigateToTab(SettingsPanel.Tab.Wallpaper, 0)
       onColorsRequested: root.navigateToTab(SettingsPanel.Tab.ColorScheme, 0)
-      onUmbrielKeybindsRequested: root.navigateToTab(SettingsPanel.Tab.Umbriel, 0)
+      onInterfaceRequested: root.navigateToTab(SettingsPanel.Tab.UserInterface, 0)
     }
+  }
+  Component {
+    id: hydraShortcutsTab
+    HydraShortcutsPage {}
   }
   Component {
     id: launcherTab
@@ -685,6 +817,12 @@ Item {
     UmbrielKeybindsPage {}
   }
   Component {
+    id: customShortcutsTab
+    UmbrielKeybindsPage {
+      customOnly: true
+    }
+  }
+  Component {
     id: umbrielOverviewTab
     UmbrielOverviewPage {}
   }
@@ -701,10 +839,6 @@ Item {
     UmbrielSwitcherPage {}
   }
   Component {
-    id: umbrielInteractionTab
-    UmbrielInteractionPage {}
-  }
-  Component {
     id: umbrielHotCornersTab
     UmbrielHotCornersPage {}
   }
@@ -718,7 +852,34 @@ Item {
   }
   Component {
     id: umbrielInputTab
-    UmbrielInputPage {}
+    UmbrielInputPage {
+      device: "keyboard"
+    }
+  }
+  Component {
+    id: inputMouseTab
+    UmbrielInputPage {
+      device: "mouse"
+      onFocusRequested: root.navigateToTab(SettingsPanel.Tab.UmbrielFocus, -1)
+    }
+  }
+  Component {
+    id: inputTouchpadTab
+    UmbrielInputPage {
+      device: "touchpad"
+    }
+  }
+  Component {
+    id: inputCursorTab
+    UmbrielInputPage {
+      device: "cursor"
+    }
+  }
+  Component {
+    id: inputSpecialTab
+    UmbrielInputPage {
+      device: "special"
+    }
   }
   Component {
     id: umbrielRulesTab
@@ -731,6 +892,10 @@ Item {
   Component {
     id: umbrielAnimationTab
     UmbrielAnimationPage {}
+  }
+  Component {
+    id: visualEffectsTab
+    UmbrielEffectsPage {}
   }
   Component {
     id: umbrielAppearanceTab
@@ -748,6 +913,10 @@ Item {
     id: umbrielDiagnosticsTab
     UmbrielDiagnosticsPage {}
   }
+  Component {
+    id: umbrielGeneralTab
+    UmbrielGeneralPage {}
+  }
 
   Connections {
     target: UmbrielStudioStore
@@ -761,7 +930,8 @@ Item {
                        "appearance": SettingsPanel.Tab.UmbrielAppearance,
                        "layers": SettingsPanel.Tab.UmbrielLayers,
                        "permissions": SettingsPanel.Tab.UmbrielPermissions,
-                       "diagnostics": SettingsPanel.Tab.UmbrielDiagnostics
+                       "diagnostics": SettingsPanel.Tab.UmbrielDiagnostics,
+                       "general": SettingsPanel.Tab.UmbrielGeneral
                      });
       if (pages[name] !== undefined)
         root.navigateToTab(pages[name], -1);
@@ -803,6 +973,32 @@ Item {
             "ownsScroll": true
           },
           {
+            "id": SettingsPanel.Tab.UmbrielAppearance,
+            "label": "settings.sidebar.decoration",
+            "section": "common.appearance",
+            "icon": "brush",
+            "source": umbrielAppearanceTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.UmbrielAnimation,
+            "label": "settings.sidebar.animations",
+            "section": "common.appearance",
+            "icon": "wind",
+            "source": umbrielAnimationTab,
+            "ownsScroll": true
+          },
+          {
+            "id": SettingsPanel.Tab.VisualEffects,
+            "label": "settings.sidebar.effects",
+            "section": "common.appearance",
+            "icon": "sparkles",
+            "source": visualEffectsTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
             "id": SettingsPanel.Tab.Bar,
             "label": "panels.bar.title",
             "section": "settings.sidebar.workspace",
@@ -835,6 +1031,69 @@ Item {
             "ownsScroll": false
           },
           {
+            "id": SettingsPanel.Tab.UmbrielWorkspaces,
+            "label": "panels.umbriel.tab-workspaces",
+            "section": "settings.sidebar.windows",
+            "icon": "layout-grid",
+            "source": umbrielWorkspacesTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.UmbrielOverview,
+            "label": "panels.umbriel.tab-overview",
+            "section": "settings.sidebar.windows",
+            "icon": "layout-dashboard",
+            "source": umbrielOverviewTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.UmbrielLayout,
+            "label": "settings.sidebar.layout",
+            "section": "settings.sidebar.windows",
+            "icon": "layout-columns",
+            "source": umbrielLayoutTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.UmbrielFocus,
+            "label": "settings.sidebar.focus",
+            "section": "settings.sidebar.windows",
+            "icon": "mouse",
+            "source": umbrielFocusTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.UmbrielSwitcher,
+            "label": "panels.umbriel.tab-switcher",
+            "section": "settings.sidebar.windows",
+            "icon": "stack-2",
+            "source": umbrielSwitcherTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.UmbrielRules,
+            "label": "studio.tab-rules",
+            "section": "settings.sidebar.windows",
+            "icon": "list-details",
+            "source": umbrielRulesTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.UmbrielScratchpads,
+            "label": "settings.sidebar.pads",
+            "section": "settings.sidebar.windows",
+            "icon": "window",
+            "source": umbrielScratchpadsTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
             "id": SettingsPanel.Tab.ControlCenter,
             "label": "panels.control-center.title",
             "section": "settings.sidebar.shell-interface",
@@ -859,139 +1118,107 @@ Item {
             "ownsScroll": true
           },
           {
-            "id": SettingsPanel.Tab.Umbriel,
-            "label": "panels.umbriel.tab-keybinds",
-            "section": "panels.umbriel.title",
-            "icon": "keyboard",
-            "source": umbrielKeybindsTab,
-            "ownsScroll": true
-          },
-          {
-            "id": SettingsPanel.Tab.UmbrielOverview,
-            "label": "panels.umbriel.tab-overview",
-            "section": "panels.umbriel.title",
-            "icon": "layout-dashboard",
-            "source": umbrielOverviewTab,
-            "ownsScroll": true
-          },
-          {
-            "id": SettingsPanel.Tab.UmbrielWorkspaces,
-            "label": "panels.umbriel.tab-workspaces",
-            "section": "panels.umbriel.title",
-            "icon": "layout-grid",
-            "source": umbrielWorkspacesTab,
-            "ownsScroll": true
-          },
-          {
-            "id": SettingsPanel.Tab.UmbrielFocus,
-            "label": "panels.umbriel.tab-focus",
-            "section": "panels.umbriel.title",
-            "icon": "mouse",
-            "source": umbrielFocusTab,
-            "ownsScroll": true
-          },
-          {
-            "id": SettingsPanel.Tab.UmbrielSwitcher,
-            "label": "panels.umbriel.tab-switcher",
-            "section": "panels.umbriel.title",
-            "icon": "stack-2",
-            "source": umbrielSwitcherTab,
-            "ownsScroll": true
-          },
-          {
-            "id": SettingsPanel.Tab.UmbrielInteraction,
-            "label": "panels.umbriel.tab-interaction",
-            "section": "panels.umbriel.title",
-            "icon": "bolt",
-            "source": umbrielInteractionTab,
-            "ownsScroll": true
-          },
-          {
             "id": SettingsPanel.Tab.UmbrielHotCorners,
             "label": "panels.umbriel.tab-corners",
-            "section": "panels.umbriel.title",
+            "section": "settings.sidebar.shell-interface",
             "icon": "focus-2",
             "source": umbrielHotCornersTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.Umbriel,
+            "label": "settings.sidebar.global",
+            "section": "settings.sidebar.shortcuts",
+            "icon": "keyboard",
+            "source": umbrielKeybindsTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.HydraShortcuts,
+            "label": "settings.sidebar.hydra",
+            "section": "settings.sidebar.shortcuts",
+            "icon": "bolt",
+            "source": hydraShortcutsTab,
             "ownsScroll": true
           },
           {
-            "id": SettingsPanel.Tab.UmbrielSharing,
-            "label": "panels.umbriel.tab-sharing",
-            "section": "panels.umbriel.title",
-            "icon": "screen-share",
-            "source": umbrielSharingTab,
-            "ownsScroll": true
-          },
-          {
-            "id": SettingsPanel.Tab.UmbrielLayout,
-            "label": "studio.tab-layout",
-            "section": "panels.umbriel.title",
-            "icon": "layout-columns",
-            "source": umbrielLayoutTab,
-            "ownsScroll": true
+            "id": SettingsPanel.Tab.CustomShortcuts,
+            "label": "settings.sidebar.custom",
+            "section": "settings.sidebar.shortcuts",
+            "icon": "settings-2",
+            "source": customShortcutsTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
           },
           {
             "id": SettingsPanel.Tab.UmbrielInput,
-            "label": "studio.tab-input",
-            "section": "panels.umbriel.title",
-            "icon": "adjustments-horizontal",
+            "label": "settings.sidebar.keyboard",
+            "section": "settings.sidebar.input",
+            "icon": "keyboard",
             "source": umbrielInputTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.InputMouse,
+            "label": "settings.sidebar.mouse",
+            "section": "settings.sidebar.input",
+            "icon": "mouse",
+            "source": inputMouseTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.InputTouchpad,
+            "label": "settings.sidebar.touchpad",
+            "section": "settings.sidebar.input",
+            "icon": "hand-finger",
+            "source": inputTouchpadTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.InputCursor,
+            "label": "settings.sidebar.cursor",
+            "section": "settings.sidebar.input",
+            "icon": "cursor-text",
+            "source": inputCursorTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.InputSpecial,
+            "label": "settings.sidebar.special",
+            "section": "settings.sidebar.input",
+            "icon": "adjustments-horizontal",
+            "source": inputSpecialTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.Display,
+            "label": "panels.display.title",
+            "section": "settings.sidebar.media",
+            "icon": "settings-display",
+            "source": displayTab,
             "ownsScroll": true
           },
           {
-            "id": SettingsPanel.Tab.UmbrielRules,
-            "label": "studio.tab-rules",
-            "section": "panels.umbriel.title",
-            "icon": "list-details",
-            "source": umbrielRulesTab,
+            "id": SettingsPanel.Tab.Audio,
+            "label": "panels.audio.title",
+            "section": "settings.sidebar.media",
+            "icon": "settings-audio",
+            "source": audioTab,
             "ownsScroll": true
           },
           {
-            "id": SettingsPanel.Tab.UmbrielScratchpads,
-            "label": "studio.tab-scratchpads",
-            "section": "panels.umbriel.title",
-            "icon": "window",
-            "source": umbrielScratchpadsTab,
-            "ownsScroll": true
-          },
-          {
-            "id": SettingsPanel.Tab.UmbrielAnimation,
-            "label": "studio.tab-animation",
-            "section": "panels.umbriel.title",
-            "icon": "wind",
-            "source": umbrielAnimationTab,
-            "ownsScroll": true
-          },
-          {
-            "id": SettingsPanel.Tab.UmbrielAppearance,
-            "label": "studio.tab-appearance",
-            "section": "panels.umbriel.title",
-            "icon": "brush",
-            "source": umbrielAppearanceTab,
-            "ownsScroll": true
-          },
-          {
-            "id": SettingsPanel.Tab.UmbrielLayers,
-            "label": "studio.tab-layers",
-            "section": "panels.umbriel.title",
-            "icon": "layers-intersect",
-            "source": umbrielLayersTab,
-            "ownsScroll": true
-          },
-          {
-            "id": SettingsPanel.Tab.UmbrielPermissions,
-            "label": "studio.tab-permissions",
-            "section": "panels.umbriel.title",
-            "icon": "shield-check",
-            "source": umbrielPermissionsTab,
-            "ownsScroll": true
-          },
-          {
-            "id": SettingsPanel.Tab.UmbrielDiagnostics,
-            "label": "studio.tab-diagnostics",
-            "section": "panels.umbriel.title",
-            "icon": "stethoscope",
-            "source": umbrielDiagnosticsTab,
+            "id": SettingsPanel.Tab.Connections,
+            "label": "panels.connections.title",
+            "section": "",
+            "icon": "settings-network",
+            "source": connectionsTab,
             "ownsScroll": true
           },
           {
@@ -1001,14 +1228,6 @@ Item {
             "icon": "settings-session-menu",
             "source": sessionMenuTab,
             "ownsScroll": true
-          },
-          {
-            "id": SettingsPanel.Tab.Security,
-            "label": "panels.security.title",
-            "section": "settings.sidebar.session-security",
-            "icon": "shield-lock",
-            "source": securityTab,
-            "ownsScroll": false
           },
           {
             "id": SettingsPanel.Tab.LockScreen,
@@ -1027,28 +1246,30 @@ Item {
             "ownsScroll": true
           },
           {
-            "id": SettingsPanel.Tab.Audio,
-            "label": "panels.audio.title",
-            "section": "common.devices",
-            "icon": "settings-audio",
-            "source": audioTab,
-            "ownsScroll": true
+            "id": SettingsPanel.Tab.Security,
+            "label": "panels.security.title",
+            "section": "settings.sidebar.session-security",
+            "icon": "shield-lock",
+            "source": securityTab,
+            "ownsScroll": false
           },
           {
-            "id": SettingsPanel.Tab.Display,
-            "label": "panels.display.title",
-            "section": "common.devices",
-            "icon": "settings-display",
-            "source": displayTab,
-            "ownsScroll": true
+            "id": SettingsPanel.Tab.UmbrielPermissions,
+            "label": "studio.tab-permissions",
+            "section": "settings.sidebar.session-security",
+            "icon": "shield-check",
+            "source": umbrielPermissionsTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
           },
           {
-            "id": SettingsPanel.Tab.Connections,
-            "label": "panels.connections.title",
-            "section": "",
-            "icon": "settings-network",
-            "source": connectionsTab,
-            "ownsScroll": true
+            "id": SettingsPanel.Tab.UmbrielSharing,
+            "label": "settings.sidebar.sharing",
+            "section": "settings.sidebar.session-security",
+            "icon": "screen-share",
+            "source": umbrielSharingTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
           },
           {
             "id": SettingsPanel.Tab.Location,
@@ -1083,6 +1304,33 @@ Item {
             "ownsScroll": true
           },
           {
+            "id": SettingsPanel.Tab.UmbrielGeneral,
+            "label": "panels.umbriel.general.tab",
+            "section": "panels.umbriel.title",
+            "icon": "adjustments-horizontal",
+            "source": umbrielGeneralTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.UmbrielLayers,
+            "label": "settings.sidebar.layers",
+            "section": "panels.umbriel.title",
+            "icon": "layers-intersect",
+            "source": umbrielLayersTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
+            "id": SettingsPanel.Tab.UmbrielDiagnostics,
+            "label": "studio.tab-diagnostics",
+            "section": "panels.umbriel.title",
+            "icon": "stethoscope",
+            "source": umbrielDiagnosticsTab,
+            "ownsScroll": true,
+            "umbrielOnly": true
+          },
+          {
             "id": SettingsPanel.Tab.About,
             "label": "panels.about.title",
             "section": "",
@@ -1092,14 +1340,17 @@ Item {
           }
         ];
 
-    newTabs = newTabs.filter(t => t.section !== "panels.umbriel.title" || CompositorService.isUmbriel);
+    newTabs = newTabs.filter(t => t.umbrielOnly !== true || CompositorService.isUmbriel);
 
     root.tabsModel = newTabs;
   }
 
   function selectTabById(tabId) {
+    const targetId = tabId === SettingsPanel.Tab.UmbrielInteraction
+                  ? SettingsPanel.Tab.UmbrielOverview
+                  : tabId;
     for (var i = 0; i < tabsModel.length; i++) {
-      if (tabsModel[i].id === tabId) {
+      if (tabsModel[i].id === targetId) {
         currentTabIndex = i;
         return;
       }
@@ -1222,13 +1473,12 @@ Item {
   // Main UI
   ColumnLayout {
     anchors.fill: parent
-    anchors.margins: Style.marginXL
     spacing: 0
 
     RowLayout {
       Layout.fillWidth: true
       Layout.fillHeight: true
-      spacing: Style.marginL
+      spacing: 0
 
       // Sidebar
       Item {
@@ -1238,28 +1488,32 @@ Item {
         Layout.fillHeight: true
         Layout.alignment: Qt.AlignTop
 
-        NDropShadow {
-          anchors.fill: sidebarSurface
-          source: sidebarSurface
-          autoPaddingEnabled: true
-          shadowColor: HydraColor.mShadow
-          shadowOpacity: Style.shadowOpacity * Style.opacityLight
-          shadowHorizontalOffset: 0
-          shadowVerticalOffset: Style.marginXXS
-        }
-
         NBox {
           id: sidebarSurface
           anchors.fill: parent
-          radius: Style.radiusL
+          radius: 0
+          topLeftRadius: Style.radiusL
+          bottomLeftRadius: Style.radiusL
+          topRightRadius: 0
+          bottomRightRadius: 0
           color: Style.materialFill(HydraColor.mSurfaceContainerHigh)
           forceOpaque: true
           border.width: 0
         }
 
+        Rectangle {
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
+          anchors.right: parent.right
+          width: Style.borderS
+          color: Qt.alpha(HydraColor.mOutline, 0.35)
+          z: 1
+        }
+
         Behavior on Layout.preferredWidth {
+          enabled: root.sidebarMotion
           NumberAnimation {
-            duration: Style.animationFast
+            duration: Math.round(200 * Style.motionTimeScale)
             easing.type: Easing.InOutQuad
           }
         }
@@ -1274,14 +1528,15 @@ Item {
           Item {
             id: toggleContainer
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.round(toggleRow.implicitHeight + Style.margin2S)
+            Layout.topMargin: Style.marginXS
+            Layout.preferredHeight: Math.max(Luminous.height, Math.round(toggleRow.implicitHeight + Style.margin2S))
 
             NStateLayer {
               id: sidebarToggle
               width: Math.round(toggleRow.implicitWidth + Style.margin2S)
               height: parent.height
               anchors.left: parent.left
-              radius: height / 2
+              radius: Style.iRadiusS
               hovering: toggleMouseArea.containsMouse
               pressed: toggleMouseArea.pressed
               focusPolicy: Qt.StrongFocus
@@ -1326,7 +1581,7 @@ Item {
 
             NText {
               anchors.left: sidebarToggle.right
-              anchors.leftMargin: Style.marginM
+              anchors.leftMargin: Style.marginS
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
               visible: root.sidebarExpanded
@@ -1341,7 +1596,7 @@ Item {
           Item {
             id: searchContainerWrapper
             Layout.fillWidth: true
-            Layout.preferredHeight: searchInput.implicitHeight > 0 ? searchInput.implicitHeight : (Style.fontSizeXL + Style.margin2M)
+            Layout.preferredHeight: Luminous.height
 
             // Search input
             NTextInput {
@@ -1351,12 +1606,15 @@ Item {
               anchors.verticalCenter: parent.verticalCenter
               placeholderText: I18n.tr("common.search")
               inputIconName: "search"
+              luminous: true
+              inputHeight: Luminous.height
               visible: opacity > 0
               opacity: root.sidebarExpanded ? 1.0 : 0.0
 
               Behavior on opacity {
+                enabled: root.sidebarMotion
                 NumberAnimation {
-                  duration: Style.animationFast
+                  duration: Math.round(150 * Style.motionTimeScale)
                   easing.type: Easing.InOutQuad
                 }
               }
@@ -1379,8 +1637,9 @@ Item {
               opacity: !root.sidebarExpanded ? 1.0 : 0.0
 
               Behavior on opacity {
+                enabled: root.sidebarMotion
                 NumberAnimation {
-                  duration: Style.animationFast
+                  duration: Math.round(150 * Style.motionTimeScale)
                   easing.type: Easing.InOutQuad
                 }
               }
@@ -1390,7 +1649,7 @@ Item {
                 width: Math.round(searchCollapsedRow.implicitWidth + Style.margin2S)
                 height: parent.height
                 anchors.left: parent.left
-                radius: height / 2
+                radius: Style.iRadiusS
                 hovering: searchCollapsedMouseArea.containsMouse
                 pressed: searchCollapsedMouseArea.pressed
                 focusPolicy: Qt.StrongFocus
@@ -1442,48 +1701,10 @@ Item {
             }
           }
 
-          RowLayout {
-            Layout.fillWidth: true
-            Layout.topMargin: Style.marginS
-            Layout.bottomMargin: Style.marginS
-            spacing: Style.marginM
-            visible: root.sidebarExpanded
-
-            NImageRounded {
-              Layout.preferredWidth: Style.baseWidgetSize * Style.uiScaleRatio
-              Layout.preferredHeight: Layout.preferredWidth
-              radius: width / 2
-              imagePath: Settings.preprocessPath(Settings.data.general.avatarImage)
-              fallbackIcon: "person"
-              fallbackIconSize: Style.fontSizeL
-              Accessible.ignored: true
-            }
-
-            ColumnLayout {
-              Layout.fillWidth: true
-              spacing: Style.marginXXS
-
-              NText {
-                Layout.fillWidth: true
-                text: HostService.displayName
-                pointSize: Style.fontSizeM
-                font.weight: Style.fontWeightSemiBold
-                elide: Text.ElideRight
-              }
-
-              NText {
-                Layout.fillWidth: true
-                text: I18n.tr("common.settings")
-                pointSize: Style.fontSizeXS
-                color: HydraColor.mOnSurfaceVariant
-                elide: Text.ElideRight
-              }
-            }
-          }
-
           Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.topMargin: Style.marginM
 
             // Search results list
             NListView {
@@ -1519,7 +1740,7 @@ Item {
                 id: resultItem
                 width: searchResultsList.width - (searchResultsList.verticalScrollBarActive ? Style.marginM : 0)
                 height: resultColumn.implicitHeight + Style.margin2M
-                radius: Style.iRadiusL
+                radius: Style.iRadiusS
                 readonly property bool selected: index === root.searchSelectedIndex
                 readonly property bool effectiveHover: !root.ignoreMouseHover && resultMouseArea.containsMouse
                 baseColor: selected ? HydraColor.mSecondaryContainer : "transparent"
@@ -1594,7 +1815,12 @@ Item {
                 id: category
                 required property string section
                 readonly property bool expanded: root.expandedSections[section] === true
-                readonly property color ink: root.currentSection === section ? HydraColor.mPrimary : HydraColor.mOnSurface
+                readonly property bool activeSection: root.currentSection === section
+                // An open category stays primary-lit even when it is not the
+                // active section; its glow and filament stay far fainter than
+                // the selected page's indicator.
+                readonly property real glowLevel: activeSection ? 1 : (expanded ? 0.50 : 0)
+                property color ink: expanded || activeSection ? HydraColor.mPrimary : HydraColor.mOnSurface
                 // ListView manages section visibility when recycling headers.
                 readonly property bool shown: root.sidebarExpanded && section !== ""
                 enabled: shown
@@ -1603,6 +1829,7 @@ Item {
                 width: sidebarList.width
                 height: shown ? Math.max(40 * Style.uiScaleRatio, categoryRow.implicitHeight + Style.marginM) : 0
                 radius: Style.radiusM
+                stateColor: category.ink
                 hovering: categoryMouse.containsMouse
                 pressed: categoryMouse.pressed
                 focusPolicy: Qt.StrongFocus
@@ -1621,10 +1848,116 @@ Item {
                   root.setSectionExpanded(section, !expanded);
                 }
 
+                Behavior on ink {
+                  enabled: root.sidebarMotion
+                  ColorAnimation {
+                    duration: root.sidebarTextDuration
+                    easing.type: Easing.InOutQuad
+                  }
+                }
+
+                onExpandedChanged: {
+                  if (expanded && category.shown && root.sidebarMotion)
+                    categoryGlintAnim.restart();
+                  else if (!expanded || !root.sidebarMotion) {
+                    categoryGlintAnim.stop();
+                    categoryGlint.x = -categoryGlint.width;
+                  }
+                }
+
+                Item {
+                  id: categoryGlow
+                  anchors.fill: parent
+                  clip: true
+                  opacity: category.glowLevel
+                  visible: opacity > 0 && category.shown
+
+                  Behavior on opacity {
+                    enabled: root.sidebarMotion
+                    NumberAnimation {
+                      duration: root.sidebarTextDuration
+                      easing.type: Easing.OutCubic
+                    }
+                  }
+
+                  Rectangle {
+                    anchors.fill: parent
+                    anchors.leftMargin: root.sidebarStrokeInset
+                    anchors.rightMargin: Style.marginS
+                    radius: Style.iRadiusS
+                    gradient: Gradient {
+                      orientation: Gradient.Horizontal
+                      GradientStop { position: 0.0; color: Qt.alpha(HydraColor.mPrimary, 0.22) }
+                      GradientStop { position: 0.12; color: Qt.alpha(HydraColor.mPrimary, 0.09) }
+                      GradientStop { position: 0.32; color: Qt.alpha(HydraColor.mPrimary, 0.025) }
+                      GradientStop { position: 1.0; color: Qt.alpha(HydraColor.mPrimary, 0) }
+                    }
+                  }
+                  Rectangle {
+                    x: root.sidebarStrokeInset - Math.round(4 * Style.uiScaleRatio)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.round(13 * Style.uiScaleRatio)
+                    height: Math.min(parent.height * 0.82, Math.round(32 * Style.uiScaleRatio))
+                    radius: width / 2
+                    opacity: category.activeSection ? 1 : 0.60
+                    gradient: Gradient {
+                      orientation: Gradient.Horizontal
+                      GradientStop { position: 0.0; color: "transparent" }
+                      GradientStop { position: 0.5; color: Qt.alpha(HydraColor.mPrimary, 0.42) }
+                      GradientStop { position: 1.0; color: "transparent" }
+                    }
+                  }
+                  Rectangle {
+                    x: root.sidebarStrokeInset
+                    y: Style.marginS
+                    width: category.activeSection ? Math.max(2, Math.round(3 * Style.uiScaleRatio)) : Math.max(1, Math.round(1.5 * Style.uiScaleRatio))
+                    height: Math.max(0, parent.height - Style.margin2S)
+                    radius: width / 2
+                    gradient: Gradient {
+                      GradientStop { position: 0.0; color: Qt.alpha(HydraColor.mPrimary, category.activeSection ? 0.10 : 0.06) }
+                      GradientStop { position: 0.5; color: category.activeSection ? HydraColor.mPrimary : Qt.alpha(HydraColor.mPrimary, 0.55) }
+                      GradientStop { position: 1.0; color: Qt.alpha(HydraColor.mPrimary, category.activeSection ? 0.10 : 0.06) }
+                    }
+                  }
+                  Rectangle {
+                    id: categoryGlint
+                    x: -width
+                    width: Math.round(72 * Style.uiScaleRatio)
+                    height: parent.height
+                    gradient: Gradient {
+                      orientation: Gradient.Horizontal
+                      GradientStop { position: 0.0; color: "transparent" }
+                      GradientStop { position: 0.5; color: Qt.alpha(HydraColor.mPrimary, 0.24) }
+                      GradientStop { position: 1.0; color: "transparent" }
+                    }
+                  }
+                }
+                Rectangle {
+                  visible: category.shown && root.sidebarDividerSections[category.section] === true
+                  anchors.top: parent.top
+                  anchors.left: parent.left
+                  anchors.right: parent.right
+                  anchors.leftMargin: Style.marginS
+                  anchors.rightMargin: Style.marginS
+                  height: Math.max(1, Math.round(Style.borderS))
+                  color: Qt.alpha(HydraColor.mOutline, 0.25)
+                  z: 2
+                }
+
+                NumberAnimation {
+                  id: categoryGlintAnim
+                  target: categoryGlint
+                  property: "x"
+                  from: -categoryGlint.width
+                  to: category.width
+                  duration: root.sidebarTextDuration
+                  easing.type: Easing.OutCubic
+                }
+
                 RowLayout {
                   id: categoryRow
                   anchors.fill: parent
-                  anchors.leftMargin: Style.marginS
+                  anchors.leftMargin: Style.marginS + root.sidebarStrokeInset
                   anchors.rightMargin: Style.marginS
                   spacing: Style.marginM
                   NSettingsIcon {
@@ -1664,12 +1997,20 @@ Item {
                 id: tabItem
                 readonly property bool nested: root.sidebarExpanded && !!modelData.section
                 readonly property bool shown: !nested || root.expandedSections[modelData.section] === true
+                readonly property bool compact: !root.sidebarExpanded
+                readonly property bool dividerAbove: modelData.id === SettingsPanel.Tab.About
+                                                     || (!root.sidebarExpanded
+                                                         && (modelData.id === SettingsPanel.Tab.UserInterface
+                                                             || modelData.id === SettingsPanel.Tab.Umbriel
+                                                             || modelData.id === SettingsPanel.Tab.SessionMenu
+                                                             || (!CompositorService.isUmbriel
+                                                                 && modelData.id === SettingsPanel.Tab.HydraShortcuts)))
                 readonly property real iconSize: Math.round(Style.baseWidgetSize * Style.uiScaleRatio - Style.marginM)
                 visible: shown
                 width: sidebarList.width
                 height: shown ? Math.max(Math.round(36 * Style.uiScaleRatio), tabEntryRow.implicitHeight + Style.margin2XS) : 0
-                radius: height / 2
-                baseColor: selected ? HydraColor.mSecondaryContainer : "transparent"
+                radius: Style.iRadiusS
+                baseColor: selected && compact ? HydraColor.mSecondaryContainer : "transparent"
                 stateColor: tabTextColor
                 pressed: tabMouseArea.pressed
                 focusPolicy: Qt.StrongFocus
@@ -1678,20 +2019,45 @@ Item {
                 Accessible.selected: selected
                 Accessible.onPressAction: root.currentTabIndex = index
                 readonly property bool selected: index === root.currentTabIndex
-                property color tabTextColor: selected ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurface
+                property color tabTextColor: selected ? (compact ? HydraColor.mOnSecondaryContainer : HydraColor.mPrimary) : HydraColor.mOnSurface
 
                 Behavior on tabTextColor {
-                  enabled: !HydraColor.isTransitioning
+                  enabled: root.sidebarMotion
                   ColorAnimation {
-                    duration: tabItem.hovering ? Style.hoverEnterDuration : Style.hoverLeaveDuration
-                    easing.type: Easing.OutCubic
+                    duration: root.sidebarTextDuration
+                    easing.type: Easing.InOutQuad
+                  }
+                }
+
+                Rectangle {
+                  visible: tabItem.dividerAbove
+                  anchors.top: parent.top
+                  anchors.left: parent.left
+                  anchors.right: parent.right
+                  anchors.leftMargin: Style.marginS
+                  anchors.rightMargin: Style.marginS
+                  height: Math.max(1, Math.round(Style.borderS))
+                  color: Qt.alpha(HydraColor.mOutline, 0.25)
+                  z: 2
+                }
+
+                Rectangle {
+                  visible: tabItem.nested && tabItem.shown
+                  anchors.fill: parent
+                  anchors.leftMargin: Style.marginM
+                  anchors.rightMargin: Style.marginS
+                  gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Qt.alpha(HydraColor.mPrimary, 0.10) }
+                    GradientStop { position: 0.4; color: Qt.alpha(HydraColor.mPrimary, 0.035) }
+                    GradientStop { position: 1.0; color: Qt.alpha(HydraColor.mPrimary, 0) }
                   }
                 }
 
                 RowLayout {
                   id: tabEntryRow
                   anchors.fill: parent
-                  anchors.leftMargin: root.sidebarExpanded ? (tabItem.nested ? Style.marginXL : Style.marginS) : Math.max(0, Math.round((tabItem.width - tabItem.iconSize) / 2))
+                  anchors.leftMargin: root.sidebarExpanded ? (tabItem.nested ? Style.marginXL : Style.marginS) + root.sidebarStrokeInset : Math.max(0, Math.round((tabItem.width - tabItem.iconSize) / 2))
                   anchors.rightMargin: root.sidebarExpanded ? Style.marginS : 0
                   spacing: root.sidebarExpanded ? Style.marginM : 0
 
@@ -1709,8 +2075,10 @@ Item {
                     pointSize: Style.fontSizeM
                     font.weight: tabItem.selected ? Style.fontWeightSemiBold : Style.fontWeightMedium
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     Layout.alignment: Qt.AlignVCenter
-                    elide: Text.ElideRight
+                    wrapMode: Text.Wrap
+                    elide: Text.ElideNone
                     visible: root.sidebarExpanded
                   }
                 }
@@ -1756,6 +2124,78 @@ Item {
                 Keys.onSpacePressed: root.currentTabIndex = index
               }
             }
+
+            // Shared selected-page indicator. It tracks the real currentItem
+            // inside the ListView contentItem, so it follows reordering,
+            // variable row heights, collapsed sections and scrolling without
+            // relying on a fixed row index. Clipping keeps it inside the list.
+            Item {
+              id: selectionLayer
+              anchors.fill: sidebarList
+              clip: true
+              z: -1
+              visible: root.searchText.trim() === "" && root.sidebarExpanded && selectionIndicator.hasTarget
+
+              Item {
+                id: selectionIndicator
+                readonly property Item targetItem: sidebarList.currentItem
+                readonly property bool hasTarget: targetItem !== null && targetItem.visible && targetItem.height > 0
+                property real anchorY: targetItem ? targetItem.y : 0
+                readonly property real lineX: root.sidebarStrokeInset
+
+                x: 0
+                y: anchorY - sidebarList.contentY
+                width: selectionLayer.width
+                height: hasTarget ? targetItem.height : 0
+
+                Behavior on anchorY {
+                  enabled: root.sidebarMotion && selectionIndicator.hasTarget
+                  NumberAnimation {
+                    duration: root.sidebarSelectionDuration
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [0.37, 1.95, 0.66, 0.56, 1, 1]
+                  }
+                }
+
+                Rectangle {
+                  x: selectionIndicator.lineX
+                  width: Math.max(0, Math.min(selectionIndicator.width - x, Math.round(185 * Style.uiScaleRatio)))
+                  height: parent.height
+                  gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Qt.alpha(HydraColor.mPrimary, 0.32) }
+                    GradientStop { position: 0.2; color: Qt.alpha(HydraColor.mPrimary, 0.12) }
+                    GradientStop { position: 0.55; color: Qt.alpha(HydraColor.mPrimary, 0.03) }
+                    GradientStop { position: 1.0; color: Qt.alpha(HydraColor.mPrimary, 0) }
+                  }
+                }
+                Rectangle {
+                  x: selectionIndicator.lineX - Math.round(4 * Style.uiScaleRatio)
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: Math.round(13 * Style.uiScaleRatio)
+                  height: Math.min(parent.height * 0.85, Math.round(34 * Style.uiScaleRatio))
+                  radius: width / 2
+                  gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Qt.alpha(HydraColor.mPrimary, 0.52) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                  }
+                }
+                Rectangle {
+                  x: selectionIndicator.lineX
+                  width: Math.max(2, Math.round(3 * Style.uiScaleRatio))
+                  height: parent.height * 0.62
+                  anchors.verticalCenter: parent.verticalCenter
+                  radius: width / 2
+                  gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.alpha(HydraColor.mPrimary, 0.08) }
+                    GradientStop { position: 0.5; color: HydraColor.mPrimary }
+                    GradientStop { position: 1.0; color: Qt.alpha(HydraColor.mPrimary, 0.08) }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1766,28 +2206,30 @@ Item {
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.alignment: Qt.AlignTop
-        radius: Style.radiusL
-        color: HydraColor.mSurfaceContainer
-        border.color: "transparent"
+        radius: 0
+        color: "transparent"
+        border.width: 0
 
         ColumnLayout {
           id: contentLayout
           anchors.top: parent.top
           anchors.bottom: parent.bottom
           anchors.horizontalCenter: parent.horizontalCenter
-          anchors.topMargin: Style.marginL
-          anchors.bottomMargin: Style.marginL
+          anchors.topMargin: Style.margin2L
+          anchors.bottomMargin: Style.margin2L
           // Capped so lines of text don't stretch unreadably wide in the
           // spacious window mode; still clamped to parent.width so the
           // smaller attached/centered SmartPanel modes are unaffected.
-          width: Math.min(parent.width - Style.marginL * 2, 1040 * Style.uiScaleRatio)
+          width: Math.min(parent.width - Style.margin2L * 2, 1040 * Style.uiScaleRatio)
           spacing: Style.marginS
 
           // Header row (fixed; includes the current category path)
           RowLayout {
             id: headerRow
             Layout.fillWidth: true
-            spacing: Style.marginS
+            Layout.fillHeight: false
+            Layout.bottomMargin: Style.marginS
+            spacing: Style.marginM
 
             NSettingsIcon {
               icon: root.tabsModel[root.currentTabIndex]?.icon ?? ""
@@ -1800,7 +2242,7 @@ Item {
             ColumnLayout {
               Layout.fillWidth: true
               Layout.minimumWidth: 0
-              spacing: Style.marginXXS
+              spacing: Style.marginXS
 
               NText {
                 Layout.fillWidth: true
@@ -1816,7 +2258,7 @@ Item {
               NText {
                 Layout.fillWidth: true
                 text: root.tabsModel[root.currentTabIndex]?.label ? I18n.tr(root.tabsModel[root.currentTabIndex].label) : ""
-                pointSize: Style.fontSizeXXL
+                pointSize: Style.fontSizeXXXL
                 font.weight: Style.fontWeightSemiBold
                 color: HydraColor.mOnSurface
                 wrapMode: Text.WordWrap
@@ -1828,13 +2270,27 @@ Item {
               icon: "close"
               tooltipText: I18n.tr("common.close")
               Layout.alignment: Qt.AlignTop
-              colorBg: HydraColor.mSurfaceContainerHigh
+              customRadius: Style.iRadiusS
+              colorBg: "transparent"
               colorBgHover: HydraColor.mSecondaryContainer
               colorFg: HydraColor.mOnSurfaceVariant
               colorFgHover: HydraColor.mOnSecondaryContainer
-              colorBorder: "transparent"
+              colorBorder: Qt.alpha(HydraColor.mOutline, 0.24)
               colorBorderHover: "transparent"
               onClicked: root.closeRequested()
+            }
+          }
+
+          // Pending changes summary (Umbriel only)
+          Loader {
+            id: pendingChangesLoader
+            Layout.fillWidth: true
+            Layout.fillHeight: false
+            Layout.preferredHeight: visible ? implicitHeight : 0
+            active: CompositorService.isUmbriel
+            visible: item && item.hasPending
+            sourceComponent: Component {
+              SettingsPendingChanges {}
             }
           }
 
@@ -1888,7 +2344,7 @@ Item {
                   bottomPadding: Style.marginL
                   userRightPadding: 0
                   reserveScrollbarSpace: true
-                  gradientColor: HydraColor.mSurfaceContainer
+                  gradientColor: "transparent"
 
                   Loader {
                     id: legacyLoader

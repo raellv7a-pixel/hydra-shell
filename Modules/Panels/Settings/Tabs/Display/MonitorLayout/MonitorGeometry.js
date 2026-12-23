@@ -424,7 +424,11 @@ function rebaseToPrimary(outputs, primaryId) {
   return result;
 }
 function normalizeTransform(transform) {
-  var value = String(transform === undefined || transform === null ? "0" : transform).toLowerCase();
+  if (transform === undefined || transform === null)
+    return "";
+  var value = String(transform).trim().toLowerCase();
+  if (value === "")
+    return "";
   var aliases = {
     "normal": "0",
     "90": "1",
@@ -538,6 +542,7 @@ if (typeof module !== "undefined" && module.exports) {
     tidyGaps: tidyGaps,
     derivePrimary: derivePrimary,
     rebaseToPrimary: rebaseToPrimary,
+    normalizeTransform: normalizeTransform,
     canonicalizeModeId: canonicalizeModeId,
     layoutsMatch: layoutsMatch
   };

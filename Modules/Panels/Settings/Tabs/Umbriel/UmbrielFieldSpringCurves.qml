@@ -19,6 +19,11 @@ ColumnLayout {
   readonly property var draft: store.draft || ({})
   readonly property bool editableNow: store.loaded && !store.busy &&
     !(typeof store.isOwned === "function" && (store.isOwned("animation.springs") || store.isOwned("animation")))
+  readonly property var committedAnimation: {
+    const committed = root.store.committed;
+    const animation = committed && committed.animation;
+    return animation && typeof animation === "object" && !Array.isArray(animation) ? animation : ({});
+  }
   readonly property string namesSignature: {
     const map = root.draft.animation && root.draft.animation.springs;
     return map && typeof map === "object" ? Object.keys(map).join("\u0001") : "";
@@ -45,6 +50,18 @@ ColumnLayout {
     const map = root.draft.animation && root.draft.animation.springs;
     const value = map ? map[name] : undefined;
     return value && typeof value === "object" ? value : ({ damping: 1.0, stiffness: 1000.0 });
+  }
+
+  function savedSpringData(name) {
+    const map = root.committedAnimation.springs;
+    const value = map && typeof map === "object" ? map[name] : undefined;
+    if (!value || typeof value !== "object")
+      return null;
+    const damping = Number(value.damping);
+    const stiffness = Number(value.stiffness);
+    if (!Number.isFinite(damping) || !Number.isFinite(stiffness))
+      return null;
+    return { damping: damping, stiffness: stiffness };
   }
 
   function dampingOf(name) {
@@ -301,6 +318,7 @@ ColumnLayout {
       id: editor
       property string springName: ""
       property string renameError: ""
+      readonly property var savedData: root.savedSpringData(editor.springName)
       width: parent ? parent.width : implicitWidth
       spacing: Style.marginM
 
@@ -315,15 +333,20 @@ ColumnLayout {
 
       UmbrielFieldCurvePreview {
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.round(110 * Style.uiScaleRatio)
+        Layout.preferredHeight: Math.round(124 * Style.uiScaleRatio)
         kind: "spring"
         damping: root.dampingOf(editor.springName)
         stiffness: root.stiffnessOf(editor.springName)
+        savedDamping: editor.savedData ? editor.savedData.damping : undefined
+        savedStiffness: editor.savedData ? editor.savedData.stiffness : undefined
       }
 
       UmbrielFieldSpringControls {
         damping: root.dampingOf(editor.springName)
         stiffness: root.stiffnessOf(editor.springName)
+        savedDamping: editor.savedData ? editor.savedData.damping : undefined
+        savedStiffness: editor.savedData ? editor.savedData.stiffness : undefined
+        editable: root.editableNow
         onChanged: (damping, stiffness) => root.updateSpring(editor.springName, damping, stiffness)
       }
 

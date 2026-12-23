@@ -10,7 +10,8 @@ return {
   escapeRegex, decodeExactAnchored, appPadAssignments,
   normalizeChord, canonicalChord, chordUsesPrimaryModifier, setPadShortcut, clearPadShortcut,
   targetForAction, formatPadAction, managedForCommand, bindingsForPadAction,
-  renamePad, deletePad, analyzePads, padHasRuleReference, padHasAnyBindingReference,
+  renamePad, deletePad, analyzePads, padValidation, padLayoutSummary,
+  padHasRuleReference, padHasAnyBindingReference,
   isReservedScratchpadName, padNameConflict, padsConflict, ownedChordConflict,
   keybindsConflict, dedicatedBindingsForPad,
   spawnCommandForDesktop, desktopIdFromSpawn, prettifyAppId, isSafeDesktopId
@@ -370,4 +371,74 @@ test('ownership conflicts stay scoped to the exact pad name or normalized chord'
   assert.deepEqual(logic.dedicatedBindingsForPad(keybinds, 'Música', 'scratchpad-toggle'), [
     { chord: 'Mod+M', action: 'scratchpad-toggle Música', command: 'scratchpad-toggle' }
   ]);
+});
+
+test('pad validation reports actionable name and diagnostic issues', () => {
+  assert.deepEqual(logic.padValidation(null, null), [{ code: 'empty-name', tone: 'error' }]);
+  assert.deepEqual(logic.padValidation({ name: '   ' }, {}), [{ code: 'empty-name', tone: 'error' }]);
+  assert.deepEqual(logic.padValidation({ name: 'hydra-edge-browser' }, {}), [
+    { code: 'reserved-name', tone: 'error', name: 'hydra-edge-browser' }
+  ]);
+  assert.deepEqual(logic.padValidation({ name: 'default' }, {}), [
+    { code: 'reserved-name', tone: 'error', name: 'default' }
+  ]);
+  assert.deepEqual(logic.padValidation({ name: 'bad\u0001name' }, {}), [
+    { code: 'control-name', tone: 'error', name: 'bad\u0001name' }
+  ]);
+  assert.deepEqual(logic.padValidation({ name: '  Work  ' }, {}), []);
+  assert.deepEqual(logic.padValidation({ name: 'Work' }, {
+    duplicateName: true,
+    duplicateApps: ['firefox', 'kitty'],
+    conflictingApps: [
+      { appId: 'firefox', otherPads: ['Web', 'Docs'] },
+      null,
+      { appId: 'kitty', otherPads: 'ignored' }
+    ],
+    externalRules: [{}, {}],
+    externalKeybinds: [{ chord: 'Mod+Alt+W' }, { chord: '' }, null, { foo: 1 }]
+  }), [
+    { code: 'duplicate-name', tone: 'error' },
+    { code: 'duplicate-apps', tone: 'error', apps: ['firefox', 'kitty'] },
+    {
+      code: 'conflicting-apps',
+      tone: 'error',
+      conflicts: [
+        { appId: 'firefox', otherPads: ['Web', 'Docs'] },
+        { appId: 'kitty', otherPads: [] }
+      ]
+    },
+    { code: 'external-rules', tone: 'warning', count: 2 },
+    { code: 'external-keybinds', tone: 'warning', chords: ['Mod+Alt+W'] }
+  ]);
+  assert.deepEqual(logic.padValidation({ name: 'Work' }, {
+    duplicateApps: [],
+    conflictingApps: [null],
+    externalKeybinds: [{ chord: '' }]
+  }), []);
+});
+
+test('pad layout summary distinguishes inherited, custom and unknown modes', () => {
+  assert.deepEqual(logic.padLayoutSummary(null), { inherited: true, mode: '', custom: false });
+  assert.deepEqual(logic.padLayoutSummary({}), { inherited: true, mode: '', custom: false });
+  assert.deepEqual(logic.padLayoutSummary({ layout: {} }), { inherited: true, mode: '', custom: false });
+  for (const mode of ['scrolling', 'dwindle', 'master', 'stacking']) {
+    assert.deepEqual(logic.padLayoutSummary({ layout: { mode } }), {
+      inherited: false, mode, custom: false
+    });
+  }
+  assert.deepEqual(logic.padLayoutSummary({ layout: { mode: 'master', gap: 12 } }), {
+    inherited: false, mode: 'master', custom: true
+  });
+  assert.deepEqual(logic.padLayoutSummary({ layout: { gap: 12 } }), {
+    inherited: true, mode: '', custom: true
+  });
+  assert.deepEqual(logic.padLayoutSummary({ layout: { mode: 'unknown', gap: 12 } }), {
+    inherited: true, mode: '', custom: true
+  });
+  assert.deepEqual(logic.padLayoutSummary({ layout: { mode: 'dwindle', gap: undefined } }), {
+    inherited: false, mode: 'dwindle', custom: false
+  });
+  assert.deepEqual(logic.padLayoutSummary({ layout: 'dwindle' }), {
+    inherited: true, mode: '', custom: false
+  });
 });

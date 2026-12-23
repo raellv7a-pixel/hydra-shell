@@ -17,6 +17,7 @@ ColumnLayout {
   property var groups: []
   property Component header: null
   property var scrollView: null
+  property bool luminous: Luminous.inSettings(root)
   default property alias content: extras.data
 
   readonly property var availableGroups: groups.filter(group => group.available !== false)
@@ -34,6 +35,8 @@ ColumnLayout {
   }
   property var loadedGroups: ({})
   property var _scrolls: ({})
+  property int _groupDirection: 1
+  property string _groupEntryKey: ""
 
   Layout.fillWidth: true
   Layout.fillHeight: true
@@ -46,6 +49,10 @@ ColumnLayout {
       root.persistActive();
       return;
     }
+    const currentIndex = root.availableGroups.findIndex(group => group.key === root.activeGroupKey);
+    const nextIndex = root.availableGroups.findIndex(group => group.key === key);
+    root._groupDirection = nextIndex >= currentIndex ? 1 : -1;
+    root._groupEntryKey = key;
     root.saveScroll(root.activeGroupKey);
     const nextLoaded = Object.assign({}, root.loadedGroups);
     if (root.activeGroupKey)
@@ -196,6 +203,7 @@ ColumnLayout {
   NSettingsGroupNav {
     Layout.fillWidth: true
     visible: root.availableGroups.length > 1
+    luminous: root.luminous
     groups: root.navigationGroups
     selectedKey: root.activeGroupKey
     onGroupSelected: key => root.selectGroup(key)
@@ -218,6 +226,52 @@ ColumnLayout {
         anchors.fill: parent
         visible: active
         enabled: active
+
+        property real entryOffset: 0
+        property real entryOpacity: 1
+        opacity: entryOpacity
+        transform: Translate {
+          x: groupHolder.entryOffset
+        }
+
+        ParallelAnimation {
+          id: entryAnimation
+          NumberAnimation {
+            target: groupHolder
+            property: "entryOffset"
+            from: root._groupDirection * Math.round(12 * Style.uiScaleRatio)
+            to: 0
+            duration: Luminous.travel
+            easing.type: Easing.OutCubic
+          }
+          NumberAnimation {
+            target: groupHolder
+            property: "entryOpacity"
+            from: 0.7
+            to: 1
+            duration: Luminous.travel
+            easing.type: Easing.OutCubic
+          }
+        }
+
+        onActiveChanged: {
+          if (!active) {
+            entryAnimation.stop();
+            groupHolder.entryOffset = 0;
+            groupHolder.entryOpacity = 1;
+            return;
+          }
+          if (root._groupEntryKey === groupHolder.modelData.key) {
+            root._groupEntryKey = "";
+            if (root.luminous && Luminous.motion) {
+              entryAnimation.restart();
+              return;
+            }
+          }
+          entryAnimation.stop();
+          groupHolder.entryOffset = 0;
+          groupHolder.entryOpacity = 1;
+        }
 
         NScrollView {
           id: groupScroll

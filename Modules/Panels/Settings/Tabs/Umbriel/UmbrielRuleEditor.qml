@@ -21,6 +21,8 @@ Item {
   property bool first: false
   property bool last: false
   property bool advancedOpen: false
+  property var allRules: []
+  property var draft: ({})
 
   readonly property var matchData: rule.match && typeof rule.match === "object" && !Array.isArray(rule.match) ? rule.match : ({})
 
@@ -28,6 +30,8 @@ Item {
   signal removed()
   signal moveRequested(int delta)
   signal toggleRequested()
+  signal focusRuleRequested(int index)
+  signal openScratchpadsRequested()
 
   Layout.fillWidth: true
   Layout.minimumWidth: 0
@@ -187,6 +191,27 @@ Item {
       parts.push(I18n.tr("studioRules.rule-summary-effect-blur"));
     if (rule.block_capture === true)
       parts.push(I18n.tr("studioRules.rule-summary-effect-capture"));
+    const customColors = ["border_color_focused", "border_color_unfocused", "border_color_outer"].some(key =>
+      Patterns.isValidColor(rule[key]));
+    if (customColors)
+      parts.push(I18n.tr("panels.umbriel.studioReview.rule.summary-border-colors"));
+    const customShape = ["border_width", "outer_border_width", "corner_radius"].some(key => {
+      const state = Patterns.borderNumberState(rule, root.draft, key);
+      return state.custom && state.valid;
+    });
+    if (customShape)
+      parts.push(I18n.tr("panels.umbriel.studioReview.rule.summary-border-shape"));
+    for (const kind of ["border", "window", "backdrop"]) {
+      const effect = Patterns.borderEffectState(rule, kind + "_effect");
+      if (effect.custom)
+        parts.push(I18n.tr("panels.umbriel.studioReview.rule.summary-" + kind + "-effect", {
+                             "name": effect.off ? I18n.tr("panels.umbriel.studioReview.rule.effect-off") : effect.value
+                           }));
+    }
+    if (typeof rule.border_effect_unfocused === "boolean")
+      parts.push(rule.border_effect_unfocused
+        ? I18n.tr("panels.umbriel.studioReview.rule.summary-border-effect-unfocused")
+        : I18n.tr("panels.umbriel.studioReview.rule.summary-border-effect-focused-only"));
     if (parts.length === 0)
       return Patterns.hasEffects(rule) ? I18n.tr("studioRules.rule-summary-effect-advanced") : I18n.tr("studioRules.rule-summary-effect-none");
     return parts.join(" · ");
@@ -231,11 +256,11 @@ Item {
 
   Rectangle {
     anchors.fill: parent
-    radius: Style.iRadiusM
-    color: root.expanded ? HydraColor.mSurfaceContainerLow : rowHover.hovered ? HydraColor.mSurfaceContainerHigh : HydraColor.mSurfaceContainerLow
+    radius: Luminous.radius
+    color: rowHover.hovered && !root.expanded ? Luminous.hover : Luminous.surface
     Behavior on color {
-      enabled: !HydraColor.isTransitioning
-      ColorAnimation { duration: rowHover.hovered ? Style.hoverEnterDuration : Style.hoverLeaveDuration }
+      enabled: Luminous.motion
+      ColorAnimation { duration: Luminous.fast; easing.type: Easing.OutCubic }
     }
   }
 
@@ -249,7 +274,7 @@ Item {
     anchors.margins: Style.marginM
     spacing: Style.marginM
 
-    RowLayout {
+    ColumnLayout {
       Layout.fillWidth: true
       Layout.minimumWidth: 0
       spacing: Style.marginS
@@ -258,6 +283,7 @@ Item {
         Layout.fillWidth: true
         Layout.minimumWidth: 0
         spacing: Style.marginXXS
+
         NText {
           Layout.fillWidth: true
           text: root.ruleTitle()
@@ -277,37 +303,42 @@ Item {
         }
       }
 
-      NIconButton {
-        icon: "arrow-up"
-        tooltipText: I18n.tr("studioRules.move-up")
-        baseSize: Style.baseWidgetSize * 0.8
-        enabled: !root.first
-        onClicked: root.moveRequested(-1)
-      }
-      NIconButton {
-        icon: "arrow-down"
-        tooltipText: I18n.tr("studioRules.move-down")
-        baseSize: Style.baseWidgetSize * 0.8
-        enabled: !root.last
-        onClicked: root.moveRequested(1)
-      }
-      NButton {
-        icon: root.expanded ? "chevron-up" : "pencil"
-        text: root.expanded ? I18n.tr("studioRules.close-editor") : I18n.tr("studioRules.edit")
-        backgroundColor: HydraColor.mSurfaceContainerHigh
-        textColor: HydraColor.mOnSurface
-        hoverColor: HydraColor.mSurfaceContainerHighest
-        textHoverColor: HydraColor.mOnSurface
-        onClicked: root.toggleRequested()
-      }
-      NButton {
-        icon: "trash"
-        text: I18n.tr("studioRules.remove")
-        backgroundColor: HydraColor.mSurfaceContainerHigh
-        textColor: HydraColor.mError
-        hoverColor: HydraColor.mSurfaceContainerHighest
-        textHoverColor: HydraColor.mError
-        onClicked: root.removed()
+      Flow {
+        Layout.fillWidth: true
+        spacing: Style.marginS
+
+        NIconButton {
+          icon: "arrow-up"
+          tooltipText: I18n.tr("studioRules.move-up")
+          baseSize: Style.baseWidgetSize * 0.8
+          enabled: !root.first
+          onClicked: root.moveRequested(-1)
+        }
+        NIconButton {
+          icon: "arrow-down"
+          tooltipText: I18n.tr("studioRules.move-down")
+          baseSize: Style.baseWidgetSize * 0.8
+          enabled: !root.last
+          onClicked: root.moveRequested(1)
+        }
+        NButton {
+          icon: root.expanded ? "chevron-up" : "pencil"
+          text: root.expanded ? I18n.tr("studioRules.close-editor") : I18n.tr("studioRules.edit")
+          backgroundColor: HydraColor.mSurfaceContainerHigh
+          textColor: HydraColor.mOnSurface
+          hoverColor: HydraColor.mSurfaceContainerHighest
+          textHoverColor: HydraColor.mOnSurface
+          onClicked: root.toggleRequested()
+        }
+        NButton {
+          icon: "trash"
+          text: I18n.tr("studioRules.remove")
+          backgroundColor: HydraColor.mSurfaceContainerHigh
+          textColor: HydraColor.mError
+          hoverColor: HydraColor.mSurfaceContainerHighest
+          textHoverColor: HydraColor.mError
+          onClicked: root.removed()
+        }
       }
     }
 
@@ -322,22 +353,23 @@ Item {
         width: bodyLoader.width
         spacing: Style.marginL
 
-        NText {
+        UmbrielRulePreview {
           Layout.fillWidth: true
-          visible: !Patterns.hasCriteria(root.rule)
-          text: I18n.tr("studioRules.rule-no-criteria-warning")
-          pointSize: Style.fontSizeS
-          color: HydraColor.mError
-          wrapMode: Text.WordWrap
-          elide: Text.ElideNone
+          rule: root.rule
+          entryIndex: root.entryIndex
+          allRules: root.allRules
+          draft: root.draft
+          onFocusRuleRequested: index => root.focusRuleRequested(index)
+          onClearFieldRequested: key => root.applyAdvanced(key, undefined)
+          onOpenScratchpadsRequested: root.openScratchpadsRequested()
         }
 
         NText {
           Layout.fillWidth: true
-          visible: Patterns.hasCriteria(root.rule) && !Patterns.hasEffects(root.rule)
-          text: I18n.tr("studioRules.rule-no-actions-hint")
-          pointSize: Style.fontSizeS
-          color: HydraColor.mOnSurfaceVariant
+          text: I18n.tr("panels.umbriel.studioReview.rule.criteria-title")
+          pointSize: Style.fontSizeM
+          font.weight: Style.fontWeightMedium
+          color: HydraColor.mOnSurface
           wrapMode: Text.WordWrap
           elide: Text.ElideNone
         }
@@ -349,6 +381,13 @@ Item {
 
         UmbrielRuleActions {
           rule: root.rule
+          onChanged: updated => root.changed(Patterns.pruneTables(updated))
+        }
+
+        UmbrielRuleAppearance {
+          Layout.fillWidth: true
+          rule: root.rule
+          draft: root.draft
           onChanged: updated => root.changed(Patterns.pruneTables(updated))
         }
 

@@ -142,6 +142,16 @@ def path_present(data, dotted):
     return True
 
 
+def theme_owned_color(label, dotted):
+    """Only generated roles reconciled on save are editable in Studio."""
+    if label != 'hydra/theme.toml':
+        return False
+    from umbriel_appearance import BORDER_KEYS, PALETTE_KEYS
+    section, _, key = dotted.rpartition('.')
+    return (section == 'colors.border' and key in BORDER_KEYS
+            or section == 'colors' and key in PALETTE_KEYS)
+
+
 def settings_ownership(master_text, directory, managed=SETTINGS_SECTIONS, owned='settings.toml'):
     """Identify competing native settings per section and snapshot every personal include."""
     owners = []
@@ -214,7 +224,8 @@ def commit(kind, content, *, reload=True, expected_revision=None):
         raise ValueError('Refusing to replace a symlinked Umbriel configuration')
     with (owned.parent / '.config.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        old_master = master.read_text() if master.exists() else ''
+        master_present = master.exists()
+        old_master = master.read_text() if master_present else ''
         old_owned = owned.read_text() if owned.exists() else None
         relative = 'hydra/' + owned.name
         parsed_content = tomllib.loads(content)
@@ -239,55 +250,109 @@ def commit(kind, content, *, reload=True, expected_revision=None):
             if (expected_revision is not None
                     and studio_revision(old_master, old_owned, studio_sources) != expected_revision):
                 raise ValueError('Configuração Umbriel mudou desde a leitura; recarregue a página')
-        final_master = with_includes(old_master, {relative: relative})
-        if content == old_owned and old_master == final_master:
+        theme_file = directory / 'hydra' / 'theme.toml'
+        studio_file = directory / 'hydra' / 'studio.toml'
+        old_theme = None
+        new_theme = None
+        old_studio = None
+        if kind == 'theme':
+            from umbriel_appearance import filter_theme_text, manual_border_keys, reconcile_palette
+            if studio_file.is_symlink():
+                raise ValueError('Refusing to read a symlinked Umbriel configuration')
+            old_studio = studio_file.read_text() if studio_file.exists() else None
+            try:
+                studio = tomllib.loads(old_studio) if old_studio is not None else {}
+            except tomllib.TOMLDecodeError as error:
+                raise ValueError('Arquivo Studio inválido: ' + str(error)) from error
+            content = reconcile_palette(filter_theme_text(content, manual_border_keys(studio)), studio)
+        elif kind == 'studio':
+            from umbriel_appearance import manual_border_keys, reconcile_palette, reconcile_theme_text
+            manual = manual_border_keys(parsed_content)
+            if theme_file.is_symlink():
+                raise ValueError('Refusing to replace a symlinked Umbriel configuration')
+            if theme_file.exists():
+                old_theme = theme_file.read_text()
+                new_theme = reconcile_palette(reconcile_theme_text(old_theme, manual), parsed_content)
+        owned_changed = content != old_owned
+        theme_changed = kind == 'studio' and old_theme is not None and new_theme != old_theme
+        master_replacements = {relative: relative}
+        if theme_changed:
+            master_replacements['hydra/theme.toml'] = 'hydra/theme.toml'
+        final_master = with_includes(old_master, master_replacements)
+        master_changed = final_master != old_master
+        if not (owned_changed or theme_changed or master_changed):
             return
         stage = None
         root_stage = None
-        installed = False
+        theme_stage = None
+        installed_owned = False
+        installed_theme = False
+        installed_master = False
         try:
             with tempfile.NamedTemporaryFile(mode='w', encoding='utf8', dir=owned.parent, prefix='.candidate-', suffix='.toml', delete=False) as stream:
                 stage = Path(stream.name)
                 stream.write(content)
-            staged_master = with_includes(old_master, {relative: 'hydra/' + stage.name})
+            replacements = {relative: 'hydra/' + stage.name}
+            if theme_changed:
+                with tempfile.NamedTemporaryFile(mode='w', encoding='utf8', dir=owned.parent, prefix='.candidate-theme-', suffix='.toml', delete=False) as stream:
+                    theme_stage = Path(stream.name)
+                    stream.write(new_theme)
+                replacements['hydra/theme.toml'] = 'hydra/' + theme_stage.name
+            staged_master = with_includes(old_master, replacements)
             with tempfile.NamedTemporaryFile(mode='w', encoding='utf8', dir=directory, prefix='.candidate-', suffix='.toml', delete=False) as stream:
                 root_stage = Path(stream.name)
                 stream.write(staged_master)
             result = subprocess.run(['umbriel', 'config', 'validate', '-c', str(root_stage)], capture_output=True, text=True)
             if result.returncode:
                 raise ValueError((result.stderr or result.stdout).strip())
-            if (master.read_text() if master.exists() else '') != old_master or (owned.read_text() if owned.exists() else None) != old_owned:
+            if (master.is_symlink() or owned.is_symlink() or master.exists() != master_present
+                    or (master.read_text() if master_present else '') != old_master
+                    or (owned.read_text() if owned.exists() else None) != old_owned):
+                raise ValueError('Umbriel config changed during validation')
+            if kind == 'studio' and (theme_file.is_symlink()
+                    or (theme_file.read_text() if theme_file.exists() else None) != old_theme):
+                raise ValueError('Umbriel config changed during validation')
+            if kind == 'theme' and (studio_file.is_symlink()
+                    or (studio_file.read_text() if studio_file.exists() else None) != old_studio):
                 raise ValueError('Umbriel config changed during validation')
             if kind == 'settings' and settings_ownership(old_master, directory) != (owners, by_section, sources):
                 raise ValueError('Um include Umbriel foi alterado durante a validação')
             if kind == 'studio' and studio_ownership(old_master, directory, 'studio.toml') != (studio_owners, studio_info, studio_sources):
                 raise ValueError('Um include Umbriel foi alterado durante a validação')
-            atomic(owned, content)
-            installed = True
-            if final_master != old_master:
+            if owned_changed:
+                atomic(owned, content)
+                installed_owned = True
+            if theme_changed:
+                atomic(theme_file, new_theme)
+                installed_theme = True
+            if master_changed:
                 atomic(master, final_master)
+                installed_master = True
             if reload:
                 result = subprocess.run(['umbriel', 'msg', 'config-reload'], capture_output=True, text=True)
                 if result.returncode:
                     raise ValueError((result.stderr or result.stdout).strip() or 'Umbriel reload failed')
         except Exception:
-            if installed:
-                if owned.exists() and owned.read_text() == content:
-                    if old_owned is None:
-                        owned.unlink()
-                    else:
-                        atomic(owned, old_owned)
-                if master.exists() and master.read_text() == final_master and final_master != old_master:
-                    if old_master:
-                        atomic(master, old_master)
-                    else:
-                        master.unlink()
+            if installed_master and not master.is_symlink() and master.exists() and master.read_text() == final_master:
+                if master_present:
+                    atomic(master, old_master)
+                else:
+                    master.unlink()
+            if installed_theme and not theme_file.is_symlink() and theme_file.exists() and theme_file.read_text() == new_theme:
+                atomic(theme_file, old_theme)
+            if installed_owned and not owned.is_symlink() and owned.exists() and owned.read_text() == content:
+                if old_owned is None:
+                    owned.unlink()
+                else:
+                    atomic(owned, old_owned)
             raise
         finally:
             if stage:
                 stage.unlink(missing_ok=True)
             if root_stage:
                 root_stage.unlink(missing_ok=True)
+            if theme_stage:
+                theme_stage.unlink(missing_ok=True)
 
 
 TRANSFORMS = ['normal', '90', '180', '270', 'flipped', 'flipped-90', 'flipped-180', 'flipped-270']
@@ -345,7 +410,11 @@ def main():
         size = int(args.value)
         content = '[input.cursor]\ntheme = "Hydra-Adaptive"\nsize = ' + str(size) + '\n'
     else:
-        content = Path(args.value).read_text()
+        source = Path(args.value)
+        if not source.is_file():
+            raise ValueError('Template Umbriel não renderizado em ' + str(source)
+                             + ': ative o template Umbriel em Configurações → Esquema de cores → Templates e regenere as cores')
+        content = source.read_text()
     commit(args.kind, content, reload=not args.no_reload)
 
 

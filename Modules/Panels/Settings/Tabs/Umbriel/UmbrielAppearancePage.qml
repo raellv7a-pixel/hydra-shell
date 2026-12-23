@@ -9,7 +9,8 @@ import "UmbrielFieldSchema.js" as Schema
 
 UmbrielStudioPage {
   id: page
-  ownershipPaths: ["appearance", "colors", "effects"]
+  ownershipPaths: ["colors", "appearance.title_bar", "appearance.tab_bar"]
+    .concat(frameFields.fields.map(field => field.path))
 
   readonly property var draft: store.draft || ({})
   readonly property bool editable: store.loaded && !store.busy
@@ -36,11 +37,6 @@ UmbrielStudioPage {
 
   function colorsTable(name) {
     return page.tableFrom(page.colorsObject(), name);
-  }
-
-  function effectsObject() {
-    const table = page.draft.effects;
-    return table && typeof table === "object" && !Array.isArray(table) ? table : ({});
   }
 
   function isOwned(path) {
@@ -72,6 +68,7 @@ UmbrielStudioPage {
   }
 
   UmbrielLookPreview {
+    id: lookPreview
     Layout.fillWidth: true
     draft: page.draft
     options: page.store.options
@@ -89,6 +86,7 @@ UmbrielStudioPage {
       spacing: Style.marginL
 
       UmbrielStudioFields {
+        id: frameFields
         Layout.fillWidth: true
         path: "appearance"
         values: page.appearanceObject()
@@ -96,50 +94,22 @@ UmbrielStudioPage {
         onEdited: (key, value) => page.setPath("appearance." + key, value)
       }
 
-      NText {
+      UmbrielBorderColors {
+        templateColors: lookPreview.templateSource
         Layout.fillWidth: true
-        text: I18n.tr("studioFields.ui.appearance.borderColorsTitle")
-        color: HydraColor.mPrimary
-        pointSize: Style.fontSizeM
-        font.weight: Style.fontWeightSemiBold
-        wrapMode: Text.WordWrap
-        elide: Text.ElideNone
-      }
-
-      UmbrielStudioFields {
-        Layout.fillWidth: true
-        path: "colors.border"
-        values: page.colorsTable("border")
-        onEdited: (key, value) => page.setPath("colors.border." + key, value)
       }
     }
   }
 
   NSettingsSection {
     Layout.fillWidth: true
-    title: I18n.tr("studioFields.ui.appearance.shadowTitle")
-    description: page.withOverrideNote("studioFields.ui.appearance.shadowDescription", page.overrides.shadow)
-    icon: "shadow"
+    title: I18n.tr("panels.umbriel.border-gradient.title")
+    description: I18n.tr("panels.umbriel.border-gradient.description")
+    icon: "palette"
 
-    UmbrielStudioFields {
+    UmbrielBorderGradient {
+      templateColors: lookPreview.templateSource
       Layout.fillWidth: true
-      path: "appearance.shadow"
-      values: page.appearanceTable("shadow")
-      onEdited: (key, value) => page.setPath("appearance.shadow." + key, value)
-    }
-  }
-
-  NSettingsSection {
-    Layout.fillWidth: true
-    title: I18n.tr("studioFields.ui.appearance.blurTitle")
-    description: page.withOverrideNote("studioFields.ui.appearance.blurDescription", page.overrides.blur)
-    icon: "blur"
-
-    UmbrielStudioFields {
-      Layout.fillWidth: true
-      path: "appearance.blur"
-      values: page.appearanceTable("blur")
-      onEdited: (key, value) => page.setPath("appearance.blur." + key, value)
     }
   }
 
@@ -239,6 +209,7 @@ UmbrielStudioPage {
         Layout.fillWidth: true
         path: "colors"
         values: page.colorsObject()
+        fallbacks: lookPreview.templateSource.paletteColors
         exclude: ["border", "overview", "tab_bar", "title_bar"]
         onEdited: (key, value) => page.setPath("colors." + key, value)
       }
@@ -259,43 +230,6 @@ UmbrielStudioPage {
         values: page.colorsTable("overview")
         onEdited: (key, value) => page.setPath("colors.overview." + key, value)
       }
-    }
-  }
-
-  NSettingsSection {
-    Layout.fillWidth: true
-    title: I18n.tr("studioFields.ui.effects.activeTitle")
-    description: I18n.tr("studioFields.ui.effects.activeDescription")
-    icon: "sparkles"
-
-    UmbrielStudioFields {
-      Layout.fillWidth: true
-      path: "effects"
-      values: page.effectsObject()
-      exclude: ["preset", "pool"]
-      onEdited: (key, value) => page.setPath("effects." + key, value)
-    }
-  }
-
-  NSettingsSection {
-    Layout.fillWidth: true
-    title: I18n.tr("studioFields.ui.effects.presetsTitle")
-    description: I18n.tr("studioFields.ui.effects.presetsDescription")
-    icon: "sparkles"
-
-    UmbrielFieldEffectPresets {
-      Layout.fillWidth: true
-    }
-  }
-
-  NSettingsSection {
-    Layout.fillWidth: true
-    title: I18n.tr("studioFields.ui.effects.poolsTitle")
-    description: I18n.tr("studioFields.ui.effects.poolsDescription")
-    icon: "stack-2"
-
-    UmbrielFieldEffectPools {
-      Layout.fillWidth: true
     }
   }
 }

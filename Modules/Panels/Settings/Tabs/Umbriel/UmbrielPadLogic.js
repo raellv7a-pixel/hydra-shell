@@ -999,3 +999,70 @@ function prettifyAppId(appId) {
     return "";
   return last.charAt(0).toUpperCase() + last.slice(1);
 }
+
+// --- Scope preview and actionable validation ------------------------------
+
+function padValidation(pad, diagnostics) {
+  const issues = [];
+  const value = isPlainObject(pad) ? pad : {};
+  const name = String(value.name ?? "").trim();
+  if (!name) {
+    issues.push({ "code": "empty-name", "tone": "error" });
+  } else {
+    const check = validatePadName(name, [value], 0);
+    if (!check.ok) {
+      if (check.error === "reserved" || isReservedScratchpadName(name))
+        issues.push({ "code": "reserved-name", "tone": "error", "name": name });
+      else if (check.error === "control")
+        issues.push({ "code": "control-name", "tone": "error", "name": name });
+    } else if (isReservedScratchpadName(name)) {
+      issues.push({ "code": "reserved-name", "tone": "error", "name": name });
+    }
+  }
+  const diag = isPlainObject(diagnostics) ? diagnostics : {};
+  if (diag.duplicateName)
+    issues.push({ "code": "duplicate-name", "tone": "error" });
+  const duplicateApps = Array.isArray(diag.duplicateApps) ? diag.duplicateApps : [];
+  if (duplicateApps.length > 0)
+    issues.push({ "code": "duplicate-apps", "tone": "error", "apps": duplicateApps.slice() });
+  const conflicting = Array.isArray(diag.conflictingApps) ? diag.conflictingApps : [];
+  if (conflicting.length > 0) {
+    const merged = [];
+    for (const entry of conflicting) {
+      if (!isPlainObject(entry))
+        continue;
+      merged.push({
+        "appId": String(entry.appId ?? ""),
+        "otherPads": Array.isArray(entry.otherPads) ? entry.otherPads.map(String) : []
+      });
+    }
+    if (merged.length > 0)
+      issues.push({ "code": "conflicting-apps", "tone": "error", "conflicts": merged });
+  }
+  const externalRules = Array.isArray(diag.externalRules) ? diag.externalRules : [];
+  if (externalRules.length > 0)
+    issues.push({ "code": "external-rules", "tone": "warning", "count": externalRules.length });
+  const externalKeybinds = Array.isArray(diag.externalKeybinds) ? diag.externalKeybinds : [];
+  if (externalKeybinds.length > 0) {
+    const chords = [];
+    for (const binding of externalKeybinds) {
+      if (isPlainObject(binding) && typeof binding.chord === "string" && binding.chord)
+        chords.push(binding.chord);
+    }
+    if (chords.length > 0)
+      issues.push({ "code": "external-keybinds", "tone": "warning", "chords": chords });
+  }
+  return issues;
+}
+
+function padLayoutSummary(pad) {
+  const value = isPlainObject(pad) ? pad : {};
+  const layout = isPlainObject(value.layout) ? value.layout : {};
+  const keys = Object.keys(layout).filter(key => layout[key] !== undefined);
+  const mode = typeof layout.mode === "string" ? layout.mode : "";
+  if (keys.length === 0)
+    return { "inherited": true, "mode": "", "custom": false };
+  if (mode && ["scrolling", "dwindle", "master", "stacking"].indexOf(mode) !== -1)
+    return { "inherited": false, "mode": mode, "custom": keys.length > 1 };
+  return { "inherited": true, "mode": "", "custom": true };
+}

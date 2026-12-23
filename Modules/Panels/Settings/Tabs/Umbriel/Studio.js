@@ -4,6 +4,14 @@ function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+// Map keys originate in the compositor config, not in a JS prototype.
+function put(map, key, value) {
+  if (key === "__proto__")
+    Object.defineProperty(map, key, {value, writable: true, configurable: true, enumerable: true});
+  else
+    map[key] = value;
+}
+
 function clone(value) {
   if (Array.isArray(value)) {
     const result = [];
@@ -14,7 +22,7 @@ function clone(value) {
   if (isPlainObject(value)) {
     const result = {};
     for (const key of Object.keys(value))
-      result[key] = clone(value[key]);
+      put(result, key, clone(value[key]));
     return result;
   }
   return value;
@@ -37,7 +45,7 @@ function removePath(container, segments, index) {
   if (!isPlainObject(container) && !Array.isArray(container))
     return;
   const segment = segments[index];
-  if (!(segment in container))
+  if (!Object.prototype.hasOwnProperty.call(container, segment))
     return;
   if (index === segments.length - 1) {
     delete container[segment];
@@ -67,11 +75,11 @@ function updated(obj, key, value) {
     return updated({}, key, value);
   for (let index = 0; index < segments.length - 1; ++index) {
     const segment = segments[index];
-    if (!isPlainObject(target[segment]))
-      target[segment] = {};
+    if (!Object.prototype.hasOwnProperty.call(target, segment) || !isPlainObject(target[segment]))
+      put(target, segment, {});
     target = target[segment];
   }
-  target[segments[segments.length - 1]] = clone(value);
+  put(target, segments[segments.length - 1], clone(value));
   return result;
 }
 
@@ -83,7 +91,7 @@ function get(obj, key, fallback) {
   for (const segment of segments) {
     if (!isPlainObject(current) && !Array.isArray(current))
       return fallback;
-    if (!(segment in current))
+    if (!Object.prototype.hasOwnProperty.call(current, segment))
       return fallback;
     current = current[segment];
   }
@@ -98,7 +106,7 @@ function has(obj, key) {
   for (const segment of segments) {
     if (!isPlainObject(current) && !Array.isArray(current))
       return false;
-    if (!(segment in current))
+    if (!Object.prototype.hasOwnProperty.call(current, segment))
       return false;
     current = current[segment];
   }

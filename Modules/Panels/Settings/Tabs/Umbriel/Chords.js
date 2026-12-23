@@ -21,16 +21,62 @@ function normalize(value) {
   return ["Mod", "Ctrl", "Alt", "Shift"].filter(m => mods[m]).concat(keys).join("+");
 }
 
+const ACTION_RE = /^[a-z][a-z0-9-]*(?: [^\s\u0000-\u001f\u007f]+(?: +[^\s\u0000-\u001f\u007f]+)*)?$/;
+const WHEEL_KEY_RE = /^Wheel/;
+
+function scopeOf(row) {
+  return row && typeof row.submap === "string" ? row.submap : "";
+}
+
+function scopeKey(row) {
+  return JSON.stringify([scopeOf(row), normalize(row && row.chord)]);
+}
+
+function isValidSubmap(value) {
+  if (value === undefined || value === null || value === "")
+    return true;
+  if (typeof value !== "string")
+    return false;
+  if (value === "disable" || value.indexOf("]") !== -1)
+    return false;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code < 32 || code === 127)
+      return false;
+  }
+  return true;
+}
+
+function isValidRelease(value) {
+  if (value === undefined || value === null || value === "")
+    return true;
+  if (typeof value !== "string")
+    return false;
+  if (/[\u0000-\u001f\u007f]/.test(value))
+    return false;
+  return ACTION_RE.test(value);
+}
+
+function releaseAllowedForChord(release, chord) {
+  if (!release)
+    return true;
+  const normalized = normalize(chord);
+  if (!normalized)
+    return true;
+  return !WHEEL_KEY_RE.test(normalized.split("+").pop());
+}
+
 function conflicts(rows) {
   let seen = {};
   let result = {};
   for (const row of rows) {
     const normalized = normalize(row.chord);
     if (!normalized) continue;
-    if (seen[normalized]) {
-      result[row.id] = seen[normalized].id;
-      result[seen[normalized].id] = row.id;
-    } else seen[normalized] = row;
+    const key = scopeKey(row);
+    if (seen[key]) {
+      result[row.id] = seen[key].id;
+      result[seen[key].id] = row.id;
+    } else seen[key] = row;
   }
   return result;
 }
@@ -39,7 +85,8 @@ function adoptSwitcherDefaults(rows, overrides) {
   return rows.filter(row => !(
     (row.id === "shell.switcher" || row.id === "shell.switcher.previous")
     && !Object.prototype.hasOwnProperty.call(overrides, row.id)
-    && rows.some(other => other !== row && normalize(other.chord) === normalize(row.chord))));
+    && rows.some(other => other !== row && normalize(other.chord) === normalize(row.chord)
+        && scopeOf(other) === scopeOf(row))));
 }
 
 function keyName(event) {

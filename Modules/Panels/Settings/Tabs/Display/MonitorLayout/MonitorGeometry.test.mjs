@@ -422,4 +422,55 @@ describe('Umbriel monitor normalization', () => {
     assert.ok(parsed.error);
     assert.strictEqual(parsed.outputs, undefined);
   });
+
+  it('rejects missing, null and empty transforms instead of normalizing them to normal', () => {
+    const base = {
+      name: 'DP-1', enabled: true, position: { x: 0, y: 0 }, scale: 1,
+      modes: [{ width: 1920, height: 1080, refresh_mhz: 60000, current: true }]
+    };
+    for (const transform of [undefined, null, '', '   ']) {
+      const entry = transform === undefined ? { ...base } : { ...base, transform };
+      const parsed = backendSandbox.parseOutputs(JSON.stringify([entry]));
+      assert.ok(parsed.error);
+      assert.strictEqual(parsed.outputs, undefined);
+    }
+    assert.strictEqual(backendSandbox.parseTransform(undefined), -1);
+    assert.strictEqual(backendSandbox.parseTransform(null), -1);
+    assert.strictEqual(backendSandbox.parseTransform(''), -1);
+    assert.strictEqual(mg.normalizeTransform(''), '');
+    assert.strictEqual(mg.normalizeTransform(null), '');
+    assert.strictEqual(mg.normalizeTransform('flipped-90'), '5');
+    assert.strictEqual(mg.normalizeTransform(3), '3');
+  });
+
+  it('maps numeric and named transforms and refuses to mask invalid transforms in config TOML', () => {
+    const parsed = backendSandbox.parseOutputs(JSON.stringify([{
+      name: 'DP-1', enabled: true, position: { x: 0, y: 0 }, scale: 1, transform: 1,
+      modes: [{ width: 1920, height: 1080, refresh_mhz: 60000, current: true }]
+    }, {
+      name: 'DP-2', enabled: true, position: { x: 0, y: 0 }, scale: 1, transform: 'flipped-90',
+      modes: [{ width: 1920, height: 1080, refresh_mhz: 60000, current: true }]
+    }]));
+    assert.strictEqual(parsed.error, undefined);
+    assert.strictEqual(parsed.outputs[0].transform, '1');
+    assert.strictEqual(parsed.outputs[0].logicalWidth, 1080);
+    assert.strictEqual(parsed.outputs[0].logicalHeight, 1920);
+    assert.strictEqual(parsed.outputs[1].transform, '5');
+    assert.strictEqual(parsed.outputs[1].logicalWidth, 1080);
+    assert.strictEqual(parsed.outputs[1].logicalHeight, 1920);
+
+    const valid = backendSandbox.buildConfigFileContent([{
+      name: 'DP-1', active: true, width: 1920, height: 1080, refresh: 60,
+      x: 0, y: 0, scale: 1, transform: '1'
+    }]);
+    assert.strictEqual(valid.error, undefined);
+    assert.match(valid.content, /transform = "90"/);
+
+    const invalid = backendSandbox.buildConfigFileContent([{
+      name: 'DP-1', active: true, width: 1920, height: 1080, refresh: 60,
+      x: 0, y: 0, scale: 1, transform: 'bogus'
+    }]);
+    assert.ok(invalid.error);
+    assert.strictEqual(invalid.content, undefined);
+  });
 });

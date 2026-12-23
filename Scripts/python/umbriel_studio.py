@@ -9,14 +9,15 @@ import re
 import subprocess
 import sys
 import tomllib
-
 import umbriel_config
+import umbriel_studio_outputs as studio_outputs
 
 
 STUDIO_DOMAINS = (
     'layout', 'workspace', 'window_rule', 'layer_rule', 'scratchpad', 'animation',
     'appearance', 'colors', 'effects', 'input', 'global_shortcuts',
-    'security_context_rule', 'keybinds',
+    'security_context_rule', 'keybinds', 'general', 'events', 'drm',
+    'environment', 'output',
 )
 
 COEXIST_CONTAINERS = {
@@ -29,6 +30,10 @@ ARRAY_TABLES_PATHS = {
     ('window_rule',), ('layer_rule',), ('scratchpad',), ('workspace',),
     ('security_context_rule',), ('input', 'device'),
 }
+
+# These output leaves are owned by the display/tab monitor layout writer
+# (hydra/outputs.toml); Studio only manages the advanced output options.
+OUTPUT_LAYOUT_FIELDS = ('enabled', 'mode', 'position', 'scale', 'transform')
 
 KEY_MATCH = re.compile(r'^[A-Za-z0-9_-]+$')
 COLOR_MATCH = re.compile(r'^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$')
@@ -95,6 +100,18 @@ def _check_range(value, option, path, errors):
         errors.append(path + ' deve ser <= ' + str(option['max']))
 
 
+def _check_scalar_choice(item, option, path, errors):
+    values = option.get('values')
+    if type(item) is int:
+        _check_range(item, option, path, errors)
+        return True
+    if isinstance(item, str):
+        if values is not None and item not in values:
+            errors.append(path + ' possui valor inválido: ' + str(item))
+        return True
+    return False
+
+
 def _validate_leaf(value, option, path, errors):
     kind = option.get('type')
     values = option.get('values')
@@ -114,6 +131,8 @@ def _validate_leaf(value, option, path, errors):
     elif kind == 'string':
         if not isinstance(value, str):
             errors.append(path + ' deve ser texto')
+        elif values is not None and value not in values:
+            errors.append(path + ' possui valor inválido: ' + str(value))
     elif kind == 'color':
         if not isinstance(value, str) or not COLOR_MATCH.fullmatch(value):
             errors.append(path + ' deve ser uma cor #RRGGBB ou #RRGGBBAA')
@@ -149,16 +168,46 @@ def _validate_leaf(value, option, path, errors):
     elif kind == 'string_array':
         if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
             errors.append(path + ' deve ser uma lista de textos')
+        elif values is not None:
+            for item in value:
+                if item not in values:
+                    errors.append(path + ' possui valor inválido: ' + str(item))
     elif kind == 'int_or_string':
-        if type(value) is not int and not isinstance(value, str):
+        if not _check_scalar_choice(value, option, path, errors):
             errors.append(path + ' deve ser inteiro ou texto')
     elif kind == 'int_or_string_array':
-        if type(value) is not int and not isinstance(value, str) and not (
-                isinstance(value, list) and all(type(item) is int or isinstance(item, str) for item in value)):
+        if type(value) is int:
+            _check_range(value, option, path, errors)
+        elif isinstance(value, str):
+            if values is not None and value not in values:
+                errors.append(path + ' possui valor inválido: ' + str(value))
+        elif isinstance(value, list):
+            lower = option.get('min')
+            upper = option.get('max')
+            if not value or (lower is not None and len(value) < lower) or (
+                    upper is not None and len(value) > upper):
+                errors.append(path + ' deve conter uma lista de nomes válida')
+            seen = set()
+            for item in value:
+                if not isinstance(item, str) or item.strip() == '':
+                    errors.append(path + ' deve conter textos não vazios')
+                    break
+                if item in seen:
+                    errors.append(path + ' possui valor duplicado: ' + item)
+                    break
+                seen.add(item)
+        else:
             errors.append(path + ' deve ser inteiro, texto ou lista')
     elif kind == 'string_or_string_array':
-        if not isinstance(value, str) and not (
-                isinstance(value, list) and all(isinstance(item, str) for item in value)):
+        if isinstance(value, str):
+            if values is not None and value not in values:
+                errors.append(path + ' possui valor inválido: ' + str(value))
+        elif isinstance(value, list) and all(isinstance(item, str) for item in value):
+            if values is not None:
+                for item in value:
+                    if item not in values:
+                        errors.append(path + ' possui valor inválido: ' + str(item))
+        else:
             errors.append(path + ' deve ser texto ou lista de textos')
     else:
         errors.append('Tipo de schema não suportado em ' + path + ': ' + str(kind))
@@ -230,6 +279,20 @@ def _validate_value(value, node, path, errors):
             _validate_leaf(value, option, path, errors)
 
 
+def _output_layout_error(draft):
+    output = draft.get('output') if isinstance(draft, dict) else None
+    if not isinstance(output, dict):
+        return None
+    for name, table in output.items():
+        if not isinstance(table, dict):
+            continue
+        for field in OUTPUT_LAYOUT_FIELDS:
+            if field in table:
+                return ('output.' + str(name) + '.' + field
+                        + ' é controlada externamente pelo layout de monitores')
+    return None
+
+
 def validate_draft(draft):
     if not isinstance(draft, dict):
         raise ValueError('Configuração Studio inválida')
@@ -244,6 +307,9 @@ def validate_draft(draft):
             errors.append('Seção desconhecida: ' + domain)
             continue
         _validate_value(value, node, domain, errors)
+    layout_error = _output_layout_error(draft)
+    if layout_error:
+        errors.append(layout_error)
     if errors:
         shown = '; '.join(errors[:12])
         if len(errors) > 12:
@@ -260,6 +326,8 @@ def _walk_leaves(prefix, value, label, leaves):
     if isinstance(value, dict):
         for key, child in value.items():
             _walk_leaves(prefix + (str(key),), child, label, leaves)
+        return
+    if prefix[0] == 'colors' and umbriel_config.theme_owned_color(label, '.'.join(prefix)):
         return
     current = leaves.get(prefix)
     leaves[prefix] = _joiner(current, label)
@@ -278,7 +346,7 @@ def _reserved_scratchpad(name):
 
 def studio_ownership(master_text, directory, owned='studio.toml'):
     """Scan every external include for precise Studio ownership and conflicts."""
-    owned_path = (directory / 'hydra' / owned).resolve()
+    owned_path = (directory / 'hydra' / owned).resolve() if owned else None
     sources = {}
     leaves = {}
     keybinds = {}
@@ -343,7 +411,7 @@ def studio_ownership(master_text, directory, owned='studio.toml'):
 
     def scan(text, path):
         resolved = path.resolve()
-        if resolved == owned_path or resolved in sources:
+        if (owned_path is not None and resolved == owned_path) or resolved in sources:
             return
         sources[resolved] = text
         label = _file_label(resolved, directory)
@@ -369,12 +437,12 @@ def studio_ownership(master_text, directory, owned='studio.toml'):
             target = Path(os.path.expandvars(os.path.expanduser(entry)))
             if not target.is_absolute():
                 target = path.parent / target
-            if target.resolve() == owned_path:
+            if owned_path is not None and target.resolve() == owned_path:
                 continue
             if target.exists():
                 scan(target.read_text(), target)
-            elif entry in required:
-                raise ValueError('Arquivo include obrigatório ausente: ' + str(target))
+            # Missing includes own no values here; the include editor reports
+            # and repairs missing required files without disabling the page.
 
     scan(master_text, directory / 'config.toml')
     info = {
@@ -522,7 +590,7 @@ def serialize_identity_ownership(info):
     return keybinds, scratchpads, devices
 
 
-def current():
+def _read_state():
     directory = umbriel_config.config_dir()
     master = directory / 'config.toml'
     owned_file = directory / 'hydra' / 'studio.toml'
@@ -563,11 +631,33 @@ def current():
     }
 
 
+def current():
+    return studio_outputs.current(sys.modules[__name__])
+
+
 def save_state(draft, expected_revision=None, reload=True):
+    studio_outputs.ensure_no_pending(sys.modules[__name__])
     validate_draft(draft)
     content = generate_toml(draft)
     umbriel_config.commit('studio', content, reload=reload, expected_revision=expected_revision)
     return current()
+
+
+def save_interactive(draft, expected_revision=None, reload=True):
+    return studio_outputs.save(sys.modules[__name__], draft, expected_revision, reload,
+                               output_confirmation=True)
+
+
+def confirm_output():
+    return studio_outputs.confirm(sys.modules[__name__])
+
+
+def rollback_output():
+    return studio_outputs.rollback(sys.modules[__name__])
+
+
+def recover_output():
+    return studio_outputs.recover(sys.modules[__name__])
 
 
 def _quote_key(key):
@@ -652,10 +742,27 @@ def _emit_table(path, table, lines):
             _emit_array_table(path + (str(key),), element, lines)
 
 
+def _prune_empty_tables(value):
+    if isinstance(value, dict):
+        cleaned = {}
+        for key, child in value.items():
+            if isinstance(child, dict):
+                child = _prune_empty_tables(child)
+                if not child:
+                    continue
+            cleaned[key] = child
+        return cleaned
+    return value
+
+
 def generate_toml(draft):
+    layout_error = _output_layout_error(draft)
+    if layout_error:
+        raise ValueError('Configuração Studio inválida: ' + layout_error)
     lines = ['# Configuração nativa Umbriel gerenciada pela Hydra (Studio).']
-    for domain in sorted(draft):
-        value = draft[domain]
+    cleaned = _prune_empty_tables(draft) if isinstance(draft, dict) else draft
+    for domain in sorted(cleaned):
+        value = cleaned[domain]
         if isinstance(value, dict):
             if value:
                 _emit_table((domain,), value, lines)
@@ -678,8 +785,14 @@ def main():
     elif command == 'save':
         draft = json.loads(sys.argv[2])
         revision = sys.argv[3] if len(sys.argv) > 3 else None
-        result = save_state(draft, revision)
+        result = save_interactive(draft, revision)
         print(json.dumps(result, ensure_ascii=False))
+    elif command == 'confirm-output':
+        print(json.dumps(confirm_output(), ensure_ascii=False))
+    elif command == 'rollback-output':
+        print(json.dumps(rollback_output(), ensure_ascii=False))
+    elif command == 'recover':
+        print(json.dumps(recover_output(), ensure_ascii=False))
     else:
         raise ValueError('Comando desconhecido: ' + command)
 

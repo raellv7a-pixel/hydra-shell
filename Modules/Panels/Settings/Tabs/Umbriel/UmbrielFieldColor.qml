@@ -4,120 +4,176 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Commons
 import qs.Widgets
-import "UmbrielFieldSchema.js" as Schema
+import "UmbrielColorUtils.js" as ColorUtils
 
 ColumnLayout {
   id: root
 
   property var field
-  property bool expanded: false
+  property var originalValue
+  property bool pickerChanged: false
+  property string hexError: ""
 
   Layout.fillWidth: true
-  spacing: Style.marginS
+  spacing: Style.marginXS
 
   readonly property string cssValue: {
-    if (!field) return "";
-    const parsed = Schema.parseColorCss(field.effectiveValue);
-    return parsed ? Schema.formatCssColor(parsed.r, parsed.g, parsed.b, parsed.a) : "#000000ff";
+    if (!root.field)
+      return "#000000ff";
+    const normalized = ColorUtils.normalizeCss(root.field.effectiveValue);
+    return normalized === "" ? "#000000ff" : normalized;
   }
-  readonly property var parsed: Schema.parseColorCss(root.cssValue) || ({ r: 0, g: 0, b: 0, a: 255 })
+  readonly property color swatchColor: ColorUtils.qmlColorFromCss(root.cssValue)
+  readonly property string displayHex: ColorUtils.displayHex(root.cssValue)
 
-  function emitColor(r, g, b, a) {
-    if (!root.field) return;
-    root.field.edited(Schema.formatCssColor(r, g, b, a));
+  function emitCss(css) {
+    if (!root.field || !root.enabled)
+      return;
+    root.field.edited(css);
+  }
+
+  function syncHexInput() {
+    if (typeof hexInput === "undefined" || !hexInput || !hexInput.inputItem)
+      return;
+    if (!hexInput.inputItem.activeFocus)
+      hexInput.text = root.displayHex;
+  }
+
+  function commitHex() {
+    if (!root.field)
+      return false;
+    const parsed = ColorUtils.parseHex(hexInput.text);
+    if (!parsed) {
+      root.hexError = I18n.tr("panels.umbriel.border-colors.hexInvalid");
+      return false;
+    }
+    root.hexError = "";
+    const css = ColorUtils.formatCss(parsed);
+    hexInput.text = ColorUtils.displayHex(css);
+    if (css !== root.cssValue)
+      root.emitCss(css);
+    return true;
+  }
+
+  function openPicker() {
+    if (!root.field || !root.enabled)
+      return;
+    root.originalValue = root.field.hasValue ? root.field.effectiveValue : undefined;
+    hexInput.text = root.displayHex;
+    root.pickerChanged = false;
+    root.hexError = "";
+    picker.selectedColor = ColorUtils.qmlColorFromCss(root.cssValue);
+    picker.open();
+  }
+
+  function handlePickerEdited(color) {
+    const css = ColorUtils.cssFromColor(color);
+    if (css === root.cssValue)
+      return;
+    root.pickerChanged = true;
+    root.emitCss(css);
+  }
+
+  function handlePickerCanceled() {
+    if (root.pickerChanged && root.field)
+      root.field.edited(root.originalValue);
+    root.pickerChanged = false;
+    root.hexError = "";
+    hexInput.text = root.displayHex;
+  }
+
+  Component.onCompleted: root.syncHexInput()
+  onDisplayHexChanged: {
+    root.hexError = "";
+    root.syncHexInput();
+  }
+  onFieldChanged: {
+    root.hexError = "";
+    root.syncHexInput();
   }
 
   RowLayout {
     Layout.fillWidth: true
-    spacing: Style.marginM
+    spacing: Style.marginS
 
     Rectangle {
+      id: swatchButton
+
       Layout.preferredWidth: Math.round(38 * Style.uiScaleRatio)
       Layout.preferredHeight: Layout.preferredWidth
-      radius: Style.iRadiusM
-      color: Schema.qmlColor(root.cssValue)
-      border.color: HydraColor.mOutline
-      border.width: Style.borderS
-      Accessible.ignored: true
+      Layout.alignment: Qt.AlignVCenter
+      color: "transparent"
+      activeFocusOnTab: true
+      enabled: root.enabled
+      Accessible.role: Accessible.Button
+      Accessible.name: I18n.tr("panels.umbriel.border-colors.openPicker") + " · " + root.displayHex
+      Accessible.description: root.field && root.field.label ? root.field.label : ""
+      Accessible.onPressAction: root.openPicker()
+
+      Keys.onReturnPressed: root.openPicker()
+      Keys.onEnterPressed: root.openPicker()
+      Keys.onSpacePressed: root.openPicker()
+
+      UmbrielColorSwatch {
+        anchors.fill: parent
+        swatchColor: root.swatchColor
+        swatchRadius: Style.iRadiusM
+        borderColor: swatchButton.activeFocus ? HydraColor.mPrimary : HydraColor.mOutline
+        borderWidth: swatchButton.activeFocus ? Style.borderM : Style.borderS
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        enabled: swatchButton.enabled
+        cursorShape: Qt.PointingHandCursor
+        onClicked: {
+          swatchButton.forceActiveFocus();
+          root.openPicker();
+        }
+      }
     }
 
-    ColumnLayout {
+    NTextInput {
+      id: hexInput
+
       Layout.fillWidth: true
-      spacing: Style.marginXXS
-
-      NText {
-        Layout.fillWidth: true
-        text: I18n.tr("studioFields.ui.colorCurrent", { "value": root.cssValue.toUpperCase() })
-        family: Settings.data.ui.fontFixed
-        pointSize: Style.fontSizeS
-        color: HydraColor.mOnSurfaceVariant
-        elide: Text.ElideRight
-      }
+      Layout.minimumWidth: Math.round(96 * Style.uiScaleRatio)
+      label: ""
+      description: ""
+      fontFamily: Settings.data.ui.fontFixed
+      showClearButton: false
+      inputMethodHints: Qt.ImhNone
+      placeholderText: I18n.tr("panels.umbriel.border-colors.hexPlaceholder")
+      Accessible.name: I18n.tr("panels.umbriel.border-colors.hexLabel")
+      Component.onCompleted: inputItem.Accessible.name = I18n.tr("panels.umbriel.border-colors.hexLabel")
+      onEditingFinished: root.commitHex()
+      onAccepted: root.commitHex()
     }
 
-    NButton {
-      text: root.expanded ? I18n.tr("studioFields.ui.closeColorEditor") : I18n.tr("studioFields.ui.editColor")
-      outlined: !root.expanded
-      onClicked: root.expanded = !root.expanded
+    NIconButton {
+      icon: "color-picker"
+      tooltipText: I18n.tr("panels.umbriel.border-colors.openPicker")
+      Layout.alignment: Qt.AlignVCenter
+      enabled: root.enabled
+      onClicked: root.openPicker()
     }
   }
 
-  Loader {
+  NText {
     Layout.fillWidth: true
-    active: root.expanded
-    sourceComponent: colorEditorComponent
+    Layout.minimumWidth: 0
+    visible: root.hexError !== ""
+    text: root.hexError
+    color: HydraColor.mError
+    pointSize: Style.fontSizeXS
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
+    Accessible.role: Accessible.AlertMessage
   }
 
-  Component {
-    id: colorEditorComponent
-    ColumnLayout {
-      width: parent ? parent.width : implicitWidth
-      spacing: Style.marginM
-
-      NValueSlider {
-        Layout.fillWidth: true
-        label: I18n.tr("studioFields.ui.colorRed")
-        description: I18n.tr("studioFields.ui.colorChannelDescription")
-        from: 0
-        to: 255
-        stepSize: 1
-        value: root.parsed.r
-        text: String(Math.round(value))
-        onMoved: value => root.emitColor(Math.round(value), root.parsed.g, root.parsed.b, root.parsed.a)
-      }
-      NValueSlider {
-        Layout.fillWidth: true
-        label: I18n.tr("studioFields.ui.colorGreen")
-        description: ""
-        from: 0
-        to: 255
-        stepSize: 1
-        value: root.parsed.g
-        text: String(Math.round(value))
-        onMoved: value => root.emitColor(root.parsed.r, Math.round(value), root.parsed.b, root.parsed.a)
-      }
-      NValueSlider {
-        Layout.fillWidth: true
-        label: I18n.tr("studioFields.ui.colorBlue")
-        description: ""
-        from: 0
-        to: 255
-        stepSize: 1
-        value: root.parsed.b
-        text: String(Math.round(value))
-        onMoved: value => root.emitColor(root.parsed.r, root.parsed.g, Math.round(value), root.parsed.a)
-      }
-      NValueSlider {
-        Layout.fillWidth: true
-        label: I18n.tr("studioFields.ui.colorOpacity")
-        description: ""
-        from: 0
-        to: 100
-        stepSize: 1
-        value: Math.round(root.parsed.a / 255 * 100)
-        text: Math.round(value) + "%"
-        onMoved: value => root.emitColor(root.parsed.r, root.parsed.g, root.parsed.b, Math.round(value * 255 / 100))
-      }
-    }
+  UmbrielColorPicker {
+    id: picker
+    onColorEdited: color => root.handlePickerEdited(color)
+    onColorCanceled: root.handlePickerCanceled()
   }
 }

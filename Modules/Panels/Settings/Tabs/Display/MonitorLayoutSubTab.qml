@@ -657,6 +657,22 @@ ColumnLayout {
             {
               key: "3",
               name: I18n.tr("panels.display.monitor-layout-rotation-270")
+            },
+            {
+              key: "4",
+              name: I18n.tr("panels.umbriel.output-studio.rotation-flipped")
+            },
+            {
+              key: "5",
+              name: I18n.tr("panels.umbriel.output-studio.rotation-flipped-90")
+            },
+            {
+              key: "6",
+              name: I18n.tr("panels.umbriel.output-studio.rotation-flipped-180")
+            },
+            {
+              key: "7",
+              name: I18n.tr("panels.umbriel.output-studio.rotation-flipped-270")
             }
           ]
           onSelected: key => {

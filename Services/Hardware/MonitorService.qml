@@ -68,7 +68,7 @@ Singleton {
     if (activeCount === 0) {
       root.transactionState = "idle";
       root.rollbackSnapshot = null;
-      ToastService.showError("Erro no Layout", "Mantenha pelo menos uma tela ativa.");
+      ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-error-title"), I18n.tr("panels.umbriel.output-studio.toast-at-least-one"));
       return;
     }
     var res = root.activeBackend().buildApplyCommand(outputs, root.backendConfig);
@@ -81,7 +81,7 @@ Singleton {
     } else {
       root.transactionState = "idle";
       root.rollbackSnapshot = null;
-      ToastService.showError("Erro no Layout", res ? res.error : "Comando de aplicação indisponível.");
+      ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-error-title"), res ? res.error : I18n.tr("panels.umbriel.output-studio.toast-apply-unavailable"));
     }
   }
 
@@ -129,20 +129,20 @@ Singleton {
       }
       if (code !== 0) {
         root.transactionState = "idle";
-        ToastService.showError("Erro no Layout", "Não foi possível capturar o estado atual das telas.");
+        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-error-title"), I18n.tr("panels.umbriel.output-studio.toast-snapshot-failed"));
         return;
       }
 
       var res = root.activeBackend().parseOutputs(snapshotProc.stdout.text);
       if (!res || !res.outputs) {
         root.transactionState = "idle";
-        ToastService.showError("Erro no Layout", "Não foi possível interpretar o estado atual das telas.");
+        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-error-title"), I18n.tr("panels.umbriel.output-studio.toast-snapshot-parse-failed"));
         return;
       }
       if (!root.outputsMatch(root.originalOutputs, res.outputs)) {
         root.replaceOutputs(res.outputs);
         root.transactionState = "idle";
-        ToastService.showError("Layout alterado", "As telas mudaram fora deste painel. Revise o layout atualizado antes de aplicar.");
+        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-layout-changed-title"), I18n.tr("panels.umbriel.output-studio.toast-layout-changed-body"));
         return;
       }
 
@@ -171,7 +171,7 @@ Singleton {
                         });
       } else {
         Logger.e("MonitorService", "Apply process failed with exit code " + code + ". Rolling back.");
-        ToastService.showError("Falha no Layout de Monitores", "Não foi possível aplicar as alterações de tela. Restaurando...");
+        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-apply-failed-title"), I18n.tr("panels.umbriel.output-studio.toast-apply-failed-body"));
         root.rollback();
       }
     }
@@ -196,11 +196,11 @@ Singleton {
           root.rollbackSnapshot = null;
           root.verifyingRollback = false;
           root.transactionState = "idle";
-          ToastService.showNotice("Layout Restaurado", "Configuração anterior de monitores verificada e restaurada.", "display");
+          ToastService.showNotice(I18n.tr("panels.umbriel.output-studio.toast-rollback-verified-title"), I18n.tr("panels.umbriel.output-studio.toast-rollback-verified-body"), "display");
         } else {
           root.transactionState = "confirming";
           root.confirmationRemainingSeconds = 15;
-          ToastService.showNotice("Layout Aplicado", "Deseja manter as novas configurações de tela?", "display");
+          ToastService.showNotice(I18n.tr("panels.umbriel.output-studio.toast-applied-title"), I18n.tr("panels.umbriel.output-studio.toast-applied-body"), "display");
         }
         return;
       }
@@ -209,12 +209,12 @@ Singleton {
         root.verifyingRollback = false;
         root.transactionState = "rollback_failed";
         Logger.e("MonitorService", "Rollback verification failed. Snapshot retained.");
-        ToastService.showError("Falha na Reversão", "A configuração anterior não foi confirmada pelo compositor. O snapshot foi preservado.");
+        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-rollback-failed-title"), I18n.tr("panels.umbriel.output-studio.toast-rollback-verify-failed-body"));
         return;
       }
 
       Logger.e("MonitorService", "Output verification failed. Triggering rollback.");
-      ToastService.showError("Aplicação Incompleta", "A configuração solicitada não foi confirmada integralmente. Revertendo...");
+      ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-apply-incomplete-title"), I18n.tr("panels.umbriel.output-studio.toast-apply-incomplete-body"));
       root.rollback();
     }
   }
@@ -241,7 +241,7 @@ Singleton {
         root.verifyingRollback = false;
         root.transactionState = "rollback_failed";
         Logger.e("MonitorService", "Rollback execution failed with exit code " + code + ". Snapshot retained.");
-        ToastService.showError("Falha na Reversão", "Não foi possível restaurar a configuração anterior automaticamente.");
+        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-rollback-failed-title"), I18n.tr("panels.umbriel.output-studio.toast-rollback-exec-failed-body"));
       }
     }
   }
@@ -376,7 +376,7 @@ Singleton {
       return output && output.active !== false && !output.disabled;
     }).length;
     if (activeCount === 0) {
-      ToastService.showError("Erro no Layout", "Mantenha pelo menos uma tela ativa.");
+      ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-error-title"), I18n.tr("panels.umbriel.output-studio.toast-at-least-one"));
       return;
     }
 
@@ -399,7 +399,7 @@ Singleton {
     root.transactionState = "idle";
     root.lastPersistenceError = "";
     root.layoutConfirmed();
-    ToastService.showNotice("Layout Confirmado", "Configuração de monitores salva com sucesso para esta sessão!", "display");
+    ToastService.showNotice(I18n.tr("panels.umbriel.output-studio.toast-keep-title"), I18n.tr("panels.umbriel.output-studio.toast-keep-body"), "display");
   }
   function rollback() {
     confirmationTimer.stop();
@@ -420,7 +420,7 @@ Singleton {
                         });
     } else {
       root.transactionState = "rollback_failed";
-      ToastService.showError("Erro na Reversão", "Não foi possível gerar script de reversão.");
+      ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-rollback-failed-title"), I18n.tr("panels.umbriel.output-studio.toast-rollback-script-failed"));
     }
   }
 
@@ -445,7 +445,7 @@ Singleton {
       saveProc.exec({ command: ["bash", "-c", result.script] });
       return true;
     }
-    root.lastPersistenceError = result ? (result.error || "No apply command") : "Failed to generate config command";
+    root.lastPersistenceError = (result && result.error) || I18n.tr("panels.umbriel.output-studio.toast-save-command-failed");
     root.configSaved(false, root.lastPersistenceError);
     return false;
   }
@@ -457,11 +457,11 @@ Singleton {
       if (code === 0) {
         root.lastPersistenceError = "";
         CompositorService.updateDisplayScales();
-        ToastService.showNotice("Salvo na Umbriel", "Configuração validada em hydra/outputs.toml.", "display");
+        ToastService.showNotice(I18n.tr("panels.umbriel.output-studio.toast-saved-title"), I18n.tr("panels.umbriel.output-studio.toast-saved-body"), "display");
         root.configSaved(true, "");
       } else {
-        root.lastPersistenceError = saveProc.stderr.text || ("Process exited with code " + code);
-        ToastService.showError("Erro ao Salvar", root.lastPersistenceError);
+        root.lastPersistenceError = saveProc.stderr.text || I18n.tr("panels.umbriel.output-studio.toast-process-exit", { "code": String(code) });
+        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-save-failed-title"), root.lastPersistenceError);
         root.configSaved(false, root.lastPersistenceError);
       }
     }

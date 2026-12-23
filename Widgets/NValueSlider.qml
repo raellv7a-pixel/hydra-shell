@@ -22,6 +22,7 @@ RowLayout {
   property string description: ""
   property var defaultValue: undefined
   property bool showReset: false
+  property bool luminous: Luminous.inSettings(root)
 
   spacing: Style.marginL
   Layout.fillWidth: true
@@ -80,6 +81,8 @@ RowLayout {
         cutoutColor: root.cutoutColor
         snapAlways: root.snapAlways
         heightRatio: root.customHeightRatio > 0 ? root.customHeightRatio : root.heightRatio
+        luminous: root.luminous
+        referenceValue: root.defaultValue
         onMoved: root.moved(value)
         onPressedChanged: root.pressedChanged(pressed, value)
       }

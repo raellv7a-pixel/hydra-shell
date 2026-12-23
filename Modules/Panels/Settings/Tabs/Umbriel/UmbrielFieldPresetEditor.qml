@@ -152,6 +152,76 @@ ColumnLayout {
     onToggled: checked => root.setField("palette", checked)
   }
 
+  ColumnLayout {
+    Layout.fillWidth: true
+    visible: root.preset.palette === true
+    spacing: Style.marginXS
+
+    NText {
+      Layout.fillWidth: true
+      text: I18n.tr("panels.umbriel.effectsLibrary.paletteEnabled")
+      color: HydraColor.mOnSurfaceVariant
+      pointSize: Style.fontSizeS
+      wrapMode: Text.WordWrap
+      elide: Text.ElideNone
+    }
+
+    RowLayout {
+      Layout.fillWidth: true
+      spacing: Style.marginS
+      Accessible.role: Accessible.Grouping
+      Accessible.name: I18n.tr("panels.umbriel.effectsLibrary.paletteColorsLabel")
+
+      Rectangle {
+        Layout.preferredWidth: Math.round(18 * Style.uiScaleRatio)
+        Layout.preferredHeight: Layout.preferredWidth
+        radius: width / 2
+        color: HydraColor.mPrimary
+        border.width: Style.borderS
+        border.color: Luminous.outline
+        Accessible.ignored: true
+      }
+      Rectangle {
+        Layout.preferredWidth: Math.round(18 * Style.uiScaleRatio)
+        Layout.preferredHeight: Layout.preferredWidth
+        radius: width / 2
+        color: HydraColor.mSecondary
+        border.width: Style.borderS
+        border.color: Luminous.outline
+        Accessible.ignored: true
+      }
+      Rectangle {
+        Layout.preferredWidth: Math.round(18 * Style.uiScaleRatio)
+        Layout.preferredHeight: Layout.preferredWidth
+        radius: width / 2
+        color: HydraColor.mTertiary
+        border.width: Style.borderS
+        border.color: Luminous.outline
+        Accessible.ignored: true
+      }
+      Rectangle {
+        Layout.preferredWidth: Math.round(18 * Style.uiScaleRatio)
+        Layout.preferredHeight: Layout.preferredWidth
+        radius: width / 2
+        color: HydraColor.mError
+        border.width: Style.borderS
+        border.color: Luminous.outline
+        Accessible.ignored: true
+      }
+
+      NText {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        text: I18n.tr("panels.umbriel.effectsLibrary.paletteColorsLabel")
+        color: HydraColor.mOnSurfaceVariant
+        pointSize: Style.fontSizeXS
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+        Accessible.ignored: true
+      }
+    }
+  }
+
   NText {
     Layout.fillWidth: true
     visible: root.kind === "border"

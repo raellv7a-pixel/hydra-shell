@@ -3,7 +3,7 @@
     "labelKey": "panels.about.changelog-on-startup",
     "descriptionKey": "panels.about.changelog-on-startup-desc",
     "widget": "NToggle",
-    "tab": 39,
+    "tab": 46,
     "tabLabel": "panels.about.title",
     "subTab": 0,
     "group": "info",
@@ -13,7 +13,7 @@
     "labelKey": "panels.about.system-title",
     "descriptionKey": null,
     "widget": "NSettingsSection",
-    "tab": 39,
+    "tab": 46,
     "tabLabel": "panels.about.title",
     "subTab": 0,
     "group": "info",
@@ -23,7 +23,7 @@
     "labelKey": "panels.about.telemetry-enabled",
     "descriptionKey": "panels.about.telemetry-desc",
     "widget": "NToggle",
-    "tab": 39,
+    "tab": 46,
     "tabLabel": "panels.about.title",
     "subTab": 0,
     "group": "info",
@@ -33,172 +33,172 @@
     "labelKey": "panels.audio.devices-output-device-label",
     "descriptionKey": "panels.audio.devices-output-device-description",
     "widget": "NSettingsSection",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 1,
     "group": "devices",
     "subTabLabel": "common.devices",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.audio.devices-input-device-label",
     "descriptionKey": "panels.audio.devices-input-device-description",
     "widget": "NSettingsSection",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 1,
     "group": "devices",
     "subTabLabel": "common.devices",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.audio.media-primary-player-label",
     "descriptionKey": "panels.audio.media-primary-player-description",
     "widget": "NTextInput",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 2,
     "group": "media",
     "subTabLabel": "common.media",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.audio.media-excluded-player-label",
     "descriptionKey": "panels.audio.media-excluded-player-description",
     "widget": "NTextInputButton",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 2,
     "group": "media",
     "subTabLabel": "common.media",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.audio.visualizer-type-label",
     "descriptionKey": "panels.audio.visualizer-type-description",
     "widget": "NComboBox",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 3,
     "group": "visualizer",
     "subTabLabel": "common.visualizer",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.audio.spectrum-mirrored-label",
     "descriptionKey": "panels.audio.spectrum-mirrored-description",
     "widget": "NToggle",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 3,
     "group": "visualizer",
     "subTabLabel": "common.visualizer",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.audio.media-frame-rate-label",
     "descriptionKey": "panels.audio.media-frame-rate-description",
     "widget": "NComboBox",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 3,
     "group": "visualizer",
     "subTabLabel": "common.visualizer",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.osd.types-volume-label",
     "descriptionKey": "panels.audio.volumes-output-volume-description",
     "widget": "NSettingsSection",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 0,
     "group": "volumes",
     "subTabLabel": "common.volumes",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.audio.volumes-mute-output-label",
     "descriptionKey": "panels.audio.volumes-mute-output-description",
     "widget": "NToggle",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 0,
     "group": "volumes",
     "subTabLabel": "common.volumes",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.osd.types-input-volume-label",
     "descriptionKey": "panels.audio.volumes-input-volume-description",
     "widget": "NSettingsSection",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 0,
     "group": "volumes",
     "subTabLabel": "common.volumes",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.audio.volumes-mute-input-label",
     "descriptionKey": "panels.audio.volumes-mute-input-description",
     "widget": "NToggle",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 0,
     "group": "volumes",
     "subTabLabel": "common.volumes",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.audio.volumes-step-size-label",
     "descriptionKey": "panels.audio.volumes-step-size-description",
     "widget": "NSpinBox",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 0,
     "group": "volumes",
     "subTabLabel": "common.volumes",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.audio.volumes-volume-overdrive-label",
     "descriptionKey": "panels.audio.volumes-volume-overdrive-description",
     "widget": "NToggle",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 0,
     "group": "volumes",
     "subTabLabel": "common.volumes",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.audio.volumes-volume-feedback-label",
     "descriptionKey": "panels.audio.volumes-volume-feedback-description",
     "widget": "NToggle",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 0,
     "group": "volumes",
     "subTabLabel": "common.volumes",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.audio.volumes-feedback-sound-file-label",
     "descriptionKey": "panels.audio.volumes-feedback-sound-file-description",
     "widget": "NLabel",
-    "tab": 32,
+    "tab": 31,
     "tabLabel": "panels.audio.title",
     "subTab": 0,
     "group": "volumes",
     "subTabLabel": "common.volumes",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.bar.appearance-position-label",
     "descriptionKey": "panels.bar.appearance-position-description",
     "widget": "NComboBox",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -209,7 +209,7 @@
     "labelKey": "panels.bar.appearance-type-label",
     "descriptionKey": "panels.bar.appearance-type-description",
     "widget": "NComboBox",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -220,7 +220,7 @@
     "labelKey": "panels.bar.appearance-margins-vertical",
     "descriptionKey": "panels.bar.appearance-margins-description",
     "widget": "NSpinBox",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -234,7 +234,7 @@
     "labelKey": "panels.bar.appearance-margins-horizontal",
     "descriptionKey": "panels.bar.appearance-margins-description",
     "widget": "NSpinBox",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -248,7 +248,7 @@
     "labelKey": "panels.bar.appearance-density-label",
     "descriptionKey": "panels.bar.appearance-density-description",
     "widget": "NComboBox",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -259,7 +259,7 @@
     "labelKey": "panels.bar.appearance-font-scale-label",
     "descriptionKey": "panels.bar.appearance-font-scale-description",
     "widget": "NValueSlider",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -270,7 +270,7 @@
     "labelKey": "panels.bar.appearance-widget-spacing-label",
     "descriptionKey": "panels.bar.appearance-widget-spacing-description",
     "widget": "NValueSlider",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -281,7 +281,7 @@
     "labelKey": "panels.bar.appearance-content-padding-label",
     "descriptionKey": "panels.bar.appearance-content-padding-description",
     "widget": "NValueSlider",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -292,7 +292,7 @@
     "labelKey": "panels.bar.appearance-use-separate-opacity-label",
     "descriptionKey": "panels.bar.appearance-use-separate-opacity-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -303,7 +303,7 @@
     "labelKey": "panels.bar.appearance-background-opacity-label",
     "descriptionKey": "panels.bar.appearance-background-opacity-description",
     "widget": "NValueSlider",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -317,7 +317,7 @@
     "labelKey": "panels.bar.appearance-show-outline-label",
     "descriptionKey": "panels.bar.appearance-show-outline-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -328,7 +328,7 @@
     "labelKey": "panels.bar.appearance-show-capsule-label",
     "descriptionKey": "panels.bar.appearance-show-capsule-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -339,7 +339,7 @@
     "labelKey": "panels.bar.appearance-capsule-color-label",
     "descriptionKey": "panels.bar.appearance-capsule-color-description",
     "widget": "NColorChoice",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -353,7 +353,7 @@
     "labelKey": "panels.bar.appearance-capsule-opacity-label",
     "descriptionKey": "panels.bar.appearance-capsule-opacity-description",
     "widget": "NValueSlider",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -367,7 +367,7 @@
     "labelKey": "panels.bar.appearance-enable-exclusion-zone-inset-label",
     "descriptionKey": "panels.bar.appearance-enable-exclusion-zone-inset-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -378,7 +378,7 @@
     "labelKey": "panels.bar.appearance-hide-on-overview-label",
     "descriptionKey": "panels.bar.appearance-hide-on-overview-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -392,7 +392,7 @@
     "labelKey": "panels.bar.appearance-outer-corners-label",
     "descriptionKey": "panels.bar.appearance-outer-corners-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -406,7 +406,7 @@
     "labelKey": "panels.bar.appearance-frame-settings-label",
     "descriptionKey": "panels.bar.appearance-frame-settings-description",
     "widget": "NLabel",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -420,7 +420,7 @@
     "labelKey": "panels.bar.appearance-frame-thickness",
     "descriptionKey": null,
     "widget": "NValueSlider",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -434,7 +434,7 @@
     "labelKey": "panels.bar.appearance-frame-radius",
     "descriptionKey": null,
     "widget": "NValueSlider",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 0,
     "group": "appearance",
@@ -448,7 +448,7 @@
     "labelKey": "common.display-mode",
     "descriptionKey": "panels.bar.appearance-display-mode-description",
     "widget": "NComboBox",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -459,7 +459,7 @@
     "labelKey": "panels.bar.appearance-auto-hide-delay-label",
     "descriptionKey": "panels.bar.appearance-auto-hide-delay-description",
     "widget": "NValueSlider",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -473,7 +473,7 @@
     "labelKey": "panels.bar.appearance-auto-show-delay-label",
     "descriptionKey": "panels.bar.appearance-auto-show-delay-description",
     "widget": "NValueSlider",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -487,7 +487,7 @@
     "labelKey": "panels.bar.appearance-show-on-workspace-switch-label",
     "descriptionKey": "panels.bar.appearance-show-on-workspace-switch-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -501,7 +501,7 @@
     "labelKey": "panels.bar.behavior-workspace-scroll-label",
     "descriptionKey": "panels.bar.behavior-workspace-scroll-description",
     "widget": "NComboBox",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -512,7 +512,7 @@
     "labelKey": "panels.general.reverse-scrolling-label",
     "descriptionKey": "panels.general.reverse-scrolling-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -526,7 +526,7 @@
     "labelKey": "panels.bar.behavior-wheel-wrap-label",
     "descriptionKey": "panels.bar.behavior-wheel-wrap-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -540,7 +540,7 @@
     "labelKey": "panels.bar.behavior-middle-click-label",
     "descriptionKey": "panels.bar.behavior-middle-click-description",
     "widget": "NSettingsSection",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -554,7 +554,7 @@
     "labelKey": "panels.bar.behavior-middle-click-command-label",
     "descriptionKey": "panels.bar.behavior-middle-click-command-description",
     "widget": "NTextInput",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -568,7 +568,7 @@
     "labelKey": "panels.bar.behavior-middle-click-follow-mouse-label",
     "descriptionKey": "panels.bar.behavior-middle-click-follow-mouse-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -582,7 +582,7 @@
     "labelKey": "panels.bar.behavior-right-click-label",
     "descriptionKey": "panels.bar.behavior-right-click-description",
     "widget": "NSettingsSection",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -596,7 +596,7 @@
     "labelKey": "panels.bar.behavior-right-click-command-label",
     "descriptionKey": "panels.bar.behavior-right-click-command-description",
     "widget": "NTextInput",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -610,7 +610,7 @@
     "labelKey": "panels.bar.behavior-right-click-follow-mouse-label",
     "descriptionKey": "panels.bar.behavior-right-click-follow-mouse-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 2,
     "group": "behavior",
@@ -624,7 +624,7 @@
     "labelKey": "panels.bar.edge-shelf-enable-label",
     "descriptionKey": "panels.bar.edge-shelf-enable-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 4,
     "group": "edge-shelf",
@@ -635,7 +635,7 @@
     "labelKey": "panels.bar.monitor-override-settings",
     "descriptionKey": "panels.bar.monitor-override-settings-description",
     "widget": "NToggle",
-    "tab": 4,
+    "tab": 7,
     "tabLabel": "panels.bar.title",
     "subTab": 3,
     "group": "monitors",
@@ -782,7 +782,7 @@
     "labelKey": "common.bluetooth",
     "descriptionKey": null,
     "widget": "NToggle",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 1,
     "group": "bluetooth",
@@ -792,7 +792,7 @@
     "labelKey": "bluetooth.panel.connected-devices",
     "descriptionKey": null,
     "widget": "NLabel",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 1,
     "group": "bluetooth",
@@ -802,7 +802,7 @@
     "labelKey": "bluetooth.panel.paired-devices",
     "descriptionKey": null,
     "widget": "NLabel",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 1,
     "group": "bluetooth",
@@ -812,7 +812,7 @@
     "labelKey": "bluetooth.panel.available-devices",
     "descriptionKey": null,
     "widget": "NLabel",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 1,
     "group": "bluetooth",
@@ -822,7 +822,7 @@
     "labelKey": "panels.connections.bluetooth-auto-connect-label",
     "descriptionKey": "panels.connections.bluetooth-auto-connect-description",
     "widget": "NToggle",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 1,
     "group": "bluetooth",
@@ -832,7 +832,7 @@
     "labelKey": "panels.connections.hide-unnamed-devices-label",
     "descriptionKey": "panels.connections.hide-unnamed-devices-description",
     "widget": "NToggle",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 1,
     "group": "bluetooth",
@@ -842,7 +842,7 @@
     "labelKey": "panels.connections.disable-discoverability-label",
     "descriptionKey": "panels.connections.disable-discoverability-description",
     "widget": "NToggle",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 1,
     "group": "bluetooth",
@@ -852,7 +852,7 @@
     "labelKey": "panels.connections.bluetooth-rssi-polling-label",
     "descriptionKey": "panels.connections.bluetooth-rssi-polling-description",
     "widget": "NSettingsSection",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 1,
     "group": "bluetooth",
@@ -865,7 +865,7 @@
     "labelKey": "panels.connections.bluetooth-rssi-polling-interval-label",
     "descriptionKey": "panels.connections.bluetooth-rssi-polling-interval-description",
     "widget": "NSpinBox",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 1,
     "group": "bluetooth",
@@ -878,7 +878,7 @@
     "labelKey": "common.auto-connect",
     "descriptionKey": null,
     "widget": "NCheckbox",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 1,
     "group": "bluetooth",
@@ -891,7 +891,7 @@
     "labelKey": "common.wifi",
     "descriptionKey": null,
     "widget": "NToggle",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -901,7 +901,7 @@
     "labelKey": "common.connected",
     "descriptionKey": null,
     "widget": "NLabel",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -911,7 +911,7 @@
     "labelKey": "wifi.panel.known-networks",
     "descriptionKey": null,
     "widget": "NLabel",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -921,7 +921,7 @@
     "labelKey": "wifi.panel.available-networks",
     "descriptionKey": null,
     "widget": "NLabel",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -931,7 +931,7 @@
     "labelKey": "toast.airplane-mode.title",
     "descriptionKey": "toast.airplane-mode.description",
     "widget": "NToggle",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -941,7 +941,7 @@
     "labelKey": "wifi.panel.network-name-ssid",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -954,7 +954,7 @@
     "labelKey": "wifi.enterprise.eap-method",
     "descriptionKey": null,
     "widget": "NComboBox",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -967,7 +967,7 @@
     "labelKey": "wifi.enterprise.phase2-auth",
     "descriptionKey": null,
     "widget": "NComboBox",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -980,7 +980,7 @@
     "labelKey": "wifi.enterprise.anonymous-identity",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -993,7 +993,7 @@
     "labelKey": "wifi.enterprise.ca-cert",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -1006,7 +1006,7 @@
     "labelKey": "wifi.enterprise.username",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -1019,7 +1019,7 @@
     "labelKey": "common.password",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -1032,7 +1032,7 @@
     "labelKey": "wifi.panel.show-password",
     "descriptionKey": null,
     "widget": "NCheckbox",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -1045,7 +1045,7 @@
     "labelKey": "wifi.panel.hidden-network",
     "descriptionKey": null,
     "widget": "NCheckbox",
-    "tab": 34,
+    "tab": 32,
     "tabLabel": "panels.connections.title",
     "subTab": 0,
     "group": "wifi",
@@ -1058,7 +1058,7 @@
     "labelKey": "common.position",
     "descriptionKey": "panels.control-center.position-description",
     "widget": "NComboBox",
-    "tab": 8,
+    "tab": 18,
     "tabLabel": "panels.control-center.title",
     "subTab": 0,
     "group": "appearance",
@@ -1069,7 +1069,7 @@
     "labelKey": "panels.control-center.system-monitor-disk-path-label",
     "descriptionKey": "panels.control-center.system-monitor-disk-path-description",
     "widget": "NComboBox",
-    "tab": 8,
+    "tab": 18,
     "tabLabel": "panels.control-center.title",
     "subTab": 0,
     "group": "appearance",
@@ -1080,7 +1080,7 @@
     "labelKey": "panels.general.profile-select-avatar",
     "descriptionKey": null,
     "widget": "NSettingsSection",
-    "tab": 8,
+    "tab": 18,
     "tabLabel": "panels.control-center.title",
     "subTab": 3,
     "group": "profile",
@@ -1091,7 +1091,7 @@
     "labelKey": "panels.desktop-widgets.enabled-label",
     "descriptionKey": "panels.desktop-widgets.enabled-description",
     "widget": "NToggle",
-    "tab": 7,
+    "tab": 10,
     "tabLabel": "panels.desktop-widgets.title",
     "subTab": null,
     "sectionLabel": "settings.sidebar.workspace"
@@ -1100,7 +1100,7 @@
     "labelKey": "panels.desktop-widgets.overview-enabled-label",
     "descriptionKey": "panels.desktop-widgets.overview-enabled-description",
     "widget": "NToggle",
-    "tab": 7,
+    "tab": 10,
     "tabLabel": "panels.desktop-widgets.title",
     "subTab": null,
     "sectionLabel": "settings.sidebar.workspace"
@@ -1109,183 +1109,183 @@
     "labelKey": "panels.display.monitors-backlight-device-label",
     "descriptionKey": "panels.display.monitors-backlight-device-description",
     "widget": "NComboBox",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 0,
     "group": "brightness",
     "subTabLabel": "common.brightness",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.monitors-brightness-step-label",
     "descriptionKey": "panels.display.monitors-brightness-step-description",
     "widget": "NSpinBox",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 0,
     "group": "brightness",
     "subTabLabel": "common.brightness",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.monitors-enforce-minimum-label",
     "descriptionKey": "panels.display.monitors-enforce-minimum-description",
     "widget": "NToggle",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 0,
     "group": "brightness",
     "subTabLabel": "common.brightness",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.monitors-external-brightness-label",
     "descriptionKey": "panels.display.monitors-external-brightness-description",
     "widget": "NToggle",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 0,
     "group": "brightness",
     "subTabLabel": "common.brightness",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.monitor-layout-enable-label",
     "descriptionKey": "panels.display.monitor-layout-enable-description",
     "widget": "NToggle",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 2,
     "group": "layout",
     "subTabLabel": "panels.display.monitor-layout-group",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.monitor-layout-mirror-label",
     "descriptionKey": "panels.display.monitor-layout-mirror-description",
     "widget": "NComboBox",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 2,
     "group": "layout",
     "subTabLabel": "panels.display.monitor-layout-group",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.monitor-layout-resolution-label",
     "descriptionKey": "panels.display.monitor-layout-resolution-description",
     "widget": "NComboBox",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 2,
     "group": "layout",
     "subTabLabel": "panels.display.monitor-layout-group",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.monitor-layout-scale-label",
     "descriptionKey": "panels.display.monitor-layout-scale-description",
     "widget": "NComboBox",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 2,
     "group": "layout",
     "subTabLabel": "panels.display.monitor-layout-group",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.monitor-layout-rotation-label",
     "descriptionKey": "panels.display.monitor-layout-rotation-description",
     "widget": "NComboBox",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 2,
     "group": "layout",
     "subTabLabel": "panels.display.monitor-layout-group",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.monitor-layout-x-label",
     "descriptionKey": null,
     "widget": "NValueSlider",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 2,
     "group": "layout",
     "subTabLabel": "panels.display.monitor-layout-group",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.monitor-layout-y-label",
     "descriptionKey": null,
     "widget": "NValueSlider",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 2,
     "group": "layout",
     "subTabLabel": "panels.display.monitor-layout-group",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.night-light-enable-label",
     "descriptionKey": "panels.display.night-light-enable-description",
     "widget": "NToggle",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 1,
     "group": "night-light",
     "subTabLabel": "common.night-light",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.night-light-temperature-night",
     "descriptionKey": "panels.display.night-light-temperature-night-description",
     "widget": "NLabel",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 1,
     "group": "night-light",
     "subTabLabel": "common.night-light",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.night-light-temperature-day",
     "descriptionKey": "panels.display.night-light-temperature-day-description",
     "widget": "NLabel",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 1,
     "group": "night-light",
     "subTabLabel": "common.night-light",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.night-light-auto-schedule-label",
     "descriptionKey": "panels.display.night-light-auto-schedule-description",
     "widget": "NToggle",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 1,
     "group": "night-light",
     "subTabLabel": "common.night-light",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.display.night-light-force-activation-label",
     "descriptionKey": "panels.display.night-light-force-activation-description",
     "widget": "NToggle",
-    "tab": 33,
+    "tab": 30,
     "tabLabel": "panels.display.title",
     "subTab": 1,
     "group": "night-light",
     "subTabLabel": "common.night-light",
-    "sectionLabel": "common.devices"
+    "sectionLabel": "settings.sidebar.media"
   },
   {
     "labelKey": "panels.dock.enabled-label",
     "descriptionKey": "panels.dock.enabled-description",
     "widget": "NToggle",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1296,7 +1296,7 @@
     "labelKey": "panels.dock.appearance-position-label",
     "descriptionKey": "panels.dock.appearance-position-description",
     "widget": "NComboBox",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1307,7 +1307,7 @@
     "labelKey": "panels.dock.appearance-type-label",
     "descriptionKey": "panels.dock.appearance-type-description",
     "widget": "NComboBox",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1318,7 +1318,7 @@
     "labelKey": "panels.display.title",
     "descriptionKey": "panels.dock.appearance-display-description",
     "widget": "NComboBox",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1332,7 +1332,7 @@
     "labelKey": "panels.dock.appearance-sit-on-frame-label",
     "descriptionKey": "panels.dock.appearance-sit-on-frame-description",
     "widget": "NToggle",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1346,7 +1346,7 @@
     "labelKey": "panels.dock.appearance-dock-indicator-label",
     "descriptionKey": "panels.dock.appearance-dock-indicator-description",
     "widget": "NToggle",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1357,7 +1357,7 @@
     "labelKey": "panels.dock.appearance-indicator-thickness-label",
     "descriptionKey": "panels.dock.appearance-indicator-thickness-description",
     "widget": "NToggle",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1371,7 +1371,7 @@
     "labelKey": "panels.dock.appearance-indicator-color-label",
     "descriptionKey": "panels.dock.appearance-indicator-color-description",
     "widget": "NColorChoice",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1385,7 +1385,7 @@
     "labelKey": "panels.dock.appearance-indicator-opacity-label",
     "descriptionKey": "panels.dock.appearance-indicator-opacity-description",
     "widget": "NValueSlider",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1399,7 +1399,7 @@
     "labelKey": "panels.osd.background-opacity-label",
     "descriptionKey": "panels.dock.appearance-background-opacity-description",
     "widget": "NValueSlider",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1410,7 +1410,7 @@
     "labelKey": "panels.dock.appearance-dead-opacity-label",
     "descriptionKey": "panels.dock.appearance-dead-opacity-description",
     "widget": "NValueSlider",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1421,7 +1421,7 @@
     "labelKey": "panels.dock.appearance-floating-distance-label",
     "descriptionKey": "panels.dock.appearance-floating-distance-description",
     "widget": "NValueSlider",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1435,7 +1435,7 @@
     "labelKey": "panels.dock.appearance-icon-size-label",
     "descriptionKey": "panels.dock.appearance-icon-size-description",
     "widget": "NValueSlider",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1446,7 +1446,7 @@
     "labelKey": "panels.dock.appearance-hide-show-speed-label",
     "descriptionKey": "panels.dock.appearance-hide-show-speed-description",
     "widget": "NValueSlider",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1460,7 +1460,7 @@
     "labelKey": "panels.dock.appearance-inactive-indicators-label",
     "descriptionKey": "panels.dock.appearance-inactive-indicators-description",
     "widget": "NToggle",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1471,7 +1471,7 @@
     "labelKey": "panels.dock.appearance-pinned-static-label",
     "descriptionKey": "panels.dock.appearance-pinned-static-description",
     "widget": "NToggle",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1482,7 +1482,7 @@
     "labelKey": "panels.dock.appearance-group-apps-label",
     "descriptionKey": "panels.dock.appearance-group-apps-description",
     "widget": "NToggle",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1493,7 +1493,7 @@
     "labelKey": "panels.dock.appearance-group-click-action-label",
     "descriptionKey": "panels.dock.appearance-group-click-action-description",
     "widget": "NComboBox",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1507,7 +1507,7 @@
     "labelKey": "panels.dock.appearance-group-context-menu-mode-label",
     "descriptionKey": "panels.dock.appearance-group-context-menu-mode-description",
     "widget": "NComboBox",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1521,7 +1521,7 @@
     "labelKey": "panels.dock.appearance-group-indicator-style-label",
     "descriptionKey": "panels.dock.appearance-group-indicator-style-description",
     "widget": "NComboBox",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1535,7 +1535,7 @@
     "labelKey": "panels.dock.monitors-only-same-monitor-label",
     "descriptionKey": "panels.dock.monitors-only-same-monitor-description",
     "widget": "NToggle",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1546,7 +1546,7 @@
     "labelKey": "panels.dock.appearance-colorize-icons-label",
     "descriptionKey": "panels.dock.appearance-colorize-icons-description",
     "widget": "NToggle",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1557,7 +1557,7 @@
     "labelKey": "panels.dock.appearance-show-launcher-icon-label",
     "descriptionKey": "panels.dock.appearance-show-launcher-icon-description",
     "widget": "NToggle",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1568,7 +1568,7 @@
     "labelKey": "panels.dock.appearance-launcher-position-label",
     "descriptionKey": "panels.dock.appearance-launcher-position-description",
     "widget": "NComboBox",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1582,7 +1582,7 @@
     "labelKey": "panels.dock.appearance-launcher-use-distro-logo-label",
     "descriptionKey": "panels.dock.appearance-launcher-use-distro-logo-description",
     "widget": "NToggle",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1596,7 +1596,7 @@
     "labelKey": "panels.dock.appearance-launcher-icon-label",
     "descriptionKey": "panels.dock.appearance-launcher-icon-description",
     "widget": "NLabel",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1610,7 +1610,7 @@
     "labelKey": "common.select-icon-color",
     "descriptionKey": null,
     "widget": "NColorChoice",
-    "tab": 5,
+    "tab": 8,
     "tabLabel": "panels.dock.title",
     "subTab": 0,
     "group": "appearance",
@@ -1619,6 +1619,16 @@
     "visibleWhen": [
       "Settings.data.dock.showLauncherIcon"
     ]
+  },
+  {
+    "labelKey": "panels.general.overview-quick-access",
+    "descriptionKey": null,
+    "widget": "NSettingsSection",
+    "tab": 0,
+    "tabLabel": "common.general",
+    "subTab": 0,
+    "group": "basics",
+    "subTabLabel": "panels.general.tab-basics"
   },
   {
     "labelKey": "panels.general.profile-picture-label",
@@ -1644,17 +1654,79 @@
     "labelKey": "panels.general.keybinds-title",
     "descriptionKey": "panels.general.keybinds-description",
     "widget": "NLabel",
-    "tab": 0,
-    "tabLabel": "common.general",
-    "subTab": 1,
-    "group": "keybinds",
-    "subTabLabel": "panels.general.tab-keybinds"
+    "tab": 23,
+    "tabLabel": "settings.sidebar.hydra",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts"
+  },
+  {
+    "labelKey": "panels.general.keybinds-up",
+    "descriptionKey": null,
+    "widget": "NKeybindRecorder",
+    "tab": 23,
+    "tabLabel": "settings.sidebar.hydra",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts"
+  },
+  {
+    "labelKey": "panels.general.keybinds-down",
+    "descriptionKey": null,
+    "widget": "NKeybindRecorder",
+    "tab": 23,
+    "tabLabel": "settings.sidebar.hydra",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts"
+  },
+  {
+    "labelKey": "panels.general.keybinds-left",
+    "descriptionKey": null,
+    "widget": "NKeybindRecorder",
+    "tab": 23,
+    "tabLabel": "settings.sidebar.hydra",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts"
+  },
+  {
+    "labelKey": "panels.general.keybinds-right",
+    "descriptionKey": null,
+    "widget": "NKeybindRecorder",
+    "tab": 23,
+    "tabLabel": "settings.sidebar.hydra",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts"
+  },
+  {
+    "labelKey": "panels.general.keybinds-enter",
+    "descriptionKey": null,
+    "widget": "NKeybindRecorder",
+    "tab": 23,
+    "tabLabel": "settings.sidebar.hydra",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts"
+  },
+  {
+    "labelKey": "panels.general.keybinds-escape",
+    "descriptionKey": null,
+    "widget": "NKeybindRecorder",
+    "tab": 23,
+    "tabLabel": "settings.sidebar.hydra",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts"
+  },
+  {
+    "labelKey": "panels.general.keybinds-remove",
+    "descriptionKey": null,
+    "widget": "NKeybindRecorder",
+    "tab": 23,
+    "tabLabel": "settings.sidebar.hydra",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts"
   },
   {
     "labelKey": "panels.hooks.system-hooks-enable-label",
     "descriptionKey": "panels.hooks.system-hooks-enable-description",
     "widget": "NToggle",
-    "tab": 38,
+    "tab": 42,
     "tabLabel": "panels.hooks.title",
     "subTab": 0,
     "group": "general",
@@ -1665,7 +1737,7 @@
     "labelKey": "panels.hooks.info-parameters-label",
     "descriptionKey": "panels.hooks.info-parameters-description",
     "widget": "NLabel",
-    "tab": 38,
+    "tab": 42,
     "tabLabel": "panels.hooks.title",
     "subTab": 0,
     "group": "general",
@@ -1676,7 +1748,7 @@
     "labelKey": "panels.hooks.hydra-started-label",
     "descriptionKey": "panels.hooks.hydra-started-description",
     "widget": "HookRow",
-    "tab": 38,
+    "tab": 42,
     "tabLabel": "panels.hooks.title",
     "subTab": 1,
     "group": "hooks",
@@ -1687,7 +1759,7 @@
     "labelKey": "panels.hooks.session-label",
     "descriptionKey": "panels.hooks.session-description",
     "widget": "HookRow",
-    "tab": 38,
+    "tab": 42,
     "tabLabel": "panels.hooks.title",
     "subTab": 1,
     "group": "hooks",
@@ -1698,7 +1770,7 @@
     "labelKey": "common.appearance",
     "descriptionKey": "panels.hooks.wallpaper-changed-description",
     "widget": "NSettingsSection",
-    "tab": 38,
+    "tab": 42,
     "tabLabel": "panels.hooks.title",
     "subTab": 1,
     "group": "hooks",
@@ -1709,7 +1781,7 @@
     "labelKey": "panels.hooks.wallpaper-changed-label",
     "descriptionKey": "panels.hooks.wallpaper-changed-description",
     "widget": "HookRow",
-    "tab": 38,
+    "tab": 42,
     "tabLabel": "panels.hooks.title",
     "subTab": 1,
     "group": "hooks",
@@ -1720,7 +1792,7 @@
     "labelKey": "panels.hooks.color-generation-label",
     "descriptionKey": "panels.hooks.color-generation-description",
     "widget": "HookRow",
-    "tab": 38,
+    "tab": 42,
     "tabLabel": "panels.hooks.title",
     "subTab": 1,
     "group": "hooks",
@@ -1731,7 +1803,7 @@
     "labelKey": "panels.hooks.theme-changed-label",
     "descriptionKey": "panels.hooks.theme-changed-description",
     "widget": "HookRow",
-    "tab": 38,
+    "tab": 42,
     "tabLabel": "panels.hooks.title",
     "subTab": 1,
     "group": "hooks",
@@ -1742,7 +1814,7 @@
     "labelKey": "panels.hooks.screen-lock-label",
     "descriptionKey": "panels.hooks.screen-lock-description",
     "widget": "HookRow",
-    "tab": 38,
+    "tab": 42,
     "tabLabel": "panels.hooks.title",
     "subTab": 1,
     "group": "hooks",
@@ -1753,7 +1825,7 @@
     "labelKey": "panels.hooks.screen-unlock-label",
     "descriptionKey": "panels.hooks.screen-unlock-description",
     "widget": "HookRow",
-    "tab": 38,
+    "tab": 42,
     "tabLabel": "panels.hooks.title",
     "subTab": 1,
     "group": "hooks",
@@ -1764,7 +1836,7 @@
     "labelKey": "panels.hooks.performance-mode-enabled-label",
     "descriptionKey": "panels.hooks.performance-mode-enabled-description",
     "widget": "HookRow",
-    "tab": 38,
+    "tab": 42,
     "tabLabel": "panels.hooks.title",
     "subTab": 1,
     "group": "hooks",
@@ -1775,7 +1847,7 @@
     "labelKey": "panels.hooks.performance-mode-disabled-label",
     "descriptionKey": "panels.hooks.performance-mode-disabled-description",
     "widget": "HookRow",
-    "tab": 38,
+    "tab": 42,
     "tabLabel": "panels.hooks.title",
     "subTab": 1,
     "group": "hooks",
@@ -1786,7 +1858,7 @@
     "labelKey": "panels.idle.enable-label",
     "descriptionKey": "panels.idle.enable-description",
     "widget": "NToggle",
-    "tab": 31,
+    "tab": 35,
     "tabLabel": "panels.idle.title",
     "subTab": 0,
     "group": "behavior",
@@ -1797,7 +1869,7 @@
     "labelKey": "panels.idle.status-label",
     "descriptionKey": "panels.idle.status-description",
     "widget": "NLabel",
-    "tab": 31,
+    "tab": 35,
     "tabLabel": "panels.idle.title",
     "subTab": 0,
     "group": "behavior",
@@ -1811,7 +1883,7 @@
     "labelKey": "panels.idle.timeouts-label",
     "descriptionKey": "panels.idle.timeouts-description",
     "widget": "NSettingsSection",
-    "tab": 31,
+    "tab": 35,
     "tabLabel": "panels.idle.title",
     "subTab": 0,
     "group": "behavior",
@@ -1822,7 +1894,7 @@
     "labelKey": "panels.idle.fade-duration-label",
     "descriptionKey": "panels.idle.fade-duration-description",
     "widget": "NSpinBox",
-    "tab": 31,
+    "tab": 35,
     "tabLabel": "panels.idle.title",
     "subTab": 0,
     "group": "behavior",
@@ -1833,7 +1905,7 @@
     "labelKey": "panels.idle.custom-label",
     "descriptionKey": "panels.idle.custom-description",
     "widget": "NLabel",
-    "tab": 31,
+    "tab": 35,
     "tabLabel": "panels.idle.title",
     "subTab": 1,
     "group": "custom",
@@ -1844,7 +1916,7 @@
     "labelKey": "panels.launcher.settings-clipboard-history-label",
     "descriptionKey": "panels.launcher.settings-clipboard-history-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 3,
     "group": "clipboard",
@@ -1855,7 +1927,7 @@
     "labelKey": "panels.launcher.settings-clip-preview-label",
     "descriptionKey": "panels.launcher.settings-clip-preview-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 3,
     "group": "clipboard",
@@ -1866,7 +1938,7 @@
     "labelKey": "panels.launcher.settings-clip-wrap-text-label",
     "descriptionKey": "panels.launcher.settings-clip-wrap-text-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 3,
     "group": "clipboard",
@@ -1877,7 +1949,7 @@
     "labelKey": "panels.launcher.settings-auto-paste-label",
     "descriptionKey": "panels.launcher.settings-auto-paste-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 3,
     "group": "clipboard",
@@ -1888,7 +1960,7 @@
     "labelKey": "panels.launcher.settings-clip-smart-icons-label",
     "descriptionKey": "panels.launcher.settings-clip-smart-icons-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 3,
     "group": "clipboard",
@@ -1899,7 +1971,7 @@
     "labelKey": "panels.launcher.settings-clip-chips-label",
     "descriptionKey": "panels.launcher.settings-clip-chips-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 3,
     "group": "clipboard",
@@ -1910,7 +1982,7 @@
     "labelKey": "panels.launcher.settings-clipboard-watch-text-label",
     "descriptionKey": "panels.launcher.settings-clipboard-watch-text-description",
     "widget": "NTextInput",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 3,
     "group": "clipboard",
@@ -1924,7 +1996,7 @@
     "labelKey": "panels.launcher.settings-clipboard-watch-image-label",
     "descriptionKey": "panels.launcher.settings-clipboard-watch-image-description",
     "widget": "NTextInput",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 3,
     "group": "clipboard",
@@ -1938,7 +2010,7 @@
     "labelKey": "panels.launcher.settings-terminal-command-label",
     "descriptionKey": "panels.launcher.settings-terminal-command-description",
     "widget": "NTextInput",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 4,
     "group": "execute",
@@ -1949,7 +2021,7 @@
     "labelKey": "panels.launcher.settings-custom-launch-prefix-enabled-label",
     "descriptionKey": "panels.launcher.settings-custom-launch-prefix-enabled-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 4,
     "group": "execute",
@@ -1960,7 +2032,7 @@
     "labelKey": "panels.launcher.settings-custom-launch-prefix-label",
     "descriptionKey": "panels.launcher.settings-custom-launch-prefix-description",
     "widget": "NTextInput",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 4,
     "group": "execute",
@@ -1974,7 +2046,7 @@
     "labelKey": "panels.launcher.settings-annotation-tool-label",
     "descriptionKey": "panels.launcher.settings-annotation-tool-description",
     "widget": "NTextInput",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 4,
     "group": "execute",
@@ -1985,7 +2057,7 @@
     "labelKey": "launcher-home.settings.folder-icons",
     "descriptionKey": null,
     "widget": "NComboBox",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 2,
     "group": "folders",
@@ -1996,7 +2068,7 @@
     "labelKey": "launcher-home.settings.folder-icon-size",
     "descriptionKey": "launcher-home.settings.folder-icon-size-description",
     "widget": "NValueSlider",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 2,
     "group": "folders",
@@ -2007,7 +2079,7 @@
     "labelKey": "panels.launcher.settings-overlay-layer-label",
     "descriptionKey": "panels.launcher.settings-overlay-layer-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 0,
     "group": "general",
@@ -2018,7 +2090,7 @@
     "labelKey": "panels.launcher.settings-view-mode-label",
     "descriptionKey": "panels.launcher.settings-view-mode-description",
     "widget": "NComboBox",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 0,
     "group": "general",
@@ -2029,7 +2101,7 @@
     "labelKey": "panels.launcher.settings-density-label",
     "descriptionKey": "panels.launcher.settings-density-description",
     "widget": "NComboBox",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 0,
     "group": "general",
@@ -2040,7 +2112,7 @@
     "labelKey": "panels.launcher.settings-show-categories-label",
     "descriptionKey": "panels.launcher.settings-show-categories-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 0,
     "group": "general",
@@ -2051,7 +2123,7 @@
     "labelKey": "panels.launcher.settings-icon-mode-label",
     "descriptionKey": "panels.launcher.settings-icon-mode-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 0,
     "group": "general",
@@ -2062,7 +2134,7 @@
     "labelKey": "panels.launcher.settings-show-icon-background-label",
     "descriptionKey": "panels.launcher.settings-show-icon-background-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 0,
     "group": "general",
@@ -2073,7 +2145,7 @@
     "labelKey": "panels.launcher.settings-sort-by-usage-label",
     "descriptionKey": "panels.launcher.settings-sort-by-usage-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 0,
     "group": "general",
@@ -2084,7 +2156,7 @@
     "labelKey": "panels.launcher.settings-enable-settings-search-label",
     "descriptionKey": "panels.launcher.settings-enable-settings-search-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 0,
     "group": "general",
@@ -2095,7 +2167,7 @@
     "labelKey": "panels.launcher.settings-enable-windows-search-label",
     "descriptionKey": "panels.launcher.settings-enable-windows-search-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 0,
     "group": "general",
@@ -2106,7 +2178,7 @@
     "labelKey": "panels.launcher.settings-enable-session-search-label",
     "descriptionKey": "panels.launcher.settings-enable-session-search-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 0,
     "group": "general",
@@ -2117,7 +2189,7 @@
     "labelKey": "panels.launcher.settings-ignore-mouse-input-label",
     "descriptionKey": "panels.launcher.settings-ignore-mouse-input-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 0,
     "group": "general",
@@ -2128,7 +2200,7 @@
     "labelKey": "launcher-home.settings.cover-mode",
     "descriptionKey": "launcher-home.settings.cover-mode-description",
     "widget": "NComboBox",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 1,
     "group": "hero",
@@ -2139,7 +2211,7 @@
     "labelKey": "panels.launcher.settings-cover-path-label",
     "descriptionKey": "panels.launcher.settings-cover-path-description",
     "widget": "NTextInputButton",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 1,
     "group": "hero",
@@ -2153,7 +2225,7 @@
     "labelKey": "panels.launcher.settings-cover-folder-label",
     "descriptionKey": "panels.launcher.settings-cover-folder-description",
     "widget": "NTextInputButton",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 1,
     "group": "hero",
@@ -2167,7 +2239,7 @@
     "labelKey": "panels.launcher.settings-cover-height-label",
     "descriptionKey": "panels.launcher.settings-cover-height-description",
     "widget": "NLabel",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 1,
     "group": "hero",
@@ -2181,7 +2253,7 @@
     "labelKey": "launcher-home.settings.overlay",
     "descriptionKey": "launcher-home.settings.overlay-description",
     "widget": "NLabel",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 1,
     "group": "hero",
@@ -2195,7 +2267,7 @@
     "labelKey": "launcher-home.settings.contrast",
     "descriptionKey": "launcher-home.settings.contrast-description",
     "widget": "NComboBox",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 1,
     "group": "hero",
@@ -2206,7 +2278,7 @@
     "labelKey": "launcher-home.settings.blur",
     "descriptionKey": "launcher-home.settings.blur-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 1,
     "group": "hero",
@@ -2217,7 +2289,7 @@
     "labelKey": "launcher-home.settings.blur-intensity",
     "descriptionKey": "launcher-home.settings.blur-intensity-description",
     "widget": "NValueSlider",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 1,
     "group": "hero",
@@ -2228,7 +2300,7 @@
     "labelKey": "launcher-home.settings.context",
     "descriptionKey": "launcher-home.settings.context-description",
     "widget": "NSettingsSection",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 1,
     "group": "hero",
@@ -2239,7 +2311,7 @@
     "labelKey": "launcher-home.settings.auto-rotate",
     "descriptionKey": "launcher-home.settings.auto-rotate-description",
     "widget": "NToggle",
-    "tab": 6,
+    "tab": 9,
     "tabLabel": "panels.launcher.title",
     "subTab": 1,
     "group": "hero",
@@ -2250,7 +2322,7 @@
     "labelKey": "panels.lock-screen.sddm-section-title",
     "descriptionKey": "panels.lock-screen.sddm-section-description",
     "widget": "NSettingsSection",
-    "tab": 30,
+    "tab": 34,
     "tabLabel": "panels.lock-screen.title",
     "subTab": null,
     "sectionLabel": "settings.sidebar.session-security"
@@ -2259,7 +2331,7 @@
     "labelKey": "panels.notifications.duration-respect-expire-label",
     "descriptionKey": "panels.notifications.duration-respect-expire-description",
     "widget": "NToggle",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 1,
     "group": "duration",
@@ -2270,7 +2342,7 @@
     "labelKey": "panels.notifications.duration-low-urgency-label",
     "descriptionKey": "panels.notifications.duration-low-urgency-description",
     "widget": "NValueSlider",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 1,
     "group": "duration",
@@ -2281,7 +2353,7 @@
     "labelKey": "panels.notifications.duration-normal-urgency-label",
     "descriptionKey": "panels.notifications.duration-normal-urgency-description",
     "widget": "NValueSlider",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 1,
     "group": "duration",
@@ -2292,7 +2364,7 @@
     "labelKey": "panels.notifications.duration-critical-urgency-label",
     "descriptionKey": "panels.notifications.duration-critical-urgency-description",
     "widget": "NValueSlider",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 1,
     "group": "duration",
@@ -2303,7 +2375,7 @@
     "labelKey": "panels.notifications.settings-enabled-label",
     "descriptionKey": "panels.notifications.settings-enabled-description",
     "widget": "NToggle",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 0,
     "group": "appearance",
@@ -2314,7 +2386,7 @@
     "labelKey": "tooltips.do-not-disturb-enabled",
     "descriptionKey": "panels.notifications.settings-do-not-disturb-description",
     "widget": "NToggle",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 0,
     "group": "appearance",
@@ -2325,7 +2397,7 @@
     "labelKey": "panels.notifications.settings-density-label",
     "descriptionKey": "panels.notifications.settings-density-description",
     "widget": "NComboBox",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 0,
     "group": "appearance",
@@ -2336,7 +2408,7 @@
     "labelKey": "panels.osd.always-on-top-label",
     "descriptionKey": "panels.notifications.settings-always-on-top-description",
     "widget": "NToggle",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 0,
     "group": "appearance",
@@ -2347,7 +2419,7 @@
     "labelKey": "panels.notifications.history-clear-dismiss-label",
     "descriptionKey": "panels.notifications.history-clear-dismiss-description",
     "widget": "NToggle",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 2,
     "group": "history",
@@ -2358,7 +2430,7 @@
     "labelKey": "panels.notifications.history-low-urgency-label",
     "descriptionKey": "panels.notifications.history-low-urgency-description",
     "widget": "NToggle",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 2,
     "group": "history",
@@ -2369,7 +2441,7 @@
     "labelKey": "panels.notifications.history-normal-urgency-label",
     "descriptionKey": "panels.notifications.history-normal-urgency-description",
     "widget": "NToggle",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 2,
     "group": "history",
@@ -2380,7 +2452,7 @@
     "labelKey": "panels.notifications.history-critical-urgency-label",
     "descriptionKey": "panels.notifications.history-critical-urgency-description",
     "widget": "NToggle",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 2,
     "group": "history",
@@ -2391,7 +2463,7 @@
     "labelKey": "panels.notifications.settings-markdown-label",
     "descriptionKey": "panels.notifications.settings-markdown-description",
     "widget": "NToggle",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 2,
     "group": "history",
@@ -2402,7 +2474,7 @@
     "labelKey": "panels.notifications.rules-label",
     "descriptionKey": "panels.notifications.rules-description",
     "widget": "NLabel",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 5,
     "group": "rules",
@@ -2413,7 +2485,7 @@
     "labelKey": "panels.notifications.sounds-unavailable-label",
     "descriptionKey": "panels.notifications.sounds-unavailable-description",
     "widget": "NLabel",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 3,
     "group": "sound",
@@ -2427,7 +2499,7 @@
     "labelKey": "panels.notifications.sounds-enabled-label",
     "descriptionKey": "panels.notifications.sounds-enabled-description",
     "widget": "NToggle",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 3,
     "group": "sound",
@@ -2438,7 +2510,7 @@
     "labelKey": "panels.notifications.sounds-volume-label",
     "descriptionKey": "panels.notifications.sounds-volume-description",
     "widget": "NValueSlider",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 3,
     "group": "sound",
@@ -2449,7 +2521,7 @@
     "labelKey": "panels.notifications.sounds-separate-label",
     "descriptionKey": "panels.notifications.sounds-separate-description",
     "widget": "NToggle",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 3,
     "group": "sound",
@@ -2460,7 +2532,7 @@
     "labelKey": "panels.notifications.sounds-files-unified-label",
     "descriptionKey": "panels.notifications.sounds-files-unified-description",
     "widget": "NLabel",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 3,
     "group": "sound",
@@ -2474,7 +2546,7 @@
     "labelKey": "panels.notifications.sounds-files-low-label",
     "descriptionKey": "panels.notifications.sounds-files-low-description",
     "widget": "NLabel",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 3,
     "group": "sound",
@@ -2488,7 +2560,7 @@
     "labelKey": "panels.notifications.sounds-files-normal-label",
     "descriptionKey": "panels.notifications.sounds-files-normal-description",
     "widget": "NLabel",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 3,
     "group": "sound",
@@ -2502,7 +2574,7 @@
     "labelKey": "panels.notifications.sounds-files-critical-label",
     "descriptionKey": "panels.notifications.sounds-files-critical-description",
     "widget": "NLabel",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 3,
     "group": "sound",
@@ -2516,7 +2588,7 @@
     "labelKey": "panels.notifications.sounds-excluded-apps-label",
     "descriptionKey": "panels.notifications.sounds-excluded-apps-description",
     "widget": "NLabel",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 3,
     "group": "sound",
@@ -2527,7 +2599,7 @@
     "labelKey": "panels.notifications.toast-media-label",
     "descriptionKey": "panels.notifications.toast-media-description",
     "widget": "NCheckbox",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 4,
     "group": "toast",
@@ -2538,7 +2610,7 @@
     "labelKey": "panels.notifications.toast-keyboard-label",
     "descriptionKey": "panels.notifications.toast-keyboard-description",
     "widget": "NCheckbox",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 4,
     "group": "toast",
@@ -2549,7 +2621,7 @@
     "labelKey": "panels.notifications.toast-battery-label",
     "descriptionKey": "panels.notifications.toast-battery-description",
     "widget": "NCheckbox",
-    "tab": 9,
+    "tab": 19,
     "tabLabel": "common.notifications",
     "subTab": 4,
     "group": "toast",
@@ -2560,7 +2632,7 @@
     "labelKey": "panels.osd.enabled-label",
     "descriptionKey": "panels.osd.enabled-description",
     "widget": "NToggle",
-    "tab": 10,
+    "tab": 20,
     "tabLabel": "panels.osd.title",
     "subTab": 0,
     "group": "general",
@@ -2571,18 +2643,21 @@
     "labelKey": "panels.osd.title",
     "descriptionKey": "panels.osd.location-description",
     "widget": "NSettingsSection",
-    "tab": 10,
+    "tab": 20,
     "tabLabel": "panels.osd.title",
     "subTab": 0,
     "group": "general",
     "subTabLabel": "common.general",
-    "sectionLabel": "settings.sidebar.shell-interface"
+    "sectionLabel": "settings.sidebar.shell-interface",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
   },
   {
     "labelKey": "panels.osd.duration-auto-hide-label",
     "descriptionKey": "panels.osd.duration-auto-hide-description",
     "widget": "NValueSlider",
-    "tab": 10,
+    "tab": 20,
     "tabLabel": "panels.osd.title",
     "subTab": 0,
     "group": "general",
@@ -2590,10 +2665,24 @@
     "sectionLabel": "settings.sidebar.shell-interface"
   },
   {
+    "labelKey": "panels.umbriel.submap-indicator",
+    "descriptionKey": "panels.umbriel.submap-indicator-description",
+    "widget": "NToggle",
+    "tab": 20,
+    "tabLabel": "panels.osd.title",
+    "subTab": 0,
+    "group": "general",
+    "subTabLabel": "common.general",
+    "sectionLabel": "settings.sidebar.shell-interface",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
     "labelKey": "panels.osd.show-keys-enabled-label",
     "descriptionKey": "panels.osd.show-keys-enabled-description",
     "widget": "NSettingsSection",
-    "tab": 10,
+    "tab": 20,
     "tabLabel": "panels.osd.title",
     "subTab": 0,
     "group": "general",
@@ -2604,7 +2693,7 @@
     "labelKey": "panels.osd.show-keys-device-label",
     "descriptionKey": "panels.osd.show-keys-device-description",
     "widget": "NTextInput",
-    "tab": 10,
+    "tab": 20,
     "tabLabel": "panels.osd.title",
     "subTab": 0,
     "group": "general",
@@ -2615,7 +2704,7 @@
     "labelKey": "panels.osd.show-keys-position-label",
     "descriptionKey": null,
     "widget": "NComboBox",
-    "tab": 10,
+    "tab": 20,
     "tabLabel": "panels.osd.title",
     "subTab": 0,
     "group": "general",
@@ -2626,7 +2715,7 @@
     "labelKey": "panels.osd.show-keys-hide-delay-label",
     "descriptionKey": null,
     "widget": "NValueSlider",
-    "tab": 10,
+    "tab": 20,
     "tabLabel": "panels.osd.title",
     "subTab": 0,
     "group": "general",
@@ -2637,7 +2726,7 @@
     "labelKey": "panels.plugins.available-no-plugins-label",
     "descriptionKey": "panels.plugins.available-no-plugins-description",
     "widget": "NLabel",
-    "tab": 37,
+    "tab": 41,
     "tabLabel": "panels.plugins.title",
     "subTab": 1,
     "group": "available",
@@ -2648,7 +2737,7 @@
     "labelKey": "panels.plugins.auto-update",
     "descriptionKey": "panels.plugins.auto-update-description",
     "widget": "NToggle",
-    "tab": 37,
+    "tab": 41,
     "tabLabel": "panels.plugins.title",
     "subTab": 0,
     "group": "installed",
@@ -2659,7 +2748,7 @@
     "labelKey": "panels.plugins.notify-updates",
     "descriptionKey": "panels.plugins.notify-updates-description",
     "widget": "NToggle",
-    "tab": 37,
+    "tab": 41,
     "tabLabel": "panels.plugins.title",
     "subTab": 0,
     "group": "installed",
@@ -2670,7 +2759,7 @@
     "labelKey": "panels.plugins.installed-no-plugins-label",
     "descriptionKey": "panels.plugins.installed-no-plugins-description",
     "widget": "NLabel",
-    "tab": 37,
+    "tab": 41,
     "tabLabel": "panels.plugins.title",
     "subTab": 0,
     "group": "installed",
@@ -2681,7 +2770,7 @@
     "labelKey": "panels.plugins.sources-add-dialog-name",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 37,
+    "tab": 41,
     "tabLabel": "panels.plugins.title",
     "subTab": 2,
     "group": "sources",
@@ -2692,7 +2781,7 @@
     "labelKey": "panels.plugins.sources-add-dialog-url",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 37,
+    "tab": 41,
     "tabLabel": "panels.plugins.title",
     "subTab": 2,
     "group": "sources",
@@ -2703,7 +2792,7 @@
     "labelKey": "panels.location.date-time-use-analog-label",
     "descriptionKey": "panels.location.date-time-use-analog-description",
     "widget": "NToggle",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 2,
     "group": "calendar",
@@ -2714,7 +2803,7 @@
     "labelKey": "panels.location.date-time-week-numbers-label",
     "descriptionKey": "panels.location.date-time-week-numbers-description",
     "widget": "NToggle",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 2,
     "group": "calendar",
@@ -2725,7 +2814,7 @@
     "labelKey": "panels.location.date-time-show-events-label",
     "descriptionKey": "panels.location.date-time-show-events-description",
     "widget": "NToggle",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 2,
     "group": "calendar",
@@ -2736,7 +2825,7 @@
     "labelKey": "panels.location.date-time-12hour-format-label",
     "descriptionKey": "panels.location.date-time-12hour-format-description",
     "widget": "NToggle",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 1,
     "group": "date",
@@ -2747,7 +2836,7 @@
     "labelKey": "panels.location.date-time-first-day-of-week-label",
     "descriptionKey": "panels.location.date-time-first-day-of-week-description",
     "widget": "NComboBox",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 1,
     "group": "date",
@@ -2758,7 +2847,7 @@
     "labelKey": "panels.general.language-select-label",
     "descriptionKey": "panels.general.language-select-description",
     "widget": "NComboBox",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 0,
     "group": "location",
@@ -2769,7 +2858,7 @@
     "labelKey": "panels.location.auto-locate-label",
     "descriptionKey": "panels.location.auto-locate-description",
     "widget": "NToggle",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 0,
     "group": "location",
@@ -2780,7 +2869,7 @@
     "labelKey": "panels.location.location-search-label",
     "descriptionKey": "panels.location.location-search-description",
     "widget": "NTextInput",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 0,
     "group": "location",
@@ -2794,7 +2883,7 @@
     "labelKey": "panels.location.weather-enabled-label",
     "descriptionKey": "panels.location.weather-enabled-description",
     "widget": "NToggle",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 0,
     "group": "location",
@@ -2805,7 +2894,7 @@
     "labelKey": "panels.location.weather-fahrenheit-label",
     "descriptionKey": "panels.location.weather-fahrenheit-description",
     "widget": "NToggle",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 0,
     "group": "location",
@@ -2816,7 +2905,7 @@
     "labelKey": "panels.location.weather-show-effects-label",
     "descriptionKey": "panels.location.weather-show-effects-description",
     "widget": "NToggle",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 0,
     "group": "location",
@@ -2827,7 +2916,7 @@
     "labelKey": "panels.location.weather-talia-mascot-always-label",
     "descriptionKey": "panels.location.weather-talia-mascot-always-description",
     "widget": "NToggle",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 0,
     "group": "location",
@@ -2838,7 +2927,7 @@
     "labelKey": "panels.location.weather-hide-city-label",
     "descriptionKey": "panels.location.weather-hide-city-description",
     "widget": "NToggle",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 0,
     "group": "location",
@@ -2849,7 +2938,7 @@
     "labelKey": "panels.location.weather-hide-timezone-label",
     "descriptionKey": "panels.location.weather-hide-timezone-description",
     "widget": "NToggle",
-    "tab": 35,
+    "tab": 39,
     "tabLabel": "panels.region.title",
     "subTab": 0,
     "group": "location",
@@ -2860,7 +2949,7 @@
     "labelKey": "panels.security.polkit-agent-label",
     "descriptionKey": "panels.security.polkit-agent-description",
     "widget": "NToggle",
-    "tab": 29,
+    "tab": 36,
     "tabLabel": "panels.security.title",
     "subTab": null,
     "sectionLabel": "settings.sidebar.session-security"
@@ -2869,7 +2958,7 @@
     "labelKey": "panels.security.auth-position-label",
     "descriptionKey": "panels.security.auth-position-description",
     "widget": "NComboBox",
-    "tab": 29,
+    "tab": 36,
     "tabLabel": "panels.security.title",
     "subTab": null,
     "sectionLabel": "settings.sidebar.session-security"
@@ -2878,7 +2967,7 @@
     "labelKey": "panels.security.error-shake-label",
     "descriptionKey": "panels.security.error-shake-description",
     "widget": "NToggle",
-    "tab": 29,
+    "tab": 36,
     "tabLabel": "panels.security.title",
     "subTab": null,
     "sectionLabel": "settings.sidebar.session-security"
@@ -2887,7 +2976,7 @@
     "labelKey": "panels.security.auto-focus-label",
     "descriptionKey": "panels.security.auto-focus-description",
     "widget": "NToggle",
-    "tab": 29,
+    "tab": 36,
     "tabLabel": "panels.security.title",
     "subTab": null,
     "sectionLabel": "settings.sidebar.session-security"
@@ -2896,7 +2985,7 @@
     "labelKey": "panels.session-menu.show-profile-badge-label",
     "descriptionKey": "panels.session-menu.show-profile-badge-description",
     "widget": "NToggle",
-    "tab": 28,
+    "tab": 33,
     "tabLabel": "session-menu.title",
     "subTab": 0,
     "group": "general",
@@ -2907,7 +2996,7 @@
     "labelKey": "panels.session-menu.show-uptime-badge-label",
     "descriptionKey": "panels.session-menu.show-uptime-badge-description",
     "widget": "NToggle",
-    "tab": 28,
+    "tab": 33,
     "tabLabel": "session-menu.title",
     "subTab": 0,
     "group": "general",
@@ -2918,7 +3007,7 @@
     "labelKey": "panels.session-menu.cover-card-mode-label",
     "descriptionKey": "panels.session-menu.cover-card-mode-description",
     "widget": "NComboBox",
-    "tab": 28,
+    "tab": 33,
     "tabLabel": "session-menu.title",
     "subTab": 0,
     "group": "general",
@@ -2929,7 +3018,7 @@
     "labelKey": "panels.session-menu.cover-card-path-label",
     "descriptionKey": "panels.session-menu.cover-card-path-description",
     "widget": "NTextInputButton",
-    "tab": 28,
+    "tab": 33,
     "tabLabel": "session-menu.title",
     "subTab": 0,
     "group": "general",
@@ -2943,7 +3032,7 @@
     "labelKey": "panels.session-menu.show-keybinds-label",
     "descriptionKey": "panels.session-menu.show-keybinds-description",
     "widget": "NToggle",
-    "tab": 28,
+    "tab": 33,
     "tabLabel": "session-menu.title",
     "subTab": 0,
     "group": "general",
@@ -2954,7 +3043,7 @@
     "labelKey": "panels.session-menu.enable-countdown-label",
     "descriptionKey": "panels.session-menu.enable-countdown-description",
     "widget": "NToggle",
-    "tab": 28,
+    "tab": 33,
     "tabLabel": "session-menu.title",
     "subTab": 0,
     "group": "general",
@@ -2965,7 +3054,7 @@
     "labelKey": "panels.session-menu.countdown-duration-label",
     "descriptionKey": "panels.session-menu.countdown-duration-description",
     "widget": "NValueSlider",
-    "tab": 28,
+    "tab": 33,
     "tabLabel": "session-menu.title",
     "subTab": 0,
     "group": "general",
@@ -2979,7 +3068,7 @@
     "labelKey": "panels.system-monitor.enable-dgpu-monitoring-label",
     "descriptionKey": "panels.system-monitor.enable-dgpu-monitoring-description",
     "widget": "NToggle",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 0,
     "group": "general",
@@ -2990,7 +3079,7 @@
     "labelKey": "panels.system-monitor.use-custom-highlight-colors-label",
     "descriptionKey": "panels.system-monitor.use-custom-highlight-colors-description",
     "widget": "NToggle",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 0,
     "group": "general",
@@ -3001,7 +3090,7 @@
     "labelKey": "panels.system-monitor.external-monitor-label",
     "descriptionKey": "panels.system-monitor.external-monitor-description",
     "widget": "NTextInput",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 0,
     "group": "general",
@@ -3012,7 +3101,7 @@
     "labelKey": "panels.system.hydra-performance-disable-wallpaper-label",
     "descriptionKey": "panels.system.hydra-performance-disable-wallpaper-description",
     "widget": "NToggle",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 2,
     "group": "performance",
@@ -3023,7 +3112,7 @@
     "labelKey": "panels.system.hydra-performance-disable-desktop-widgets-label",
     "descriptionKey": "panels.system.hydra-performance-disable-desktop-widgets-description",
     "widget": "NToggle",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 2,
     "group": "performance",
@@ -3034,7 +3123,7 @@
     "labelKey": "bar.system-monitor.cpu-usage-label",
     "descriptionKey": null,
     "widget": "NSettingsSection",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 1,
     "group": "thresholds",
@@ -3045,7 +3134,7 @@
     "labelKey": "panels.system-monitor.threshold-warning",
     "descriptionKey": null,
     "widget": "NSpinBox",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 1,
     "group": "thresholds",
@@ -3056,7 +3145,7 @@
     "labelKey": "panels.system-monitor.threshold-critical",
     "descriptionKey": null,
     "widget": "NSpinBox",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 1,
     "group": "thresholds",
@@ -3067,7 +3156,7 @@
     "labelKey": "bar.system-monitor.cpu-temperature-label",
     "descriptionKey": null,
     "widget": "NSettingsSection",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 1,
     "group": "thresholds",
@@ -3078,7 +3167,7 @@
     "labelKey": "panels.system-monitor.gpu-section-label",
     "descriptionKey": null,
     "widget": "NSettingsSection",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 1,
     "group": "thresholds",
@@ -3092,7 +3181,7 @@
     "labelKey": "bar.system-monitor.memory-usage-label",
     "descriptionKey": null,
     "widget": "NSettingsSection",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 1,
     "group": "thresholds",
@@ -3103,7 +3192,7 @@
     "labelKey": "bar.system-monitor.swap-usage-label",
     "descriptionKey": null,
     "widget": "NSettingsSection",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 1,
     "group": "thresholds",
@@ -3114,7 +3203,7 @@
     "labelKey": "panels.system-monitor.disk-section-label",
     "descriptionKey": null,
     "widget": "NSettingsSection",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 1,
     "group": "thresholds",
@@ -3125,7 +3214,7 @@
     "labelKey": "panels.system-monitor.disk-available-label",
     "descriptionKey": null,
     "widget": "NSettingsSection",
-    "tab": 36,
+    "tab": 40,
     "tabLabel": "system-monitor.title",
     "subTab": 1,
     "group": "thresholds",
@@ -3136,10 +3225,10 @@
     "labelKey": "studioConsent.capture-title",
     "descriptionKey": "studioConsent.capture-desc",
     "widget": "NSettingsSection",
-    "tab": 26,
+    "tab": 37,
     "tabLabel": "studio.tab-permissions",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.session-security",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3148,7 +3237,7 @@
     "labelKey": "studioAccess.diag-search-label",
     "descriptionKey": null,
     "widget": "UmbrielSearchField",
-    "tab": 27,
+    "tab": 45,
     "tabLabel": "studio.tab-diagnostics",
     "subTab": null,
     "sectionLabel": "panels.umbriel.title",
@@ -3160,10 +3249,10 @@
     "labelKey": "studioConsent.x11-title",
     "descriptionKey": "studioConsent.x11-desc",
     "widget": "NSettingsSection",
-    "tab": 26,
+    "tab": 37,
     "tabLabel": "studio.tab-permissions",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.session-security",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3172,10 +3261,46 @@
     "labelKey": "studioConsent.x11-label",
     "descriptionKey": "studioConsent.x11-allow-desc",
     "widget": "NToggle",
-    "tab": 26,
+    "tab": 37,
     "tabLabel": "studio.tab-permissions",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.session-security",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioConsent.rule-apps-label",
+    "descriptionKey": "studioConsent.rule-apps-desc",
+    "widget": "NText",
+    "tab": 37,
+    "tabLabel": "studio.tab-permissions",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.session-security",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioConsent.rule-engines-label",
+    "descriptionKey": "studioConsent.rule-engines-desc",
+    "widget": "NText",
+    "tab": 37,
+    "tabLabel": "studio.tab-permissions",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.session-security",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioConsent.rule-globals-label",
+    "descriptionKey": "studioConsent.rule-globals-desc",
+    "widget": "NText",
+    "tab": 37,
+    "tabLabel": "studio.tab-permissions",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.session-security",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3184,10 +3309,10 @@
     "labelKey": "studioConsent.shortcuts-title",
     "descriptionKey": "studioConsent.shortcuts-desc",
     "widget": "NSettingsSection",
-    "tab": 26,
+    "tab": 37,
     "tabLabel": "studio.tab-permissions",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.session-security",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3196,10 +3321,10 @@
     "labelKey": "studioConsent.sec-title",
     "descriptionKey": "studioConsent.sec-desc",
     "widget": "NSettingsSection",
-    "tab": 26,
+    "tab": 37,
     "tabLabel": "studio.tab-permissions",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.session-security",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3208,10 +3333,10 @@
     "labelKey": "studioConsent.overrides-title",
     "descriptionKey": "studioConsent.overrides-desc",
     "widget": "NSettingsSection",
-    "tab": 26,
+    "tab": 37,
     "tabLabel": "studio.tab-permissions",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.session-security",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3220,10 +3345,10 @@
     "labelKey": "studioAccess.overrides-application-label",
     "descriptionKey": "studioAccess.overrides-application-description",
     "widget": "NComboBox",
-    "tab": 26,
+    "tab": 37,
     "tabLabel": "studio.tab-permissions",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.session-security",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3232,10 +3357,10 @@
     "labelKey": "studioAccess.overrides-shortcut-label",
     "descriptionKey": "studioConsent.overrides-shortcut-desc",
     "widget": "NComboBox",
-    "tab": 26,
+    "tab": 37,
     "tabLabel": "studio.tab-permissions",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.session-security",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3244,10 +3369,12 @@
     "labelKey": "studioFields.ui.animation.masterTitle",
     "descriptionKey": "studioFields.ui.animation.masterDescription",
     "widget": "NSettingsSection",
-    "tab": 23,
-    "tabLabel": "studio.tab-animation",
-    "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 0,
+    "group": "general",
+    "subTabLabel": "settings.sidebar.motion-general",
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3256,10 +3383,12 @@
     "labelKey": "studioFields.ui.animation.dragTitle",
     "descriptionKey": "studioFields.ui.animation.dragDescription",
     "widget": "NSettingsSection",
-    "tab": 23,
-    "tabLabel": "studio.tab-animation",
-    "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 2,
+    "group": "windows",
+    "subTabLabel": "settings.sidebar.motion-windows",
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3268,10 +3397,12 @@
     "labelKey": "studioFields.ui.curve.bezierTitle",
     "descriptionKey": "studioFields.ui.curve.bezierDescription",
     "widget": "NSettingsSection",
-    "tab": 23,
-    "tabLabel": "studio.tab-animation",
-    "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 4,
+    "group": "curves",
+    "subTabLabel": "settings.sidebar.motion-curves",
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3280,10 +3411,12 @@
     "labelKey": "studioFields.ui.curve.springTitle",
     "descriptionKey": "studioFields.ui.curve.springDescription",
     "widget": "NSettingsSection",
-    "tab": 23,
-    "tabLabel": "studio.tab-animation",
-    "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 4,
+    "group": "curves",
+    "subTabLabel": "settings.sidebar.motion-curves",
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3292,34 +3425,22 @@
     "labelKey": "studioFields.ui.appearance.frameTitle",
     "descriptionKey": null,
     "widget": "NSettingsSection",
-    "tab": 24,
-    "tabLabel": "studio.tab-appearance",
+    "tab": 4,
+    "tabLabel": "settings.sidebar.decoration",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
   },
   {
-    "labelKey": "studioFields.ui.appearance.shadowTitle",
-    "descriptionKey": null,
+    "labelKey": "panels.umbriel.border-gradient.title",
+    "descriptionKey": "panels.umbriel.border-gradient.description",
     "widget": "NSettingsSection",
-    "tab": 24,
-    "tabLabel": "studio.tab-appearance",
+    "tab": 4,
+    "tabLabel": "settings.sidebar.decoration",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "studioFields.ui.appearance.blurTitle",
-    "descriptionKey": null,
-    "widget": "NSettingsSection",
-    "tab": 24,
-    "tabLabel": "studio.tab-appearance",
-    "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3328,10 +3449,10 @@
     "labelKey": "studioFields.ui.appearance.titleBarTitle",
     "descriptionKey": null,
     "widget": "NSettingsSection",
-    "tab": 24,
-    "tabLabel": "studio.tab-appearance",
+    "tab": 4,
+    "tabLabel": "settings.sidebar.decoration",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3340,10 +3461,10 @@
     "labelKey": "studioFields.ui.appearance.tabBarTitle",
     "descriptionKey": "studioFields.ui.appearance.tabBarDescription",
     "widget": "NSettingsSection",
-    "tab": 24,
-    "tabLabel": "studio.tab-appearance",
+    "tab": 4,
+    "tabLabel": "settings.sidebar.decoration",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3352,10 +3473,34 @@
     "labelKey": "studioFields.ui.appearance.colorsTitle",
     "descriptionKey": null,
     "widget": "NSettingsSection",
-    "tab": 24,
-    "tabLabel": "studio.tab-appearance",
+    "tab": 4,
+    "tabLabel": "settings.sidebar.decoration",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.appearance.shadowTitle",
+    "descriptionKey": null,
+    "widget": "NSettingsSection",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.appearance.blurTitle",
+    "descriptionKey": null,
+    "widget": "NSettingsSection",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3364,10 +3509,70 @@
     "labelKey": "studioFields.ui.effects.activeTitle",
     "descriptionKey": "studioFields.ui.effects.activeDescription",
     "widget": "NSettingsSection",
-    "tab": 24,
-    "tabLabel": "studio.tab-appearance",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.effectsLibrary.title",
+    "descriptionKey": "panels.umbriel.effectsLibrary.description",
+    "widget": "NSettingsSection",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.effectsLibrary.searchLabel",
+    "descriptionKey": null,
+    "widget": "NTextInput",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.effectsLibrary.kindFilterLabel",
+    "descriptionKey": null,
+    "widget": "NComboBox",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.effectsTryOn.paletteBrightnessLabel",
+    "descriptionKey": "panels.umbriel.effectsTryOn.paletteBrightnessDescription",
+    "widget": "NValueSlider",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.effectsLibrary.applySlotLabel",
+    "descriptionKey": null,
+    "widget": "NComboBox",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3376,10 +3581,10 @@
     "labelKey": "studioFields.ui.effects.presetsTitle",
     "descriptionKey": "studioFields.ui.effects.presetsDescription",
     "widget": "NSettingsSection",
-    "tab": 24,
-    "tabLabel": "studio.tab-appearance",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3388,10 +3593,106 @@
     "labelKey": "studioFields.ui.effects.poolsTitle",
     "descriptionKey": "studioFields.ui.effects.poolsDescription",
     "widget": "NSettingsSection",
-    "tab": 24,
-    "tabLabel": "studio.tab-appearance",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.curveControlPoint1X",
+    "descriptionKey": "studioFields.ui.curveControlPointXDescription",
+    "widget": "UmbrielFieldCurveNumber",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 4,
+    "group": "curves",
+    "subTabLabel": "settings.sidebar.motion-curves",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.curveControlPoint1Y",
+    "descriptionKey": "studioFields.ui.curveControlPointYDescription",
+    "widget": "UmbrielFieldCurveNumber",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 4,
+    "group": "curves",
+    "subTabLabel": "settings.sidebar.motion-curves",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.curveControlPoint2X",
+    "descriptionKey": "studioFields.ui.curveControlPointXDescription",
+    "widget": "UmbrielFieldCurveNumber",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 4,
+    "group": "curves",
+    "subTabLabel": "settings.sidebar.motion-curves",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.curveControlPoint2Y",
+    "descriptionKey": "studioFields.ui.curveControlPointYDescription",
+    "widget": "UmbrielFieldCurveNumber",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 4,
+    "group": "curves",
+    "subTabLabel": "settings.sidebar.motion-curves",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.curve.newNameLabel",
+    "descriptionKey": "studioFields.ui.curve.newNameDescription",
+    "widget": "NTextInput",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 4,
+    "group": "curves",
+    "subTabLabel": "settings.sidebar.motion-curves",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.curve.renameLabel",
+    "descriptionKey": "studioFields.ui.curve.renameDescription",
+    "widget": "UmbrielFieldTextValue",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 4,
+    "group": "curves",
+    "subTabLabel": "settings.sidebar.motion-curves",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.labels.buttons",
+    "descriptionKey": "studioFields.ui.appearance.buttonsOrderDescription",
+    "widget": "NLabel",
+    "tab": 4,
+    "tabLabel": "settings.sidebar.decoration",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3400,10 +3701,10 @@
     "labelKey": "studioFields.ui.input.devicesTitle",
     "descriptionKey": "studioFields.ui.input.devicesDescription",
     "widget": "NSettingsSection",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 29,
+    "tabLabel": "settings.sidebar.special",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3412,10 +3713,106 @@
     "labelKey": "studioFields.ui.input.manualDeviceLabel",
     "descriptionKey": "studioFields.ui.input.manualDeviceDescription",
     "widget": "NTextInput",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 29,
+    "tabLabel": "settings.sidebar.special",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.newNameLabel",
+    "descriptionKey": "studioFields.ui.effects.newNameDescription",
+    "widget": "NTextInput",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.newKindLabel",
+    "descriptionKey": null,
+    "widget": "NComboBox",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.input.directionUp",
+    "descriptionKey": null,
+    "widget": "NText",
+    "tab": 27,
+    "tabLabel": "settings.sidebar.touchpad",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.input",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.input.directionDown",
+    "descriptionKey": null,
+    "widget": "NText",
+    "tab": 27,
+    "tabLabel": "settings.sidebar.touchpad",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.input",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.input.directionLeft",
+    "descriptionKey": null,
+    "widget": "NText",
+    "tab": 27,
+    "tabLabel": "settings.sidebar.touchpad",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.input",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.input.directionRight",
+    "descriptionKey": null,
+    "widget": "NText",
+    "tab": 27,
+    "tabLabel": "settings.sidebar.touchpad",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.input",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.input.gesturesThree",
+    "descriptionKey": "studioFields.ui.input.gesturesThreeDescription",
+    "widget": "NText",
+    "tab": 27,
+    "tabLabel": "settings.sidebar.touchpad",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.input",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.input.gesturesFour",
+    "descriptionKey": "studioFields.ui.input.gesturesFourDescription",
+    "widget": "NText",
+    "tab": 27,
+    "tabLabel": "settings.sidebar.touchpad",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3424,10 +3821,10 @@
     "labelKey": "studioFields.ui.keyboard.layoutLabel",
     "descriptionKey": "studioFields.ui.keyboard.layoutDescription",
     "widget": "NComboBox",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 25,
+    "tabLabel": "settings.sidebar.keyboard",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3436,10 +3833,10 @@
     "labelKey": "studioFields.ui.keyboard.variantLabel",
     "descriptionKey": "studioFields.ui.keyboard.variantDescription",
     "widget": "NComboBox",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 25,
+    "tabLabel": "settings.sidebar.keyboard",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3448,10 +3845,226 @@
     "labelKey": "studioFields.ui.keyboard.modelLabel",
     "descriptionKey": "studioFields.ui.keyboard.modelDescription",
     "widget": "NComboBox",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 25,
+    "tabLabel": "settings.sidebar.keyboard",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.keyboard.manualLayout",
+    "descriptionKey": "studioFields.ui.keyboard.manualLayoutDescription",
+    "widget": "UmbrielFieldTextValue",
+    "tab": 25,
+    "tabLabel": "settings.sidebar.keyboard",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.input",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.keyboard.manualVariant",
+    "descriptionKey": "studioFields.ui.keyboard.manualVariantDescription",
+    "widget": "UmbrielFieldTextValue",
+    "tab": 25,
+    "tabLabel": "settings.sidebar.keyboard",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.input",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.keyboard.manualModel",
+    "descriptionKey": "studioFields.ui.keyboard.manualModelDescription",
+    "widget": "UmbrielFieldTextValue",
+    "tab": 25,
+    "tabLabel": "settings.sidebar.keyboard",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.input",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.keyboard.manualOptions",
+    "descriptionKey": "studioFields.ui.keyboard.manualOptionsDescription",
+    "widget": "UmbrielFieldTextValue",
+    "tab": 25,
+    "tabLabel": "settings.sidebar.keyboard",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.input",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.poolKindLabel",
+    "descriptionKey": "studioFields.ui.effects.poolKindDescription",
+    "widget": "NComboBox",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.poolSelectionLabel",
+    "descriptionKey": "studioFields.ui.effects.poolSelectionDescription",
+    "widget": "NComboBox",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.kindLabel",
+    "descriptionKey": "studioFields.ui.effects.kindDescription",
+    "widget": "NComboBox",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.shaderLabel",
+    "descriptionKey": "studioFields.ui.effects.shaderDescription",
+    "widget": "NLabel",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.paletteLabel",
+    "descriptionKey": "studioFields.ui.effects.paletteDescription",
+    "widget": "NToggle",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.paddingLabel",
+    "descriptionKey": "studioFields.ui.effects.paddingDescription",
+    "widget": "NValueSlider",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.speedLabel",
+    "descriptionKey": "studioFields.ui.effects.speedDescription",
+    "widget": "NValueSlider",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.animatedLabel",
+    "descriptionKey": "studioFields.ui.effects.animatedDescription",
+    "widget": "NToggle",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.overlayLabel",
+    "descriptionKey": "studioFields.ui.effects.overlayDescription",
+    "widget": "NComboBox",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.lightLabel",
+    "descriptionKey": "studioFields.ui.effects.lightDescription",
+    "widget": "NToggle",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.lightSpreadLabel",
+    "descriptionKey": "studioFields.ui.effects.lightSpreadDescription",
+    "widget": "NValueSlider",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.lightIntensityLabel",
+    "descriptionKey": "studioFields.ui.effects.lightIntensityDescription",
+    "widget": "NValueSlider",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.lightThresholdLabel",
+    "descriptionKey": "studioFields.ui.effects.lightThresholdDescription",
+    "widget": "NValueSlider",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.effects.radiusLabel",
+    "descriptionKey": "studioFields.ui.effects.radiusDescription",
+    "widget": "NValueSlider",
+    "tab": 6,
+    "tabLabel": "settings.sidebar.effects",
+    "subTab": null,
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3460,10 +4073,10 @@
     "labelKey": "studioFields.ui.input.scrollFactorPerAxis",
     "descriptionKey": "studioFields.ui.input.scrollFactorPerAxisDescription",
     "widget": "NToggle",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 26,
+    "tabLabel": "settings.sidebar.mouse",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3472,10 +4085,10 @@
     "labelKey": "studioFields.ui.input.scrollFactorUniform",
     "descriptionKey": null,
     "widget": "NValueSlider",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 26,
+    "tabLabel": "settings.sidebar.mouse",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3484,10 +4097,10 @@
     "labelKey": "studioFields.ui.input.scrollFactorHorizontal",
     "descriptionKey": null,
     "widget": "NValueSlider",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 26,
+    "tabLabel": "settings.sidebar.mouse",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3496,10 +4109,38 @@
     "labelKey": "studioFields.ui.input.scrollFactorVertical",
     "descriptionKey": null,
     "widget": "NValueSlider",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 26,
+    "tabLabel": "settings.sidebar.mouse",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.curveSpringDamping",
+    "descriptionKey": "studioFields.ui.curveSpringDampingDescription",
+    "widget": "UmbrielFieldCurveNumber",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 4,
+    "group": "curves",
+    "subTabLabel": "settings.sidebar.motion-curves",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.ui.curveSpringStiffness",
+    "descriptionKey": "studioFields.ui.curveSpringStiffnessDescription",
+    "widget": "UmbrielFieldCurveNumber",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 4,
+    "group": "curves",
+    "subTabLabel": "settings.sidebar.motion-curves",
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3509,9 +4150,9 @@
     "descriptionKey": "panels.umbriel.focus-follows-mouse-description",
     "widget": "NSettingsSection",
     "tab": 14,
-    "tabLabel": "panels.umbriel.tab-focus",
+    "tabLabel": "settings.sidebar.focus",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3521,9 +4162,9 @@
     "descriptionKey": "panels.umbriel.focus-follows-mouse-description",
     "widget": "NComboBox",
     "tab": 14,
-    "tabLabel": "panels.umbriel.tab-focus",
+    "tabLabel": "settings.sidebar.focus",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3533,9 +4174,9 @@
     "descriptionKey": "panels.umbriel.focus-hover-raises-description",
     "widget": "NToggle",
     "tab": 14,
-    "tabLabel": "panels.umbriel.tab-focus",
+    "tabLabel": "settings.sidebar.focus",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3545,9 +4186,9 @@
     "descriptionKey": "panels.umbriel.focus-hover-raise-delay-description",
     "widget": "NValueSlider",
     "tab": 14,
-    "tabLabel": "panels.umbriel.tab-focus",
+    "tabLabel": "settings.sidebar.focus",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3557,9 +4198,9 @@
     "descriptionKey": "panels.umbriel.focus-refocus-raises-description",
     "widget": "NToggle",
     "tab": 14,
-    "tabLabel": "panels.umbriel.tab-focus",
+    "tabLabel": "settings.sidebar.focus",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3569,9 +4210,9 @@
     "descriptionKey": "panels.umbriel.focus-max-scroll-enabled-description",
     "widget": "NSettingsSection",
     "tab": 14,
-    "tabLabel": "panels.umbriel.tab-focus",
+    "tabLabel": "settings.sidebar.focus",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3581,9 +4222,9 @@
     "descriptionKey": "panels.umbriel.focus-max-scroll-enabled-description",
     "widget": "NToggle",
     "tab": 14,
-    "tabLabel": "panels.umbriel.tab-focus",
+    "tabLabel": "settings.sidebar.focus",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3593,7 +4234,139 @@
     "descriptionKey": "panels.umbriel.focus-max-scroll-description",
     "widget": "NValueSlider",
     "tab": 14,
-    "tabLabel": "panels.umbriel.tab-focus",
+    "tabLabel": "settings.sidebar.focus",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.windows",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.general.behavior-title",
+    "descriptionKey": "panels.umbriel.general.behavior-description",
+    "widget": "NSettingsSection",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.general.xwayland-title",
+    "descriptionKey": "panels.umbriel.general.xwayland-description",
+    "widget": "NSettingsSection",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.general.compatibility-title",
+    "descriptionKey": "panels.umbriel.general.compatibility-description",
+    "widget": "NSettingsSection",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.general.commands-title",
+    "descriptionKey": "panels.umbriel.general.commands-description",
+    "widget": "NSettingsSection",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.labels.autostart",
+    "descriptionKey": "studioFields.descriptions.autostart",
+    "widget": "UmbrielGeneralListField",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.labels.lid_close",
+    "descriptionKey": "studioFields.descriptions.lid_close",
+    "widget": "UmbrielGeneralCommandField",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.labels.lid_open",
+    "descriptionKey": "studioFields.descriptions.lid_open",
+    "widget": "UmbrielGeneralCommandField",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.general.drm-title",
+    "descriptionKey": "panels.umbriel.general.drm-description",
+    "widget": "NSettingsSection",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.labels.ignored_devices",
+    "descriptionKey": "studioFields.descriptions.ignored_devices",
+    "widget": "UmbrielGeneralListField",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioFields.labels.ignored_pci_addresses",
+    "descriptionKey": "studioFields.descriptions.ignored_pci_addresses",
+    "widget": "UmbrielGeneralListField",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.general.environment-title",
+    "descriptionKey": "panels.umbriel.general.environment-description",
+    "widget": "NSettingsSection",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
     "subTab": null,
     "sectionLabel": "panels.umbriel.title",
     "visibleWhen": [
@@ -3604,10 +4377,10 @@
     "labelKey": "panels.umbriel.hot-delay",
     "descriptionKey": "panels.umbriel.hot-delay-description",
     "widget": "NValueSlider",
-    "tab": 17,
+    "tab": 21,
     "tabLabel": "panels.umbriel.tab-corners",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.shell-interface",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3616,8 +4389,68 @@
     "labelKey": "panels.umbriel.hot-action",
     "descriptionKey": null,
     "widget": "UmbrielActionPicker",
-    "tab": 17,
+    "tab": 21,
     "tabLabel": "panels.umbriel.tab-corners",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shell-interface",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.includes.title",
+    "descriptionKey": "panels.umbriel.includes.description",
+    "widget": "NSettingsSection",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.includes.required-title",
+    "descriptionKey": "panels.umbriel.includes.required-description",
+    "widget": "NSettingsSection",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.includes.add-required-label",
+    "descriptionKey": "panels.umbriel.includes.add-required-description",
+    "widget": "NTextInput",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.includes.optional-title",
+    "descriptionKey": "panels.umbriel.includes.optional-description",
+    "widget": "NSettingsSection",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
+    "subTab": null,
+    "sectionLabel": "panels.umbriel.title",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.includes.add-optional-label",
+    "descriptionKey": "panels.umbriel.includes.add-optional-description",
+    "widget": "NTextInput",
+    "tab": 43,
+    "tabLabel": "panels.umbriel.general.tab",
     "subTab": null,
     "sectionLabel": "panels.umbriel.title",
     "visibleWhen": [
@@ -3628,10 +4461,10 @@
     "labelKey": "studioFields.ui.input.keyboardTitle",
     "descriptionKey": "studioFields.ui.input.keyboardDescription",
     "widget": "NSettingsSection",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 25,
+    "tabLabel": "settings.sidebar.keyboard",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3640,10 +4473,10 @@
     "labelKey": "studioFields.ui.input.mouseTitle",
     "descriptionKey": "studioFields.ui.input.mouseDescription",
     "widget": "NSettingsSection",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 26,
+    "tabLabel": "settings.sidebar.mouse",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3652,10 +4485,10 @@
     "labelKey": "studioFields.ui.input.touchpadTitle",
     "descriptionKey": "studioFields.ui.input.touchpadDescription",
     "widget": "NSettingsSection",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 27,
+    "tabLabel": "settings.sidebar.touchpad",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3664,10 +4497,10 @@
     "labelKey": "studioFields.ui.input.tabletTitle",
     "descriptionKey": "studioFields.ui.input.tabletDescription",
     "widget": "NSettingsSection",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 29,
+    "tabLabel": "settings.sidebar.special",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3676,10 +4509,10 @@
     "labelKey": "studioFields.ui.input.tabletOutputLabel",
     "descriptionKey": "studioFields.ui.input.tabletOutputDescription",
     "widget": "NLabel",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 29,
+    "tabLabel": "settings.sidebar.special",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3688,10 +4521,10 @@
     "labelKey": "studioFields.ui.input.touchTitle",
     "descriptionKey": "studioFields.ui.input.touchDescription",
     "widget": "NSettingsSection",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 29,
+    "tabLabel": "settings.sidebar.special",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3700,10 +4533,10 @@
     "labelKey": "studioFields.ui.input.touchOutputLabel",
     "descriptionKey": "studioFields.ui.input.touchOutputDescription",
     "widget": "NLabel",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 29,
+    "tabLabel": "settings.sidebar.special",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3712,10 +4545,10 @@
     "labelKey": "studioFields.ui.input.cursorTitle",
     "descriptionKey": "studioFields.ui.input.cursorDescription",
     "widget": "NSettingsSection",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 28,
+    "tabLabel": "settings.sidebar.cursor",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3724,10 +4557,10 @@
     "labelKey": "studioFields.ui.input.pointerTitle",
     "descriptionKey": "studioFields.ui.input.pointerDescription",
     "widget": "NSettingsSection",
-    "tab": 20,
-    "tabLabel": "studio.tab-input",
+    "tab": 28,
+    "tabLabel": "settings.sidebar.cursor",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.input",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3736,22 +4569,10 @@
     "labelKey": "panels.umbriel.type-to-launch",
     "descriptionKey": "panels.umbriel.type-to-launch-description",
     "widget": "NToggle",
-    "tab": 16,
-    "tabLabel": "panels.umbriel.tab-interaction",
+    "tab": 12,
+    "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.submap-indicator",
-    "descriptionKey": "panels.umbriel.submap-indicator-description",
-    "widget": "NToggle",
-    "tab": 16,
-    "tabLabel": "panels.umbriel.tab-interaction",
-    "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3760,10 +4581,10 @@
     "labelKey": "panels.umbriel.keybind-search",
     "descriptionKey": null,
     "widget": "UmbrielSearchField",
-    "tab": 11,
-    "tabLabel": "panels.umbriel.tab-keybinds",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.shortcuts",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3772,10 +4593,10 @@
     "labelKey": "panels.umbriel.keybind-description-label",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 11,
-    "tabLabel": "panels.umbriel.tab-keybinds",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.shortcuts",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3784,10 +4605,10 @@
     "labelKey": "panels.umbriel.keybind-chord-label",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 11,
-    "tabLabel": "panels.umbriel.tab-keybinds",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.shortcuts",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3796,10 +4617,10 @@
     "labelKey": "panels.umbriel.keybind-type-label",
     "descriptionKey": null,
     "widget": "NComboBox",
-    "tab": 11,
-    "tabLabel": "panels.umbriel.tab-keybinds",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.shortcuts",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3808,10 +4629,10 @@
     "labelKey": "panels.umbriel.keybind-hydra-function-label",
     "descriptionKey": null,
     "widget": "NComboBox",
-    "tab": 11,
-    "tabLabel": "panels.umbriel.tab-keybinds",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.shortcuts",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3820,10 +4641,34 @@
     "labelKey": "panels.umbriel.keybind-command-label",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 11,
-    "tabLabel": "panels.umbriel.tab-keybinds",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.shortcuts",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.keybind-release-submap.release-label",
+    "descriptionKey": null,
+    "widget": "UmbrielActionPicker",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.keybind-release-submap.binding-submap-label",
+    "descriptionKey": "panels.umbriel.keybind-release-submap.binding-submap-description",
+    "widget": "NTextInput",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3832,10 +4677,10 @@
     "labelKey": "panels.umbriel.keybind-repeat-label",
     "descriptionKey": null,
     "widget": "NCheckbox",
-    "tab": 11,
-    "tabLabel": "panels.umbriel.tab-keybinds",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.shortcuts",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3844,10 +4689,10 @@
     "labelKey": "panels.umbriel.keybind-locked-label",
     "descriptionKey": null,
     "widget": "NCheckbox",
-    "tab": 11,
-    "tabLabel": "panels.umbriel.tab-keybinds",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.shortcuts",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3856,10 +4701,10 @@
     "labelKey": "panels.umbriel.keybind-inhibited-label",
     "descriptionKey": null,
     "widget": "NCheckbox",
-    "tab": 11,
-    "tabLabel": "panels.umbriel.tab-keybinds",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.shortcuts",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3868,10 +4713,34 @@
     "labelKey": "panels.umbriel.keybind-cooldown-label",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 11,
-    "tabLabel": "panels.umbriel.tab-keybinds",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.shortcuts",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.keybind-form.label",
+    "descriptionKey": "panels.umbriel.keybind-form.description",
+    "widget": "NToggle",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "settings.sidebar.custom",
+    "descriptionKey": null,
+    "widget": "",
+    "tab": 24,
+    "tabLabel": "settings.sidebar.custom",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3880,8 +4749,8 @@
     "labelKey": "studioRules.layers-title",
     "descriptionKey": "studioRules.layers-description",
     "widget": "NSettingsSection",
-    "tab": 25,
-    "tabLabel": "studio.tab-layers",
+    "tab": 44,
+    "tabLabel": "settings.sidebar.layers",
     "subTab": null,
     "sectionLabel": "panels.umbriel.title",
     "visibleWhen": [
@@ -3892,10 +4761,10 @@
     "labelKey": "studioRules.layout-global-title",
     "descriptionKey": "studioRules.layout-global-description",
     "widget": "NSettingsSection",
-    "tab": 19,
-    "tabLabel": "studio.tab-layout",
+    "tab": 13,
+    "tabLabel": "settings.sidebar.layout",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3904,10 +4773,10 @@
     "labelKey": "studioRules.layout-mode-label",
     "descriptionKey": "studioRules.layout-mode-description",
     "widget": "UmbrielLayoutModePicker",
-    "tab": 19,
-    "tabLabel": "studio.tab-layout",
+    "tab": 13,
+    "tabLabel": "settings.sidebar.layout",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3916,10 +4785,10 @@
     "labelKey": "studioRules.layout-workspaces-title",
     "descriptionKey": "studioRules.layout-workspaces-description",
     "widget": "NSettingsSection",
-    "tab": 19,
-    "tabLabel": "studio.tab-layout",
+    "tab": 13,
+    "tabLabel": "settings.sidebar.layout",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3928,10 +4797,10 @@
     "labelKey": "studioRules.layout-rules-link-title",
     "descriptionKey": "studioRules.layout-rules-link-description",
     "widget": "NSettingsSection",
-    "tab": 19,
-    "tabLabel": "studio.tab-layout",
+    "tab": 13,
+    "tabLabel": "settings.sidebar.layout",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3940,10 +4809,10 @@
     "labelKey": "studioRules.layout-workspace-type-label",
     "descriptionKey": null,
     "widget": "NComboBox",
-    "tab": 19,
-    "tabLabel": "studio.tab-layout",
+    "tab": 13,
+    "tabLabel": "settings.sidebar.layout",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3952,10 +4821,10 @@
     "labelKey": "studioRules.layout-workspace-name-label",
     "descriptionKey": "studioRules.layout-workspace-name-description",
     "widget": "NTextInput",
-    "tab": 19,
-    "tabLabel": "studio.tab-layout",
+    "tab": 13,
+    "tabLabel": "settings.sidebar.layout",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3964,10 +4833,10 @@
     "labelKey": "studioRules.layout-workspace-home-output-label",
     "descriptionKey": "studioRules.layout-workspace-home-output-description",
     "widget": "UmbrielOutputPicker",
-    "tab": 19,
-    "tabLabel": "studio.tab-layout",
+    "tab": 13,
+    "tabLabel": "settings.sidebar.layout",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3976,10 +4845,10 @@
     "labelKey": "studioRules.layout-workspace-order-label",
     "descriptionKey": "studioRules.layout-workspace-order-description",
     "widget": "NTextInput",
-    "tab": 19,
-    "tabLabel": "studio.tab-layout",
+    "tab": 13,
+    "tabLabel": "settings.sidebar.layout",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -3988,10 +4857,10 @@
     "labelKey": "studioRules.layout-workspace-persistent-label",
     "descriptionKey": "studioRules.layout-workspace-persistent-description",
     "widget": "NToggle",
-    "tab": 19,
-    "tabLabel": "studio.tab-layout",
+    "tab": 13,
+    "tabLabel": "settings.sidebar.layout",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4000,10 +4869,10 @@
     "labelKey": "studioRules.layout-workspace-index-label",
     "descriptionKey": "studioRules.layout-workspace-index-description",
     "widget": "NValueSlider",
-    "tab": 19,
-    "tabLabel": "studio.tab-layout",
+    "tab": 13,
+    "tabLabel": "settings.sidebar.layout",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4012,10 +4881,10 @@
     "labelKey": "studioRules.layout-workspace-output-label",
     "descriptionKey": "studioRules.layout-workspace-output-description",
     "widget": "UmbrielOutputPicker",
-    "tab": 19,
-    "tabLabel": "studio.tab-layout",
+    "tab": 13,
+    "tabLabel": "settings.sidebar.layout",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4024,10 +4893,10 @@
     "labelKey": "studioRules.layout-workspace-mode-label",
     "descriptionKey": "studioRules.layout-workspace-mode-description",
     "widget": "UmbrielLayoutModePicker",
-    "tab": 19,
-    "tabLabel": "studio.tab-layout",
+    "tab": 13,
+    "tabLabel": "settings.sidebar.layout",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4036,34 +4905,204 @@
     "labelKey": "studioLook.title",
     "descriptionKey": "studioLook.description",
     "widget": "NSettingsSection",
-    "tab": 24,
-    "tabLabel": "studio.tab-appearance",
+    "tab": 4,
+    "tabLabel": "settings.sidebar.decoration",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "false",
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.motion.presets.title",
+    "descriptionKey": "panels.umbriel.motion.presets.description",
+    "widget": "NLabel",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 0,
+    "group": "general",
+    "subTabLabel": "settings.sidebar.motion-general",
+    "sectionLabel": "common.appearance",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
   },
   {
-    "labelKey": "studioMotion.presets.title",
-    "descriptionKey": "studioMotion.presets.description",
-    "widget": "NLabel",
-    "tab": 23,
-    "tabLabel": "studio.tab-animation",
-    "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "labelKey": "panels.user-interface.animation-disable-label",
+    "descriptionKey": "panels.user-interface.animation-disable-description",
+    "widget": "NToggle",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 1,
+    "group": "shell",
+    "subTabLabel": "settings.sidebar.motion-shell",
+    "sectionLabel": "common.appearance"
+  },
+  {
+    "labelKey": "panels.user-interface.animation-profile-label",
+    "descriptionKey": null,
+    "widget": "NComboBox",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 1,
+    "group": "shell",
+    "subTabLabel": "settings.sidebar.motion-shell",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "!Settings.data.general.animationDisabled"
+    ]
+  },
+  {
+    "labelKey": "panels.user-interface.animation-intensity-label",
+    "descriptionKey": "panels.user-interface.animation-intensity-description",
+    "widget": "NValueSlider",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 1,
+    "group": "shell",
+    "subTabLabel": "settings.sidebar.motion-shell",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "!Settings.data.general.animationDisabled"
+    ]
+  },
+  {
+    "labelKey": "panels.user-interface.animation-speed-label",
+    "descriptionKey": "panels.user-interface.animation-speed-description",
+    "widget": "NValueSlider",
+    "tab": 5,
+    "tabLabel": "settings.sidebar.animations",
+    "subTab": 1,
+    "group": "shell",
+    "subTabLabel": "settings.sidebar.motion-shell",
+    "sectionLabel": "common.appearance",
+    "visibleWhen": [
+      "!Settings.data.general.animationDisabled"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.output-studio.output-section-title",
+    "descriptionKey": "panels.umbriel.output-studio.output-section-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 3,
+    "group": "studio",
+    "subTabLabel": "panels.umbriel.output-studio.tab-label",
+    "sectionLabel": "settings.sidebar.media",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
   },
   {
-    "labelKey": "studioMotion.preview.title",
-    "descriptionKey": "studioMotion.preview.caption",
+    "labelKey": "panels.umbriel.output-studio.output-label",
+    "descriptionKey": "panels.umbriel.output-studio.output-description",
+    "widget": "NComboBox",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 3,
+    "group": "studio",
+    "subTabLabel": "panels.umbriel.output-studio.tab-label",
+    "sectionLabel": "settings.sidebar.media",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.output-studio.status-title",
+    "descriptionKey": "panels.umbriel.output-studio.status-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 3,
+    "group": "studio",
+    "subTabLabel": "panels.umbriel.output-studio.tab-label",
+    "sectionLabel": "settings.sidebar.media",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.output-studio.section-behavior",
+    "descriptionKey": "panels.umbriel.output-studio.section-behavior-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 3,
+    "group": "studio",
+    "subTabLabel": "panels.umbriel.output-studio.tab-label",
+    "sectionLabel": "settings.sidebar.media",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.output-studio.section-color",
+    "descriptionKey": "panels.umbriel.output-studio.section-color-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 3,
+    "group": "studio",
+    "subTabLabel": "panels.umbriel.output-studio.tab-label",
+    "sectionLabel": "settings.sidebar.media",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.output-studio.section-effects",
+    "descriptionKey": "panels.umbriel.output-studio.section-effects-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 3,
+    "group": "studio",
+    "subTabLabel": "panels.umbriel.output-studio.tab-label",
+    "sectionLabel": "settings.sidebar.media",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.output-studio.section-layout",
+    "descriptionKey": "panels.umbriel.output-studio.section-layout-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 3,
+    "group": "studio",
+    "subTabLabel": "panels.umbriel.output-studio.tab-label",
+    "sectionLabel": "settings.sidebar.media",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.output-studio.workspaces-count-label",
+    "descriptionKey": "panels.umbriel.output-studio.workspaces-count-description",
+    "widget": "NValueSlider",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 3,
+    "group": "studio",
+    "subTabLabel": "panels.umbriel.output-studio.tab-label",
+    "sectionLabel": "settings.sidebar.media",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "panels.umbriel.output-studio.workspaces-names-label",
+    "descriptionKey": "panels.umbriel.output-studio.workspaces-names-description",
     "widget": "NLabel",
-    "tab": 23,
-    "tabLabel": "studio.tab-animation",
-    "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 3,
+    "group": "studio",
+    "subTabLabel": "panels.umbriel.output-studio.tab-label",
+    "sectionLabel": "settings.sidebar.media",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4075,7 +5114,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4087,7 +5126,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4099,7 +5138,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4111,7 +5150,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4123,7 +5162,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4135,7 +5174,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4147,7 +5186,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4159,7 +5198,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4171,7 +5210,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4183,7 +5222,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4195,7 +5234,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4207,7 +5246,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4219,7 +5258,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4231,7 +5270,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4243,7 +5282,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4255,7 +5294,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4267,7 +5306,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4279,7 +5318,7 @@
     "tab": 12,
     "tabLabel": "panels.umbriel.tab-overview",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4288,10 +5327,10 @@
     "labelKey": "studioPads.behavior-title",
     "descriptionKey": "studioPads.behavior-description",
     "widget": "NSettingsSection",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4300,10 +5339,10 @@
     "labelKey": "studioPads.modal-label",
     "descriptionKey": "studioPads.modal-description",
     "widget": "NToggle",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4312,10 +5351,10 @@
     "labelKey": "studioPads.sticky-label",
     "descriptionKey": "studioPads.sticky-description",
     "widget": "NToggle",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4324,10 +5363,10 @@
     "labelKey": "studioPads.proportional-label",
     "descriptionKey": "studioPads.proportional-description",
     "widget": "NToggle",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4336,10 +5375,10 @@
     "labelKey": "studioPads.capture-label",
     "descriptionKey": "studioPads.capture-description",
     "widget": "NToggle",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4348,10 +5387,10 @@
     "labelKey": "studioPads.hide-empty-label",
     "descriptionKey": "studioPads.hide-empty-description",
     "widget": "NToggle",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4360,10 +5399,10 @@
     "labelKey": "studioPads.layout-title",
     "descriptionKey": "studioPads.layout-description",
     "widget": "NSettingsSection",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4372,10 +5411,10 @@
     "labelKey": "studioPads.shortcut-move-section-title",
     "descriptionKey": "studioPads.shortcut-move-section-description",
     "widget": "NSettingsSection",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4384,10 +5423,10 @@
     "labelKey": "studioPads.name-label",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4396,10 +5435,10 @@
     "labelKey": "studioPadGuide.apps-title",
     "descriptionKey": "studioPadGuide.apps-description",
     "widget": "NSettingsSection",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4408,10 +5447,10 @@
     "labelKey": "studioPadGuide.shortcut-section-title",
     "descriptionKey": "studioPadGuide.shortcut-section-description",
     "widget": "NSettingsSection",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4420,10 +5459,10 @@
     "labelKey": "studioPadGuide.use-title",
     "descriptionKey": "studioPadGuide.use-description",
     "widget": "NSettingsSection",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4432,10 +5471,10 @@
     "labelKey": "studioPadGuide.spawn-title",
     "descriptionKey": "studioPadGuide.spawn-description",
     "widget": "NSettingsSection",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4444,10 +5483,10 @@
     "labelKey": "studioRules.rule-action-floating",
     "descriptionKey": "studioRules.rule-action-floating-description",
     "widget": "NToggle",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4456,10 +5495,10 @@
     "labelKey": "studioRules.rule-action-maximize",
     "descriptionKey": "studioRules.rule-action-maximize-description",
     "widget": "NToggle",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4468,10 +5507,10 @@
     "labelKey": "studioRules.rule-action-fullscreen",
     "descriptionKey": "studioRules.rule-action-fullscreen-description",
     "widget": "NToggle",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4480,10 +5519,10 @@
     "labelKey": "studioRules.rule-action-output-label",
     "descriptionKey": "studioRules.rule-action-output-description",
     "widget": "UmbrielOutputPicker",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4492,10 +5531,10 @@
     "labelKey": "studioRules.rule-action-workspace-label",
     "descriptionKey": "studioRules.rule-action-workspace-description",
     "widget": "NComboBox",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4504,10 +5543,10 @@
     "labelKey": "studioRules.rule-action-scratchpad-label",
     "descriptionKey": "studioRules.rule-action-scratchpad-description",
     "widget": "NComboBox",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4516,10 +5555,10 @@
     "labelKey": "studioRules.rule-action-opacity-toggle",
     "descriptionKey": "studioRules.rule-action-opacity-toggle-description",
     "widget": "NToggle",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4528,10 +5567,10 @@
     "labelKey": "studioRules.rule-action-opacity-label",
     "descriptionKey": "studioRules.rule-action-opacity-description",
     "widget": "NValueSlider",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4540,10 +5579,10 @@
     "labelKey": "studioRules.rule-action-blur",
     "descriptionKey": "studioRules.rule-action-blur-description",
     "widget": "NToggle",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4552,10 +5591,10 @@
     "labelKey": "studioRules.rule-action-block-capture",
     "descriptionKey": "studioRules.rule-action-block-capture-description",
     "widget": "NToggle",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4564,10 +5603,10 @@
     "labelKey": "studioRules.rule-criteria-app-label",
     "descriptionKey": "studioRules.rule-criteria-app-description",
     "widget": "UmbrielTargetPicker",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4576,10 +5615,10 @@
     "labelKey": "studioRules.rule-criteria-title-label",
     "descriptionKey": "studioRules.rule-criteria-title-description",
     "widget": "NComboBox",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4588,10 +5627,10 @@
     "labelKey": "studioRules.rule-criteria-title-text-label",
     "descriptionKey": null,
     "widget": "NTextInput",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4600,10 +5639,10 @@
     "labelKey": "studioRules.rule-criteria-output-label",
     "descriptionKey": "studioRules.rule-criteria-output-description",
     "widget": "UmbrielOutputPicker",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4612,10 +5651,10 @@
     "labelKey": "studioRules.rule-criteria-layout-label",
     "descriptionKey": "studioRules.rule-criteria-layout-description",
     "widget": "NComboBox",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4624,8 +5663,8 @@
     "labelKey": "studioRules.layer-layer-label",
     "descriptionKey": "studioRules.layer-layer-description",
     "widget": "NComboBox",
-    "tab": 25,
-    "tabLabel": "studio.tab-layers",
+    "tab": 44,
+    "tabLabel": "settings.sidebar.layers",
     "subTab": null,
     "sectionLabel": "panels.umbriel.title",
     "visibleWhen": [
@@ -4636,8 +5675,8 @@
     "labelKey": "studioRules.layer-dim-toggle-label",
     "descriptionKey": "studioRules.layer-dim-toggle-description",
     "widget": "NToggle",
-    "tab": 25,
-    "tabLabel": "studio.tab-layers",
+    "tab": 44,
+    "tabLabel": "settings.sidebar.layers",
     "subTab": null,
     "sectionLabel": "panels.umbriel.title",
     "visibleWhen": [
@@ -4648,8 +5687,8 @@
     "labelKey": "studioRules.layer-dim-label",
     "descriptionKey": "studioRules.layer-dim-description",
     "widget": "NValueSlider",
-    "tab": 25,
-    "tabLabel": "studio.tab-layers",
+    "tab": 44,
+    "tabLabel": "settings.sidebar.layers",
     "subTab": null,
     "sectionLabel": "panels.umbriel.title",
     "visibleWhen": [
@@ -4660,8 +5699,8 @@
     "labelKey": "studioRules.layer-picker-search-label",
     "descriptionKey": null,
     "widget": "UmbrielSearchField",
-    "tab": 25,
-    "tabLabel": "studio.tab-layers",
+    "tab": 44,
+    "tabLabel": "settings.sidebar.layers",
     "subTab": null,
     "sectionLabel": "panels.umbriel.title",
     "visibleWhen": [
@@ -4672,10 +5711,10 @@
     "labelKey": "studioRules.rules-title",
     "descriptionKey": "studioRules.rules-description",
     "widget": "NSettingsSection",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4684,10 +5723,10 @@
     "labelKey": "studioPadGuide.create-title",
     "descriptionKey": "studioPadGuide.create-description",
     "widget": "NSettingsSection",
-    "tab": 22,
-    "tabLabel": "studio.tab-scratchpads",
+    "tab": 17,
+    "tabLabel": "settings.sidebar.pads",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4696,10 +5735,10 @@
     "labelKey": "panels.umbriel.sharing-use-hydra-label",
     "descriptionKey": "panels.umbriel.sharing-use-hydra-description",
     "widget": "NToggle",
-    "tab": 18,
-    "tabLabel": "panels.umbriel.tab-sharing",
+    "tab": 38,
+    "tabLabel": "settings.sidebar.sharing",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.session-security",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4708,10 +5747,10 @@
     "labelKey": "panels.umbriel.sharing-indicator-label",
     "descriptionKey": "panels.umbriel.sharing-indicator-description",
     "widget": "NToggle",
-    "tab": 18,
-    "tabLabel": "panels.umbriel.tab-sharing",
+    "tab": 38,
+    "tabLabel": "settings.sidebar.sharing",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.session-security",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4720,10 +5759,10 @@
     "labelKey": "panels.umbriel.sharing-confirm-label",
     "descriptionKey": "panels.umbriel.sharing-confirm-description",
     "widget": "NToggle",
-    "tab": 18,
-    "tabLabel": "panels.umbriel.tab-sharing",
+    "tab": 38,
+    "tabLabel": "settings.sidebar.sharing",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.session-security",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4735,7 +5774,7 @@
     "tab": 15,
     "tabLabel": "panels.umbriel.tab-switcher",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4747,7 +5786,7 @@
     "tab": 15,
     "tabLabel": "panels.umbriel.tab-switcher",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4759,7 +5798,7 @@
     "tab": 15,
     "tabLabel": "panels.umbriel.tab-switcher",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4771,7 +5810,7 @@
     "tab": 15,
     "tabLabel": "panels.umbriel.tab-switcher",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4783,7 +5822,7 @@
     "tab": 15,
     "tabLabel": "panels.umbriel.tab-switcher",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4795,7 +5834,7 @@
     "tab": 15,
     "tabLabel": "panels.umbriel.tab-switcher",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4807,7 +5846,7 @@
     "tab": 15,
     "tabLabel": "panels.umbriel.tab-switcher",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4816,10 +5855,10 @@
     "labelKey": "studioRules.target-search-label",
     "descriptionKey": null,
     "widget": "UmbrielSearchField",
-    "tab": 21,
+    "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4828,10 +5867,10 @@
     "labelKey": "panels.umbriel.workspaces-group-behavior",
     "descriptionKey": "panels.umbriel.workspaces-empty-above-description",
     "widget": "NSettingsSection",
-    "tab": 13,
+    "tab": 11,
     "tabLabel": "panels.umbriel.tab-workspaces",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4840,10 +5879,10 @@
     "labelKey": "panels.umbriel.workspaces-empty-above",
     "descriptionKey": "panels.umbriel.workspaces-empty-above-description",
     "widget": "NToggle",
-    "tab": 13,
+    "tab": 11,
     "tabLabel": "panels.umbriel.tab-workspaces",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4852,10 +5891,10 @@
     "labelKey": "panels.umbriel.workspaces-back-and-forth",
     "descriptionKey": "panels.umbriel.workspaces-back-and-forth-description",
     "widget": "NToggle",
-    "tab": 13,
+    "tab": 11,
     "tabLabel": "panels.umbriel.tab-workspaces",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -4864,10 +5903,10 @@
     "labelKey": "panels.umbriel.workspaces-cross-output",
     "descriptionKey": "panels.umbriel.workspaces-cross-output-description",
     "widget": "NComboBox",
-    "tab": 13,
+    "tab": 11,
     "tabLabel": "panels.umbriel.tab-workspaces",
     "subTab": null,
-    "sectionLabel": "panels.umbriel.title",
+    "sectionLabel": "settings.sidebar.windows",
     "visibleWhen": [
       "CompositorService.isUmbriel"
     ]
@@ -5118,59 +6157,6 @@
     "sectionLabel": "common.appearance"
   },
   {
-    "labelKey": "panels.user-interface.animation-disable-label",
-    "descriptionKey": "panels.user-interface.animation-disable-description",
-    "widget": "NToggle",
-    "tab": 1,
-    "tabLabel": "panels.user-interface.title",
-    "subTab": 0,
-    "group": "appearance",
-    "subTabLabel": "common.appearance",
-    "sectionLabel": "common.appearance"
-  },
-  {
-    "labelKey": "panels.user-interface.animation-profile-label",
-    "descriptionKey": null,
-    "widget": "NComboBox",
-    "tab": 1,
-    "tabLabel": "panels.user-interface.title",
-    "subTab": 0,
-    "group": "appearance",
-    "subTabLabel": "common.appearance",
-    "sectionLabel": "common.appearance",
-    "visibleWhen": [
-      "!Settings.data.general.animationDisabled"
-    ]
-  },
-  {
-    "labelKey": "panels.user-interface.animation-intensity-label",
-    "descriptionKey": "panels.user-interface.animation-intensity-description",
-    "widget": "NValueSlider",
-    "tab": 1,
-    "tabLabel": "panels.user-interface.title",
-    "subTab": 0,
-    "group": "appearance",
-    "subTabLabel": "common.appearance",
-    "sectionLabel": "common.appearance",
-    "visibleWhen": [
-      "!Settings.data.general.animationDisabled"
-    ]
-  },
-  {
-    "labelKey": "panels.user-interface.animation-speed-label",
-    "descriptionKey": "panels.user-interface.animation-speed-description",
-    "widget": "NValueSlider",
-    "tab": 1,
-    "tabLabel": "panels.user-interface.title",
-    "subTab": 0,
-    "group": "appearance",
-    "subTabLabel": "common.appearance",
-    "sectionLabel": "common.appearance",
-    "visibleWhen": [
-      "!Settings.data.general.animationDisabled"
-    ]
-  },
-  {
     "labelKey": "panels.user-interface.panels-attached-to-bar-label",
     "descriptionKey": "panels.user-interface.panels-attached-to-bar-description",
     "widget": "NToggle",
@@ -5329,8 +6315,8 @@
   },
   {
     "labelKey": "tooltips.wallpaper-selector",
-    "descriptionKey": null,
-    "widget": "NLabel",
+    "descriptionKey": "panels.wallpaper.settings-selector-position-description",
+    "widget": "NSettingsSection",
     "tab": 3,
     "tabLabel": "common.wallpaper",
     "subTab": 0,

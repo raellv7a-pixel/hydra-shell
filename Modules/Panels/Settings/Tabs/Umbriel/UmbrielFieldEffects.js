@@ -159,3 +159,166 @@ function applyClearReferences(store, name) {
     if (changed) store.set("output", next);
   }
 }
+
+const SLOT_DEFINITIONS = {
+  border: [{ key: "border", path: "effects.border", labelKey: "panels.umbriel.effectsLibrary.slotBorder" }],
+  window: [{ key: "window", path: "effects.window", labelKey: "panels.umbriel.effectsLibrary.slotWindow" }],
+  screen: [
+    { key: "screen", path: "effects.screen", labelKey: "panels.umbriel.effectsLibrary.slotScreen" },
+    { key: "screen_cast", path: "effects.screen_cast", labelKey: "panels.umbriel.effectsLibrary.slotScreenCast" }
+  ],
+  cursor: [{ key: "cursor", path: "effects.cursor", labelKey: "panels.umbriel.effectsLibrary.slotCursor" }]
+};
+
+function compatibleSlots(kind) {
+  const definition = SLOT_DEFINITIONS[String(kind || "")];
+  if (!definition) return [];
+  const result = [];
+  for (const slot of definition)
+    result.push({ key: slot.key, path: slot.path, labelKey: slot.labelKey });
+  return result;
+}
+
+function slotPath(key) {
+  const text = String(key || "");
+  return text === "" ? "" : "effects." + text;
+}
+
+function finiteNumber(value) {
+  if (typeof value === "boolean" || value === null || value === undefined || value === "")
+    return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : undefined;
+}
+
+function clampedNumber(value, minimum, maximum, integer) {
+  const number = finiteNumber(value);
+  if (number === undefined) return undefined;
+  const clamped = Math.max(minimum, Math.min(maximum, number));
+  return integer ? Math.round(clamped) : clamped;
+}
+
+function clonePresetDefinition(source, shaderOverride) {
+  if (!source || typeof source !== "object" || Array.isArray(source)) return {};
+  const result = {};
+  const kind = String(source.kind || "");
+  if (PRESET_KINDS.indexOf(kind) === -1) return result;
+  result.kind = kind;
+  const shaderSource = shaderOverride !== undefined && shaderOverride !== null ? shaderOverride : source.shader;
+  if (typeof shaderSource === "string" && shaderSource.trim() !== "")
+    result.shader = shaderSource.trim();
+  if (typeof source.palette === "boolean") result.palette = source.palette;
+  if (kind === "border") {
+    const padding = clampedNumber(source.padding, 0, 1024, true);
+    if (padding !== undefined) result.padding = padding;
+    const speed = clampedNumber(source.speed, 0, 10, false);
+    if (speed !== undefined) result.speed = Number(speed.toFixed(2));
+    if (typeof source.animated === "boolean") result.animated = source.animated;
+    if (typeof source.overlay === "string" && source.overlay !== "")
+      result.overlay = source.overlay;
+    const lightSource = source.light;
+    if (lightSource && typeof lightSource === "object" && !Array.isArray(lightSource)) {
+      const light = {};
+      const spread = clampedNumber(lightSource.spread, 1, 256, true);
+      if (spread !== undefined) light.spread = spread;
+      const intensity = clampedNumber(lightSource.intensity, 0, 4, false);
+      if (intensity !== undefined) light.intensity = Number(intensity.toFixed(2));
+      const threshold = clampedNumber(lightSource.threshold, 0, 1, false);
+      if (threshold !== undefined) light.threshold = Number(threshold.toFixed(2));
+      if (Object.keys(light).length > 0) result.light = light;
+    }
+  }
+  if (kind === "cursor") {
+    const radius = clampedNumber(source.radius, 0, 4096, true);
+    if (radius !== undefined) result.radius = radius;
+  }
+  return result;
+}
+
+function presetSignature(preset) {
+  return JSON.stringify(clonePresetDefinition(preset, undefined));
+}
+
+function samePresetDefinition(left, right) {
+  return presetSignature(left) === presetSignature(right);
+}
+
+function safePresetName(name) {
+  let text = String(name || "").trim();
+  text = text.replace(/[./\\\[\]<>]+/g, "-").replace(/\s+/g, " ").replace(/-+/g, "-");
+  text = text.replace(/^[-\s]+|[-\s]+$/g, "");
+  if (text === "") text = "effect";
+  if (text.toLowerCase() === "off") text = "off-copy";
+  return text;
+}
+
+function uniquePresetName(base, taken, store) {
+  const clean = safePresetName(base);
+  // A table lock applies to every suffix. Leave the name intact so the
+  // import plan reports the owner instead of looking for a writable sibling.
+  if (store && (store.isOwned("effects") || store.isOwned("effects.preset")))
+    return clean;
+  const unavailable = new Set(taken || []);
+  if (store) {
+    const prefix = "effects.preset.";
+    for (const paths of [store.owned, store.ownedPaths]) {
+      for (const path of Object.keys(paths || {})) {
+        if (path.startsWith(prefix))
+          unavailable.add(path.slice(prefix.length).split(".")[0]);
+      }
+    }
+  }
+  let candidate = clean;
+  for (let index = 2; unavailable.has(candidate); index++)
+    candidate = clean + "-" + index;
+  return candidate;
+}
+
+function presetAt(draft, name) {
+  const map = presetMap(draft);
+  const key = String(name || "");
+  if (!Object.prototype.hasOwnProperty.call(map, key)) return undefined;
+  const value = map[key];
+  return value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
+}
+
+function pathIsLocked(store, path) {
+  if (!store) return false;
+  const target = String(path || "");
+  if (target === "") return false;
+  if (typeof store.isOwned === "function") {
+    let current = target;
+    while (current !== "") {
+      if (store.isOwned(current)) return true;
+      const dot = current.lastIndexOf(".");
+      if (dot < 0) break;
+      current = current.slice(0, dot);
+    }
+  }
+  if (typeof store.ownersFor === "function") {
+    const owners = store.ownersFor([target]);
+    if (Array.isArray(owners) && owners.length > 0) return true;
+  }
+  return false;
+}
+
+function ownerForPath(store, path) {
+  if (!store) return "";
+  const target = String(path || "");
+  if (target === "") return "";
+  if (typeof store.ownerOf === "function") {
+    let current = target;
+    while (current !== "") {
+      const owner = store.ownerOf(current);
+      if (typeof owner === "string" && owner !== "") return owner;
+      const dot = current.lastIndexOf(".");
+      if (dot < 0) break;
+      current = current.slice(0, dot);
+    }
+  }
+  if (typeof store.ownersFor === "function") {
+    const owners = store.ownersFor([target]);
+    if (Array.isArray(owners) && owners.length > 0) return owners.join(", ");
+  }
+  return "";
+}

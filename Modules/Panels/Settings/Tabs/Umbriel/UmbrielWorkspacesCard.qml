@@ -12,6 +12,11 @@ ColumnLayout {
   spacing: Style.marginXL
   enabled: settings.loaded && !settings.isOwned("workspaces") && !settings.busy
 
+  UmbrielWorkspaceBehaviorPreview {
+    Layout.fillWidth: true
+    workspaces: root.workspaces
+  }
+
   NSettingsSection {
     title: I18n.tr("panels.umbriel.workspaces-group-behavior")
     icon: "layout-grid"

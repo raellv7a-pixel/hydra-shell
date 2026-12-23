@@ -43,22 +43,4 @@ ColumnLayout {
       pointSize: Style.fontSizeS
     }
   }
-  NSettingsSection {
-    title: I18n.tr("settings.content.feedback")
-    icon: "info"
-    NToggle {
-      label: I18n.tr("panels.umbriel.submap-indicator")
-      description: I18n.tr("panels.umbriel.submap-indicator-description")
-      checked: Settings.data.umbriel.showSubmapIndicator
-      onToggled: value => Settings.data.umbriel.showSubmapIndicator = value
-    }
-  }
-  NText {
-    Layout.fillWidth: true
-    text: I18n.tr("panels.umbriel.interaction-scope-note")
-    color: HydraColor.mOnSurfaceVariant
-    pointSize: Style.fontSizeS
-    wrapMode: Text.WordWrap
-    elide: Text.ElideNone
-  }
 }

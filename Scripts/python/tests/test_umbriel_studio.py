@@ -291,7 +291,7 @@ class UmbrielStudioTests(unittest.TestCase):
 
     def test_schema_validation_rejects_unknown_and_invalid_values(self):
         invalid = [
-            {'general': {}},
+            {'include': {}},
             {'layout': {'unknown': 1}},
             {'layout': {'mode': 'invalid'}},
             {'layout': {'gap': 1.5}},

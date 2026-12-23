@@ -31,7 +31,7 @@ FloatingWindow {
   // Navigate to a specific tab and optional subtab.
   // Works whether the window is already visible or just becoming visible.
   function navigateTo(tab, subTab) {
-    const tabId = tab !== undefined ? tab : 0;
+    const tabId = tab !== undefined ? tab : SettingsPanel.Tab.General;
     const subTabId = (subTab !== undefined && subTab !== null && subTab >= 0) ? subTab : -1;
     if (isInitialized) {
       settingsContent.navigateToTab(tabId, subTabId);

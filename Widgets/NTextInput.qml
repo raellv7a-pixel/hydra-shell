@@ -1,3 +1,5 @@
+// From Uiverse.io by vinodjangid07 - https://uiverse.io/vinodjangid07/modern-tiger-48
+// MIT License, Copyright (c) vinodjangid07 (Vinod Jangid)
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -11,6 +13,7 @@ ColumnLayout {
   property string description: ""
   property string inputIconName: ""
   property bool readOnly: false
+  property bool luminous: Luminous.inSettings(root)
   property color labelColor: HydraColor.mOnSurface
   property color descriptionColor: HydraColor.mOnSurfaceVariant
   property string fontFamily: Settings.data.ui.fontDefault
@@ -40,6 +43,35 @@ ColumnLayout {
                                                                                     "value": defaultValue === "" ? "(empty)" : String(defaultValue)
                                                                                   }) : ""
 
+  Component {
+    id: luminousCursor
+    Rectangle {
+      id: cursorShape
+      width: Math.max(2, Math.round(2 * Style.uiScaleRatio)); radius: width / 2
+      gradient: Gradient {
+        orientation: Gradient.Vertical
+        GradientStop { position: 0; color: Luminous.accent }
+        GradientStop { position: 1; color: Luminous.echo }
+      }
+      visible: root.enabled && parent.activeFocus && !root.readOnly && parent.selectionStart === parent.selectionEnd
+      Timer {
+        id: cursorBlink
+        running: cursorShape.visible && Qt.styleHints.cursorFlashTime > 0; repeat: true
+        interval: Math.max(1, Math.round(Qt.styleHints.cursorFlashTime / 2))
+        onTriggered: cursorShape.opacity = cursorShape.opacity ? 0 : 1
+        onRunningChanged: cursorShape.opacity = 1
+      }
+      Connections {
+        target: cursorShape.parent
+        function onCursorPositionChanged() {
+          cursorShape.opacity = 1;
+          if (cursorBlink.running && Qt.styleHints.cursorFlashTime > 0)
+            cursorBlink.restart();
+        }
+      }
+    }
+  }
+
   NLabel {
     label: root.label
     description: root.description
@@ -58,7 +90,7 @@ ColumnLayout {
     Layout.fillWidth: true
     Layout.minimumWidth: root.minimumInputWidth
     Layout.margins: Style.borderS
-    implicitHeight: root.inputHeight
+    implicitHeight: root.luminous ? Luminous.height : root.inputHeight
 
     // This is important - makes the control accept focus
     focusPolicy: Qt.StrongFocus
@@ -67,14 +99,42 @@ ColumnLayout {
     background: Rectangle {
       id: frame
 
-      radius: root.radius
-      color: HydraColor.mSurfaceContainerHigh
-      border.color: input.activeFocus ? HydraColor.mPrimary : HydraColor.mOutline
-      border.width: input.activeFocus ? Style.borderM : Style.borderS
+      radius: root.luminous ? Luminous.radius : root.radius
+      color: root.luminous ? (frameControl.hovered ? Luminous.hover : Luminous.surface) : HydraColor.mSurfaceContainerHigh
+      border.color: root.luminous ? Luminous.outline : (input.activeFocus ? HydraColor.mPrimary : HydraColor.mOutline)
+      border.width: root.luminous ? Style.borderS : (input.activeFocus ? Style.borderM : Style.borderS)
+
+      Behavior on color {
+        enabled: root.luminous && Luminous.motion
+        ColorAnimation {
+          duration: Luminous.fast
+          easing.type: Easing.OutCubic
+        }
+      }
 
       Behavior on border.color {
+        enabled: !root.luminous || Luminous.motion
         ColorAnimation {
-          duration: Style.animationFast
+          duration: root.luminous ? Luminous.fast : Style.animationFast
+        }
+      }
+
+      Rectangle {
+        id: luminousFocusRing
+        anchors.fill: parent
+        radius: Luminous.radius
+        visible: root.luminous && input.activeFocus
+        gradient: Gradient {
+          orientation: Gradient.Vertical
+          GradientStop { position: 0; color: Luminous.accent }
+          GradientStop { position: 1; color: Luminous.echo }
+        }
+
+        Rectangle {
+          anchors.fill: parent
+          anchors.margins: Style.borderM
+          radius: Math.max(0, Luminous.radius - Style.borderM)
+          color: frameControl.hovered ? Luminous.hover : Luminous.surface
         }
       }
     }
@@ -152,10 +212,11 @@ ColumnLayout {
 
             echoMode: TextInput.Normal
             readOnly: root.readOnly
-            placeholderTextColor: Qt.alpha(HydraColor.mOnSurfaceVariant, 0.6)
+            placeholderTextColor: root.luminous ? Qt.alpha(HydraColor.mOnSurface, 0.78) : Qt.alpha(HydraColor.mOnSurfaceVariant, 0.6)
             color: enabled ? HydraColor.mOnSurface : Qt.alpha(HydraColor.mOnSurface, 0.4)
 
             selectByMouse: true
+            cursorDelegate: root.luminous ? luminousCursor : null
 
             topPadding: 0
             bottomPadding: 0
@@ -167,6 +228,7 @@ ColumnLayout {
             font.family: root.fontFamily
             font.pointSize: root.fontSize * Style.uiScaleRatio
             font.weight: root.fontWeight
+            font.letterSpacing: root.luminous ? 0.25 * Style.uiScaleRatio : 0
 
             onEditingFinished: root.editingFinished()
             onAccepted: root.accepted()
@@ -217,6 +279,7 @@ ColumnLayout {
             tooltipText: (input.text.length > 0 && !root.readOnly && root.enabled) ? I18n.tr("common.clear") : ""
 
             Layout.alignment: Qt.AlignVCenter
+            customRadius: root.luminous ? Luminous.radius : -1
             border.width: 0
 
             colorBg: "transparent"

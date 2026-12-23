@@ -164,14 +164,39 @@ Item {
           wrapMode: Text.WordWrap
           elide: Text.ElideNone
         }
-        NText {
+        RowLayout {
           Layout.fillWidth: true
-          visible: root.summarySubtitle() !== ""
-          text: root.summarySubtitle()
-          pointSize: Style.fontSizeS
-          color: HydraColor.mOnSurfaceVariant
-          wrapMode: Text.WordWrap
-          elide: Text.ElideNone
+          Layout.minimumWidth: 0
+          spacing: Style.marginS
+
+          Rectangle {
+            implicitHeight: Math.max(Math.round(20 * Style.uiScaleRatio), typePillText.implicitHeight + Style.marginXXS * 2)
+            implicitWidth: typePillText.implicitWidth + Style.marginM
+            radius: height / 2
+            color: root.named ? HydraColor.mPrimaryContainer : HydraColor.mSecondaryContainer
+            NText {
+              id: typePillText
+              anchors.centerIn: parent
+              text: root.named
+                ? I18n.tr("panels.umbriel.visual-guides.layout-role-create")
+                : I18n.tr("panels.umbriel.visual-guides.layout-role-assign")
+              pointSize: Style.fontSizeXS
+              font.weight: Style.fontWeightSemiBold
+              color: root.named ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSecondaryContainer
+              elide: Text.ElideNone
+            }
+          }
+
+          NText {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            visible: root.summarySubtitle() !== ""
+            text: root.summarySubtitle()
+            pointSize: Style.fontSizeS
+            color: HydraColor.mOnSurfaceVariant
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+          }
         }
       }
 

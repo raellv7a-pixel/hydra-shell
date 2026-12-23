@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Commons
 import qs.Services.Compositor
+import qs.Services.UI
 import qs.Widgets
 
 // Base for every native Umbriel Studio page: fixed transaction/ownership
@@ -17,92 +18,96 @@ ColumnLayout {
   readonly property var store: UmbrielStudioStore
   readonly property alias scrollView: scroll
   default property alias content: scrollContent.data
-  readonly property var pageOwners: {
-    if (!root.showStoreHeader || !root.ownershipPaths || root.ownershipPaths.length === 0)
-      return [];
-    return root.store.ownersFor(root.ownershipPaths);
-  }
+
+  property var _searchHost: null
+  property string _highlightKey: ""
+  property string _lastRevealKey: ""
 
   Layout.fillWidth: true
   Layout.fillHeight: true
   spacing: Style.marginM
 
   Component.onCompleted: {
+    root._attachSearchContext();
     if (!root.store.loaded || !root.store.dirty)
       root.store.refresh();
   }
 
-  ColumnLayout {
-    Layout.fillWidth: true
-    spacing: Style.marginS
-    visible: root.showStoreHeader && (root.store.error !== ""
-                                      || root.pageOwners.length > 0
-                                      || root.store.dirty
-                                      || root.store.busy
-                                      || !root.store.loaded)
+  onParentChanged: {
+    if (!root._searchHost)
+      root._attachSearchContext();
+  }
 
-    NText {
-      visible: root.store.error !== ""
-      Layout.fillWidth: true
-      text: root.store.error
-      color: HydraColor.mError
-      wrapMode: Text.WordWrap
-      elide: Text.ElideNone
-      Accessible.role: Accessible.AlertMessage
+  Connections {
+    target: root._searchHost
+    ignoreUnknownSignals: true
+
+    function onHighlightLabelKeyChanged() {
+      root._highlightKey = root._searchHost ? String(root._searchHost.highlightLabelKey || "") : "";
+      root._syncSearchReveal();
     }
+  }
 
-    NText {
-      visible: root.store.loaded && !root.store.busy && root.pageOwners.length > 0
-      Layout.fillWidth: true
-      text: I18n.tr("studio.page.external-owned", { "owners": root.pageOwners.join(", ") })
-      color: HydraColor.mOnSurfaceVariant
-      pointSize: Style.fontSizeS
-      wrapMode: Text.WordWrap
-      elide: Text.ElideNone
+  Connections {
+    target: SettingsSearchService
+
+    function onStudioIndexRevisionChanged() {
+      root._lastRevealKey = "";
+      root._syncSearchReveal();
     }
+  }
 
-    NText {
-      visible: !root.store.loaded && root.store.error === ""
-      Layout.fillWidth: true
-      text: I18n.tr("studio.page.loading")
-      color: HydraColor.mOnSurfaceVariant
-      wrapMode: Text.WordWrap
-      elide: Text.ElideNone
+  function _attachSearchContext() {
+    if (root._searchHost)
+      return;
+    const host = SettingsSearchService.settingsContentFor(root);
+    if (!host)
+      return;
+    root._searchHost = host;
+    root._highlightKey = String(host.highlightLabelKey || "");
+    root._syncSearchReveal();
+  }
+
+  function _syncSearchReveal() {
+    SettingsSearchService.syncStudioHighlight(root._highlightKey);
+    root._applyPageReveal();
+  }
+
+  function _applyPageReveal() {
+    if (root._highlightKey === "") {
+      root._lastRevealKey = "";
+      return;
     }
+    if (root._highlightKey === root._lastRevealKey || root["advancedOpen"] !== false)
+      return;
+    const info = SettingsSearchService.studioTargetForKey(root._highlightKey);
+    if (!info)
+      return;
+    root._lastRevealKey = root._highlightKey;
+    const target = String(info.path || "");
+    if (target === "")
+      return;
+    if (!root._hasStudioFieldPath(scrollContent, target))
+      root["advancedOpen"] = true;
+  }
 
-    ColumnLayout {
-      Layout.fillWidth: true
-      visible: root.store.loaded && (root.store.dirty || root.store.busy)
-      spacing: Style.marginS
-
-      NText {
-        Layout.fillWidth: true
-        text: root.store.busy
-              ? (root.store.dirty ? I18n.tr("studio.page.validating") : I18n.tr("studio.page.loading"))
-              : I18n.tr("studio.page.unsaved")
-        color: HydraColor.mOnSurfaceVariant
-        wrapMode: Text.WordWrap
-        elide: Text.ElideNone
-      }
-
-      RowLayout {
-        Layout.fillWidth: true
-        spacing: Style.marginS
-        Item { Layout.fillWidth: true }
-        NButton {
-          text: I18n.tr("studio.page.revert")
-          backgroundColor: HydraColor.mSurfaceContainerHigh
-          textColor: HydraColor.mOnSurfaceVariant
-          enabled: root.store.dirty && !root.store.busy
-          onClicked: root.store.revert()
-        }
-        NButton {
-          text: root.store.busy ? I18n.tr("studio.page.validating") : I18n.tr("studio.page.save")
-          enabled: root.store.loaded && root.store.dirty && !root.store.busy
-          onClicked: root.store.save()
-        }
-      }
+  function _hasStudioFieldPath(item, target) {
+    if (!item)
+      return false;
+    if (typeof item.hasStudioFieldPath === "function" && item.hasStudioFieldPath(target))
+      return true;
+    const children = item.children || [];
+    for (let i = 0; i < children.length; i++) {
+      if (root._hasStudioFieldPath(children[i], target))
+        return true;
     }
+    return false;
+  }
+
+  UmbrielStudioHeader {
+    showStoreHeader: root.showStoreHeader
+    store: root.store
+    ownershipPaths: root.ownershipPaths
   }
 
   NComboBox {
@@ -115,8 +120,12 @@ ColumnLayout {
       for (const item of scrollContent.children) {
         if (!item.visible)
           continue;
-        const section = item instanceof NSettingsSection ? item
-                      : Array.from(item.children).find(child => child instanceof NSettingsSection);
+        // Lazy page sections keep their scroll position on the Loader.
+        const content = item instanceof Loader ? item.item : item;
+        if (!content || !content.visible)
+          continue;
+        const section = content instanceof NSettingsSection ? content
+                      : Array.from(content.children).find(child => child instanceof NSettingsSection);
         if (section && section.visible && section.title)
           sections.push({ key: String(sections.length), name: section.title, target: item });
       }

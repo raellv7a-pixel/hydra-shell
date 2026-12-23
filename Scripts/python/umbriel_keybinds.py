@@ -30,10 +30,12 @@ IPC = {
 }
 
 
-def entry(id, category, label, chord, kind, action, *, repeat=False, locked=False, inhibited=False, cooldown=0):
+def entry(id, category, label, chord, kind, action, *, repeat=False, locked=False, inhibited=False, cooldown=0,
+          release="", submap=""):
     return dict(id=id, category=category, label=label, chord=chord, type=kind,
-                action=action, repeat=repeat, allow_when_locked=locked,
-                allow_when_inhibited=inhibited, cooldown_ms=cooldown)
+                action=action, release=release, submap=submap, repeat=repeat,
+                allow_when_locked=locked, allow_when_inhibited=inhibited,
+                cooldown_ms=cooldown)
 
 
 CATALOG = [
@@ -132,8 +134,58 @@ def defaults():
     return {"version": VERSION, "overrides": {}, "custom": []}
 
 
-EDITABLE = {"chord", "type", "action", "repeat", "allow_when_locked",
-            "allow_when_inhibited", "cooldown_ms"}
+EDITABLE = {"chord", "type", "action", "release", "submap", "repeat",
+            "allow_when_locked", "allow_when_inhibited", "cooldown_ms", "compact"}
+WHEEL_KEYS = ("WheelUp", "WheelDown", "WheelLeft", "WheelRight")
+
+
+def binding_submap(row):
+    value = row.get("submap", "")
+    return value if isinstance(value, str) else ""
+
+
+def scoped_chord(row):
+    return binding_submap(row), chord(row.get("chord", ""))
+
+
+def validate_submap(value):
+    if not isinstance(value, str):
+        raise ValueError("Submapa de atalho inválido: " + repr(value))
+    if value == "":
+        return ""
+    if (value == "disable" or "]" in value
+            or any(ord(char) < 32 or ord(char) == 127 for char in value)):
+        raise ValueError("Submapa de atalho inválido: " + repr(value))
+    return value
+
+
+def validate_release(value, normalized_chord):
+    if not isinstance(value, str):
+        raise ValueError("Ação de soltura inválida: " + repr(value))
+    if value == "":
+        return ""
+    if not ACTION_RE.fullmatch(value):
+        raise ValueError("Ação de soltura inválida: " + repr(value))
+    if normalized_chord.split("+")[-1] in WHEEL_KEYS:
+        raise ValueError("Ação de soltura exige tecla de teclado ou botão do mouse: " + normalized_chord)
+    return value
+
+
+def compact_blockers(row):
+    blockers = []
+    if row.get("release", "") != "":
+        blockers.append("release")
+    if row.get("submap", "") != "":
+        blockers.append("submap")
+    if row.get("repeat", False) is not True:
+        blockers.append("repeat")
+    if row.get("allow_when_locked", False):
+        blockers.append("allow_when_locked")
+    if row.get("allow_when_inhibited", False):
+        blockers.append("allow_when_inhibited")
+    if row.get("cooldown_ms", 0) != 0:
+        blockers.append("cooldown_ms")
+    return blockers
 
 
 def migrate_state(state):
@@ -168,17 +220,22 @@ def validate_state(state):
             raise ValueError("Atalho personalizado inválido")
         result.append(custom)
     # A newly introduced default must not take a chord already owned by a
-    # personal bind. Explicit switcher overrides still obey normal conflicts.
+    # personal bind in the same binding submap scope. Explicit switcher
+    # overrides still obey normal conflicts.
     result = [row for row in result if not (
         row.get("id") in ("shell.switcher", "shell.switcher.previous")
         and row["id"] not in state["overrides"]
-        and any(other is not row and chord(other.get("chord", "")) == chord(row["chord"])
+        and any(other is not row and scoped_chord(other) == scoped_chord(row)
                 for other in result))]
     for row in result:
         value = chord(row.get("chord", ""))
-        if value in used:
-            raise ValueError("Conflito em " + value + ": " + used[value] + " / " + row.get("label", "sem descrição"))
-        used[value] = row.get("label", "sem descrição")
+        submap = validate_submap(row.get("submap", ""))
+        validate_release(row.get("release", ""), value)
+        scoped = (submap, value)
+        label = f"submap[{submap}],{value}" if submap else value
+        if scoped in used:
+            raise ValueError("Conflito em " + label + ": " + used[scoped] + " / " + row.get("label", "sem descrição"))
+        used[scoped] = row.get("label", "sem descrição")
         kind, action = row.get("type"), row.get("action", "")
         if kind == "hydra":
             parts = action.split(" ") if isinstance(action, str) else []
@@ -192,12 +249,16 @@ def validate_state(state):
                 raise ValueError("Ação Umbriel inválida: " + str(action))
         else:
             raise ValueError("Tipo de ação inválido: " + str(kind))
-        for field in ("repeat", "allow_when_locked", "allow_when_inhibited"):
+        for field in ("repeat", "allow_when_locked", "allow_when_inhibited", "compact"):
             if type(row.get(field, False)) is not bool:
                 raise ValueError("Opção inválida: " + field)
         cooldown = row.get("cooldown_ms", 0)
         if type(cooldown) is not int or not 0 <= cooldown <= 3600000:
             raise ValueError("cooldown_ms fora do intervalo")
+        if row.get("compact", False):
+            blockers = compact_blockers(row)
+            if blockers:
+                raise ValueError("Forma compacta não pode representar: " + ", ".join(blockers))
     return result
 
 
@@ -247,14 +308,27 @@ def generate(state, edge_apps=None):
     lines.append("[keybinds]")
     for row in rows:
         action = row["action"] if row["type"] == "umbriel" else "spawn " + ("qs -c hydra-shell ipc call " + row["action"] if row["type"] == "hydra" else row["action"])
-        values = ["action = " + json.dumps(action, ensure_ascii=False),
-                  "repeat = " + str(row.get("repeat", False)).lower()]
+        key = chord(row["chord"])
+        submap = row.get("submap", "") or ""
+        if submap:
+            key = f"submap[{submap}],{key}"
+        encoded_key = json.dumps(key, ensure_ascii=False)
+        if row.get("compact", False):
+            lines.append(encoded_key + " = " + json.dumps(action, ensure_ascii=False))
+            continue
+        values = ["action = " + json.dumps(action, ensure_ascii=False)]
+        release = row.get("release", "") or ""
+        if release:
+            values.append("release = " + json.dumps(release, ensure_ascii=False))
+        values.append("repeat = " + str(row.get("repeat", False)).lower())
         for field in ("allow_when_locked", "allow_when_inhibited"):
             if row.get(field, False):
                 values.append(field + " = true")
         if row.get("cooldown_ms", 0):
             values.append("cooldown_ms = " + str(row["cooldown_ms"]))
-        lines.append(json.dumps(chord(row["chord"])) + " = { " + ", ".join(values) + " }")
+        if submap:
+            values.append("submap = " + json.dumps(submap, ensure_ascii=False))
+        lines.append(encoded_key + " = { " + ", ".join(values) + " }")
     return "\n".join(lines) + "\n"
 
 

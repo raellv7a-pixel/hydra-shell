@@ -5,7 +5,13 @@
 
 const PRESETS = [
   { key: "fast", duration: 150, curve: "easeout" },
+  { key: "classic", duration: 300, curve: "easeoutcubic" },
   { key: "smooth", duration: 300, curve: "easeinout" },
+  { key: "fluid", duration: 330, curve: "easeinoutsine" },
+  { key: "expressive", duration: 340, curve: "easeoutback" },
+  { key: "spring", duration: 250, curve: "spring:1,900" },
+  { key: "liquid", duration: 360, curve: "easeoutquint" },
+  { key: "minimal", duration: 75, curve: "linear" },
   { key: "elastic", duration: 500, curve: "easeoutelastic" }
 ];
 
@@ -29,6 +35,24 @@ const EVENT_DURATION_DEFAULTS = {
   dialogs: 250,
   dim_unfocused: 250,
   layers: 250
+};
+
+const EVENT_STYLE_DEFAULTS = {
+  windows_in: "popin",
+  windows_out: "popin",
+  workspaces: "slide"
+};
+
+const EVENT_SCALE_DEFAULTS = {
+  windows_in: 0.5,
+  windows_out: 0.8,
+  windows_minimize: 0.5
+};
+
+const EVENT_DIM_DEFAULTS = {
+  dialogs: 0.3,
+  dim_unfocused: 0.0,
+  scratchpad: 0.8
 };
 
 function animationObject(draft) {
@@ -55,9 +79,16 @@ function globalSettings(draft) {
   return { enabled: enabled, duration: duration, curve: curve };
 }
 
+function clampNumber(value, min, max, fallback) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.max(min, Math.min(max, number));
+}
+
 function eventSummary(draft, key) {
   const animation = animationObject(draft);
-  const table = plainTable(animation[key]);
+  const eventKey = String(key || "");
+  const table = plainTable(animation[eventKey]);
   const global = globalSettings(draft);
 
   const hasDuration = table.duration_ms !== undefined && Number.isFinite(Number(table.duration_ms));
@@ -66,26 +97,75 @@ function eventSummary(draft, key) {
   if (hasDuration) {
     duration = clampDuration(table.duration_ms, global.duration);
     durationMode = "own";
-  } else if (EVENT_DURATION_DEFAULTS[key] !== undefined) {
-    duration = EVENT_DURATION_DEFAULTS[key];
+  } else if (EVENT_DURATION_DEFAULTS[eventKey] !== undefined) {
+    duration = EVENT_DURATION_DEFAULTS[eventKey];
     durationMode = "default";
   }
 
   const hasCurve = typeof table.curve === "string" && table.curve.trim() !== "";
   const rawGlobalCurve = typeof animation.curve === "string" ? animation.curve.trim() : "";
-  const inheritedCurve = rawGlobalCurve !== "" ? rawGlobalCurve : (EVENT_CURVE_DEFAULTS[key] || "easeout");
+  const inheritedCurve = rawGlobalCurve !== "" ? rawGlobalCurve : (EVENT_CURVE_DEFAULTS[eventKey] || "easeout");
   const curve = hasCurve ? table.curve.trim() : inheritedCurve;
 
   const hasEnabled = typeof table.enabled === "boolean";
-  const enabled = hasEnabled ? table.enabled : (key === "layers" ? false : true);
+  const enabled = hasEnabled ? table.enabled : (eventKey === "layers" ? false : true);
+
+  const hasEffect = typeof table.effect === "string" && table.effect.trim() !== "";
+  const effect = hasEffect ? table.effect.trim() : "";
+
+  const hasStyle = typeof table.style === "string" && table.style.trim() !== "";
+  const style = hasStyle ? table.style.trim() : (EVENT_STYLE_DEFAULTS[eventKey] || "");
+  const styleNone = (eventKey === "windows_in" || eventKey === "windows_out") && style === "none";
+
+  const hasScale = table.scale !== undefined && Number.isFinite(Number(table.scale));
+  const scale = hasScale
+    ? clampNumber(table.scale, 0.1, 1, 0.5)
+    : (EVENT_SCALE_DEFAULTS[eventKey] !== undefined ? EVENT_SCALE_DEFAULTS[eventKey] : 0.7);
+
+  const hasDim = table.dim !== undefined && Number.isFinite(Number(table.dim));
+  const dim = hasDim
+    ? clampNumber(table.dim, 0, 1, 0)
+    : (EVENT_DIM_DEFAULTS[eventKey] !== undefined ? EVENT_DIM_DEFAULTS[eventKey] : 0);
+
+  const blur = typeof table.blur === "boolean" ? table.blur : false;
+
+  const overview = eventKey === "overview";
+  const hasWorkspaceCurve = overview && typeof table.workspace_curve === "string" && table.workspace_curve.trim() !== "";
+  const workspaceCurve = !overview ? "" : hasWorkspaceCurve ? table.workspace_curve.trim() : (rawGlobalCurve || "spring:1,1000");
+
+  const response = sampler(curve, draft);
+  const timingOwn = [];
+  if (hasDuration) timingOwn.push("duration_ms");
+  if (hasCurve) timingOwn.push("curve");
+  if (hasWorkspaceCurve) timingOwn.push("workspace_curve");
 
   return {
+    key: eventKey,
     enabled: enabled,
+    enabledOwn: hasEnabled,
+    active: global.enabled && enabled && !styleNone,
+    globalEnabled: global.enabled,
     duration: duration,
     durationMode: durationMode,
+    durationOwn: hasDuration,
     curve: curve,
     curveInherited: !hasCurve,
-    isSpring: parseSpringString(curve) !== null
+    curveOwn: hasCurve,
+    isSpring: response.isSpring,
+    naturalDuration: response.isSpring ? response.naturalDuration : duration,
+    effect: effect,
+    effectOwn: hasEffect,
+    style: style,
+    styleOwn: hasStyle,
+    styleNone: styleNone,
+    scale: scale,
+    dim: dim,
+    blur: blur,
+    workspaceCurve: workspaceCurve,
+    workspaceCurveOwn: hasWorkspaceCurve,
+    sampler: response,
+    timingOwn: timingOwn,
+    hasTimingOverride: timingOwn.length > 0
   };
 }
 
@@ -411,4 +491,37 @@ function evaluate(sample, progress) {
   const high = Math.min(sample.table.length - 1, low + 1);
   const fraction = index - low;
   return sample.table[low] * (1 - fraction) + sample.table[high] * fraction;
+}
+
+function springSamples(damping, stiffness, count) {
+  const total = Math.max(8, Math.min(96, Math.round(Number(count) || 36)));
+  const d = clampNumber(damping, 0.01, 5, 1);
+  const k = clampNumber(stiffness, 1, 10000, 900);
+  const duration = springDuration(d, k) / 1000;
+  const samples = [];
+  for (let i = 0; i <= total; i++) {
+    const x = i / total;
+    let y = springResponse(d, k, x * duration);
+    if (!Number.isFinite(y)) y = x;
+    samples.push({ x: x, y: Math.max(-1.5, Math.min(2.5, y)) });
+  }
+  return samples;
+}
+
+function bezierSamples(values, count) {
+  const total = Math.max(8, Math.min(96, Math.round(Number(count) || 36)));
+  const v = Array.isArray(values) && values.length >= 4 ? values.map(Number) : [0.25, 0.1, 0.25, 1];
+  const x1 = clampNumber(v[0], 0, 1, 0.25);
+  const y1 = Number.isFinite(v[1]) ? v[1] : 0.1;
+  const x2 = clampNumber(v[2], 0, 1, 0.25);
+  const y2 = Number.isFinite(v[3]) ? v[3] : 1;
+  const evaluator = cubicBezier(x1, y1, x2, y2);
+  const samples = [];
+  for (let i = 0; i <= total; i++) {
+    const x = i / total;
+    let y = evaluator(x);
+    if (!Number.isFinite(y)) y = x;
+    samples.push({ x: x, y: y });
+  }
+  return samples;
 }

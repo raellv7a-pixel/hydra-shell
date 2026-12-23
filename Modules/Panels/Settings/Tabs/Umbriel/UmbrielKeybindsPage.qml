@@ -1,6 +1,10 @@
 import QtQuick
 
 UmbrielSettingsPage {
+  id: page
   showStoreHeader: false
-  UmbrielKeybindsCard {}
+  property bool customOnly: false
+  UmbrielKeybindsCard {
+    customOnly: page.customOnly
+  }
 }

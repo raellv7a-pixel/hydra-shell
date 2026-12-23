@@ -7,11 +7,12 @@ import qs.Widgets
 
 ColumnLayout {
   id: root
-  spacing: Style.marginL
+  spacing: Style.marginM
   Layout.fillWidth: true
   enabled: Settings.data.wallpaper.enabled
 
   NToggle {
+    luminous: true
     label: I18n.tr("panels.wallpaper.automation-scheduled-change-label")
     description: I18n.tr("panels.wallpaper.automation-scheduled-change-description")
     checked: Settings.data.wallpaper.automationEnabled
@@ -19,6 +20,7 @@ ColumnLayout {
   }
 
   NSettingsSection {
+    luminous: true
     title: I18n.tr("settings.content.rotation")
     icon: "refresh"
     enabled: Settings.data.wallpaper.automationEnabled
@@ -26,6 +28,7 @@ ColumnLayout {
     Layout.fillWidth: true
 
     NComboBox {
+      luminous: true
 
       label: I18n.tr("panels.wallpaper.automation-change-mode-label")
       description: I18n.tr("panels.wallpaper.automation-change-mode-description")
@@ -46,6 +49,7 @@ ColumnLayout {
     }
 
     NSpinBox {
+      luminous: true
       label: I18n.tr("panels.wallpaper.automation-interval-label")
       description: I18n.tr("panels.wallpaper.automation-interval-description")
       Layout.fillWidth: true

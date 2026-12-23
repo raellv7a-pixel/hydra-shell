@@ -8,6 +8,7 @@ import qs.Commons
 import qs.Services.Compositor
 import qs.Widgets
 import "UmbrielFieldSchema.js" as Schema
+import "UmbrielFieldKeyboard.js" as Keyboard
 
 ColumnLayout {
   id: root
@@ -169,6 +170,97 @@ ColumnLayout {
       "variant"];
   }
 
+  function effectiveAllowedFields(name) {
+    const rule = root.ruleForName(name);
+    const types = root.typesForRule(name, rule);
+    const allowed = root.allowedFields(types);
+    return root.allDeviceFields().filter(field => field !== "name" && allowed.has(field));
+  }
+
+  function overrideListFor(name) {
+    const rule = root.ruleForName(name);
+    return root.effectiveAllowedFields(name).filter(key => rule && rule[key] !== undefined);
+  }
+
+  function ruleSupportsKeyboard(name) {
+    const rule = root.ruleForName(name);
+    const types = root.typesForRule(name, rule);
+    return types.length === 0 || types.indexOf("keyboard") !== -1;
+  }
+
+  function ruleHasKeyboardType(name) {
+    const rule = root.ruleForName(name);
+    const types = root.typesForRule(name, rule);
+    return types.indexOf("keyboard") !== -1;
+  }
+
+  function guidedKeyboardFields(name) {
+    return root.ruleSupportsKeyboard(name) ? ["layout", "variant", "model", "options"] : [];
+  }
+
+  function fieldLabel(key) {
+    const token = String(key || "").replace(/\[\]$/g, "");
+    const labelKey = "studioFields.labels." + token;
+    if (I18n.hasTranslation(labelKey))
+      return I18n.tr(labelKey);
+    return Schema.humanize(token);
+  }
+
+  function firstLayoutToken(layoutRaw) {
+    return String(layoutRaw || "").split(",")[0].trim().toLowerCase();
+  }
+
+  function keyboardPreviewLayout(layoutRaw) {
+    const first = root.firstLayoutToken(layoutRaw);
+    const preset = Keyboard.findLayout(first);
+    return preset ? preset.id : first;
+  }
+
+  function keyboardLayoutLabel(layoutRaw) {
+    const raw = String(layoutRaw || "").trim();
+    if (raw === "")
+      return I18n.tr("studioFields.ui.keyboard.systemDefault");
+    const preset = Keyboard.findLayout(root.firstLayoutToken(raw));
+    if (preset)
+      return root.trOr(preset.labelKey, preset.id);
+    return I18n.tr("studioFields.ui.keyboard.customLayoutValue", { "value": raw });
+  }
+
+  function keyboardVariantLabel(layoutRaw, variantRaw) {
+    const raw = String(variantRaw || "").trim();
+    const variants = Keyboard.variantsFor(root.firstLayoutToken(layoutRaw));
+    if (raw === "") {
+      const fallbackVariant = variants.find(variant => variant.id === "");
+      return root.trOr(fallbackVariant ? fallbackVariant.labelKey : "studioFields.ui.keyboard.variant_default", "Default");
+    }
+    const found = variants.find(variant => variant.id === raw.toLowerCase());
+    return found ? root.trOr(found.labelKey, found.id) : raw;
+  }
+
+  function formatRuleValue(key, value, layoutRaw) {
+    if (value === undefined || value === null)
+      return "";
+    if (typeof value === "boolean")
+      return value ? I18n.tr("studioFields.ui.on") : I18n.tr("studioFields.ui.off");
+    if (typeof value === "number") {
+      const decimal = I18n.locale && I18n.locale.decimalPoint !== undefined ? String(I18n.locale.decimalPoint) : ".";
+      return String(value).replace(".", decimal);
+    }
+    if (typeof value === "string") {
+      if (key === "layout")
+        return root.keyboardLayoutLabel(value);
+      if (key === "variant")
+        return root.keyboardVariantLabel(layoutRaw, value);
+      for (const token of Schema.choiceTokens("input.device[]." + key, value)) {
+        const choiceKey = "studioFields.choices." + token;
+        if (I18n.hasTranslation(choiceKey))
+          return I18n.tr(choiceKey);
+      }
+      return value;
+    }
+    return String(value);
+  }
+
   function globalFallbackFor(tableName, field) {
     const table = root.draft.input && root.draft.input[tableName];
     if (table && typeof table === "object" && table[field] !== undefined) return table[field];
@@ -298,6 +390,12 @@ ColumnLayout {
         pointSize: Style.fontSizeS
         wrapMode: Text.WordWrap
         elide: Text.ElideNone
+      }
+
+      UmbrielGeneralNote {
+        Layout.fillWidth: true
+        icon: "info-circle"
+        text: I18n.tr("panels.umbriel.inputPeripherals.deviceScopeNote")
       }
 
       RowLayout {
@@ -521,14 +619,231 @@ ColumnLayout {
       id: ruleEditor
       property string ruleName: ""
       width: parent ? parent.width : implicitWidth
-      spacing: Style.marginS
+      spacing: Style.marginL
+
+      readonly property var ruleData: root.ruleForName(ruleEditor.ruleName)
+      readonly property var ruleTypes: root.typesForRule(ruleEditor.ruleName, ruleEditor.ruleData)
+      readonly property bool hasKeyboardEditor: root.ruleSupportsKeyboard(ruleEditor.ruleName)
+      readonly property bool hasKeyboardType: root.ruleHasKeyboardType(ruleEditor.ruleName)
+      readonly property var fallbacks: root.fallbacksForRule(ruleEditor.ruleName)
+      readonly property var allowedKeys: root.effectiveAllowedFields(ruleEditor.ruleName)
+      readonly property var overridesList: root.overrideListFor(ruleEditor.ruleName)
+      readonly property int inheritedCount: Math.max(0, ruleEditor.allowedKeys.length - ruleEditor.overridesList.length)
+      readonly property string effectiveLayout: ruleEditor.ruleData && ruleEditor.ruleData.layout !== undefined
+        ? String(ruleEditor.ruleData.layout)
+        : String(ruleEditor.fallbacks.layout !== undefined ? ruleEditor.fallbacks.layout : "")
+      readonly property string effectiveVariant: ruleEditor.ruleData && ruleEditor.ruleData.variant !== undefined
+        ? String(ruleEditor.ruleData.variant)
+        : String(ruleEditor.fallbacks.variant !== undefined ? ruleEditor.fallbacks.variant : "")
+      readonly property string previewLayoutId: root.keyboardPreviewLayout(ruleEditor.effectiveLayout)
+      readonly property string previewKeyboardSummary: I18n.tr("panels.umbriel.inputPeripherals.devicePreviewKeyboard", {
+        "layout": root.keyboardLayoutLabel(ruleEditor.effectiveLayout),
+        "variant": root.keyboardVariantLabel(ruleEditor.effectiveLayout, ruleEditor.effectiveVariant)
+      })
+      readonly property string overridesSummary: ruleEditor.overridesList.map(key => {
+        const value = ruleEditor.ruleData && ruleEditor.ruleData[key] !== undefined ? ruleEditor.ruleData[key] : undefined;
+        const formatted = root.formatRuleValue(key, value, ruleEditor.effectiveLayout);
+        return formatted !== ""
+          ? root.fieldLabel(key) + ": " + formatted
+          : root.fieldLabel(key);
+      }).join(" · ")
+
+      Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: previewContent.implicitHeight + Style.margin2L
+        radius: Luminous.radius
+        color: Luminous.surface
+
+        ColumnLayout {
+          id: previewContent
+          anchors.fill: parent
+          anchors.margins: Style.marginL
+          spacing: Style.marginM
+
+          RowLayout {
+            Layout.fillWidth: true
+            spacing: Style.marginM
+
+            NIcon {
+              icon: "eye"
+              color: Luminous.accent
+              pointSize: Style.fontSizeL
+              Layout.alignment: Qt.AlignTop
+              Accessible.ignored: true
+            }
+
+            ColumnLayout {
+              Layout.fillWidth: true
+              spacing: Style.marginXXS
+
+              NText {
+                Layout.fillWidth: true
+                text: I18n.tr("panels.umbriel.inputPeripherals.devicePreviewTitle")
+                color: HydraColor.mOnSurface
+                pointSize: Style.fontSizeM
+                font.weight: Style.fontWeightSemiBold
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                Accessible.role: Accessible.Heading
+              }
+
+              NText {
+                Layout.fillWidth: true
+                text: I18n.tr("panels.umbriel.inputPeripherals.devicePreviewCounts", {
+                  "overrides": String(ruleEditor.overridesList.length),
+                  "inherited": String(ruleEditor.inheritedCount)
+                })
+                color: HydraColor.mOnSurfaceVariant
+                pointSize: Style.fontSizeS
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+              }
+            }
+          }
+
+          NText {
+            Layout.fillWidth: true
+            text: I18n.tr("panels.umbriel.inputPeripherals.devicePreviewScope")
+            color: HydraColor.mOnSurfaceVariant
+            pointSize: Style.fontSizeS
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+          }
+
+          Flow {
+            Layout.fillWidth: true
+            visible: ruleEditor.ruleTypes.length > 0
+            spacing: Style.marginXS
+
+            Repeater {
+              model: ruleEditor.ruleTypes
+              delegate: Rectangle {
+                id: typeChip
+                required property string modelData
+                implicitWidth: typeChipContent.implicitWidth + Style.marginM * 2
+                implicitHeight: Math.max(Math.round(22 * Style.uiScaleRatio), Math.round(Style.baseWidgetSize * 0.62 * Style.uiScaleRatio))
+                radius: height / 2
+                color: HydraColor.blend(Luminous.surface, Luminous.accent, 0.12)
+
+                RowLayout {
+                  id: typeChipContent
+                  anchors.centerIn: parent
+                  spacing: Style.marginXS
+
+                  NIcon {
+                    icon: root.typeIcon(typeChip.modelData)
+                    color: Luminous.accent
+                    pointSize: Style.fontSizeXS
+                    Accessible.ignored: true
+                  }
+
+                  NText {
+                    text: root.typeLabel(typeChip.modelData)
+                    color: HydraColor.mOnSurface
+                    pointSize: Style.fontSizeXS
+                  }
+                }
+              }
+            }
+          }
+
+          NText {
+            Layout.fillWidth: true
+            visible: ruleEditor.ruleTypes.length === 0
+            text: I18n.tr("panels.umbriel.inputPeripherals.devicePreviewUnknown")
+            color: HydraColor.mOnSurfaceVariant
+            pointSize: Style.fontSizeS
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+          }
+
+          ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Style.marginS
+            visible: ruleEditor.hasKeyboardType
+
+            NText {
+              Layout.fillWidth: true
+              text: ruleEditor.previewKeyboardSummary
+              color: HydraColor.mOnSurface
+              pointSize: Style.fontSizeS
+              font.weight: Style.fontWeightMedium
+              wrapMode: Text.WordWrap
+              elide: Text.ElideNone
+            }
+
+            UmbrielFieldKeyboardPreview {
+              layout: ruleEditor.previewLayoutId
+              variant: ruleEditor.effectiveVariant
+            }
+
+            NText {
+              Layout.fillWidth: true
+              text: I18n.tr("panels.umbriel.inputPeripherals.keyboardDevicePreviewCaption")
+              color: HydraColor.mOnSurfaceVariant
+              pointSize: Style.fontSizeXS
+              wrapMode: Text.WordWrap
+              elide: Text.ElideNone
+            }
+          }
+
+          NText {
+            Layout.fillWidth: true
+            visible: ruleEditor.overridesList.length > 0
+            text: I18n.tr("panels.umbriel.inputPeripherals.devicePreviewOverrides", {
+              "fields": ruleEditor.overridesSummary
+            })
+            color: HydraColor.mOnSurfaceVariant
+            pointSize: Style.fontSizeS
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+          }
+
+          NText {
+            Layout.fillWidth: true
+            visible: ruleEditor.overridesList.length === 0
+            text: I18n.tr("panels.umbriel.inputPeripherals.devicePreviewInheritedAll")
+            color: HydraColor.mOnSurfaceVariant
+            pointSize: Style.fontSizeS
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+          }
+        }
+      }
+
+      ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Style.marginS
+        visible: ruleEditor.hasKeyboardEditor
+
+        NText {
+          Layout.fillWidth: true
+          text: I18n.tr("studioFields.ui.input.keyboardTitle")
+          color: HydraColor.mPrimary
+          pointSize: Style.fontSizeM
+          font.weight: Style.fontWeightSemiBold
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+          Accessible.role: Accessible.Heading
+        }
+
+        UmbrielFieldKeyboard {
+          Layout.fillWidth: true
+          values: ruleEditor.ruleData
+          fallbackValues: ruleEditor.fallbacks
+          allowInherited: true
+          editable: root.editableNow
+          owned: root.owned
+          onChanged: (field, value) => root.updateRule(ruleEditor.ruleName, field, value)
+        }
+      }
 
       UmbrielStudioFields {
         Layout.fillWidth: true
         path: "input.device[]"
-        values: root.ruleForName(ruleEditor.ruleName)
-        exclude: root.excludeForRule(ruleEditor.ruleName)
-        fallbacks: root.fallbacksForRule(ruleEditor.ruleName)
+        values: ruleEditor.ruleData
+        exclude: root.excludeForRule(ruleEditor.ruleName).concat(root.guidedKeyboardFields(ruleEditor.ruleName))
+        fallbacks: ruleEditor.fallbacks
         onEdited: (key, value) => root.updateRule(ruleEditor.ruleName, key, value)
       }
     }

@@ -4,7 +4,6 @@ import QtQuick.Layouts
 import qs.Commons
 import qs.Widgets
 
-// Local Material search treatment; other Settings text fields keep their style.
 ColumnLayout {
   id: root
   property string label: ""
@@ -26,15 +25,20 @@ ColumnLayout {
   Rectangle {
     id: field
     Layout.fillWidth: true
-    implicitHeight: Style.baseWidgetSize * 1.2 * Style.uiScaleRatio
-    radius: Style.iRadiusL
-    color: input.activeFocus || hover.hovered ? HydraColor.mSurfaceContainerHighest : HydraColor.mSurfaceContainerHigh
-    border.color: input.activeFocus ? HydraColor.mPrimary : "transparent"
-    border.width: input.activeFocus ? Style.borderM : 0
+    implicitHeight: Luminous.height
+    radius: Luminous.radius
+    color: hover.hovered ? Luminous.hover : Luminous.surface
+    border.color: input.activeFocus ? Luminous.accent : Luminous.outline
+    border.width: input.activeFocus ? Style.borderM : Style.borderS
 
     Behavior on color {
-      enabled: !HydraColor.isTransitioning
-      ColorAnimation { duration: hover.hovered ? Style.hoverEnterDuration : Style.hoverLeaveDuration }
+      enabled: Luminous.motion
+      ColorAnimation { duration: Luminous.fast; easing.type: Easing.OutCubic }
+    }
+
+    Behavior on border.color {
+      enabled: Luminous.motion
+      ColorAnimation { duration: Luminous.fast; easing.type: Easing.OutCubic }
     }
 
     HoverHandler { id: hover }
@@ -57,7 +61,7 @@ ColumnLayout {
         bottomPadding: 0
         verticalAlignment: TextInput.AlignVCenter
         placeholderText: root.placeholderText
-        placeholderTextColor: Qt.alpha(HydraColor.mOnSurfaceVariant, 0.7)
+        placeholderTextColor: Qt.alpha(HydraColor.mOnSurface, 0.78)
         color: HydraColor.mOnSurface
         font.family: fieldLabel.font.family
         font.pointSize: fieldLabel.font.pointSize

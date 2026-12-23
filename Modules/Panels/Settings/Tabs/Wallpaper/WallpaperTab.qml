@@ -9,6 +9,7 @@ import qs.Widgets
 NSettingsGroupPage {
   id: root
   pageKey: "wallpaper"
+  luminous: true
 
   property var screen
 

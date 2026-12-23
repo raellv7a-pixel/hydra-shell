@@ -14,6 +14,7 @@ ColumnLayout {
 
   property var rule: ({})
   property int ruleIndex: -1
+  property var allRules: []
   property bool isNew: false
   property bool canEdit: true
   property bool pickerOpen: false
@@ -123,6 +124,22 @@ ColumnLayout {
     root.edited(nextRule);
   }
 
+  function handleScopeAction(kind, payload) {
+    if (!root.canEdit)
+      return;
+    if (kind === "clean") {
+      root.emitEdited(Patterns.dedupeRule(root.rule));
+      return;
+    }
+    if (kind === "drop-globals" && Array.isArray(payload) && Patterns.canRemoveGlobals(root.rule, payload)) {
+      const remaining = root.globals.filter(name => payload.indexOf(name) === -1);
+      root.emitEdited(Patterns.withRuleGlobals(root.rule, remaining));
+      return;
+    }
+    if (kind === "drop-pattern" && payload)
+      root.removePattern(payload.key, payload.pattern);
+  }
+
   function addAppPattern(id) {
     if (!root.canEdit || !id)
       return;
@@ -131,11 +148,11 @@ ColumnLayout {
     root.emitEdited(next);
   }
 
-  function removeAppPattern(pattern) {
-    if (!root.canEdit || root.selectorCount <= 1)
+  function removePattern(key, pattern) {
+    if (!root.canEdit || !Patterns.canRemovePattern(root.rule, key, pattern))
       return;
-    const next = Patterns.withRulePatterns(root.rule, "app_id", Patterns.removePattern(root.appPatterns, pattern));
-    root.emitEdited(next);
+    const remaining = Patterns.removePattern(Patterns.rulePatterns(root.rule, key), pattern);
+    root.emitEdited(Patterns.withRulePatterns(root.rule, key, remaining));
   }
 
   function addEnginePattern(id) {
@@ -143,13 +160,6 @@ ColumnLayout {
       return;
     const pattern = Patterns.exactPattern(id);
     const next = Patterns.withRulePatterns(root.rule, "sandbox_engine", Patterns.addPattern(root.enginePatterns, pattern));
-    root.emitEdited(next);
-  }
-
-  function removeEnginePattern(pattern) {
-    if (!root.canEdit || root.selectorCount <= 1)
-      return;
-    const next = Patterns.withRulePatterns(root.rule, "sandbox_engine", Patterns.removePattern(root.enginePatterns, pattern));
     root.emitEdited(next);
   }
 
@@ -218,6 +228,17 @@ ColumnLayout {
     }
   }
 
+  UmbrielAccessRuleScope {
+    Layout.fillWidth: true
+    rule: root.rule
+    ruleIndex: root.ruleIndex
+    allRules: root.allRules
+    catalog: root.catalog
+    engines: root.engines
+    canEdit: root.canEdit
+    onAction: (kind, payload) => root.handleScopeAction(kind, payload)
+  }
+
   ColumnLayout {
     Layout.fillWidth: true
     spacing: Style.marginS
@@ -283,8 +304,8 @@ ColumnLayout {
               colorFg: HydraColor.mOnSurfaceVariant
               colorFgHover: HydraColor.mError
               border.width: 0
-              enabled: root.canEdit && root.selectorCount > 1
-              onClicked: root.removeAppPattern(appChip.modelData)
+              enabled: root.canEdit && Patterns.canRemovePattern(root.rule, "app_id", appChip.modelData)
+              onClicked: root.removePattern("app_id", appChip.modelData)
             }
           }
         }
@@ -384,8 +405,8 @@ ColumnLayout {
               colorFg: HydraColor.mOnSurfaceVariant
               colorFgHover: HydraColor.mError
               border.width: 0
-              enabled: root.canEdit && root.selectorCount > 1
-              onClicked: root.removeEnginePattern(engineChip.modelData)
+              enabled: root.canEdit && Patterns.canRemovePattern(root.rule, "sandbox_engine", engineChip.modelData)
+              onClicked: root.removePattern("sandbox_engine", engineChip.modelData)
             }
           }
         }

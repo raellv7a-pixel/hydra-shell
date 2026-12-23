@@ -43,7 +43,9 @@ function outputs(entries) {
     const output = {
       name: entry.name, enabled: entry.enabled, position: entry.position,
       scale: entry.scale, transform: entry.transform, modes: entry.modes,
-      adaptiveSync: entry.adaptive_sync, description: entry.description,
+      make: entry.make, model: entry.model, description: entry.description,
+      adaptiveSync: typeof entry.adaptive_sync === "boolean" ? entry.adaptive_sync : undefined,
+      hdrActive: typeof entry.hdr_active === "boolean" ? entry.hdr_active : undefined,
       configName: entry.config_name
     };
     const mode = (entry.modes || []).find(mode => mode.current);

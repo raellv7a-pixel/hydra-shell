@@ -12,17 +12,19 @@ Rectangle {
 
   Layout.fillWidth: true
   implicitHeight: keyboardColumn.implicitHeight + Style.margin2L
-  radius: Style.radiusM
-  color: HydraColor.mSurfaceContainerHigh
+  radius: Luminous.radius
+  color: Luminous.surface
   Accessible.ignored: true
 
   readonly property var rows: Keyboard.rowsFor(root.layout, root.variant)
+  readonly property real keyGap: Math.max(2, Math.round(3 * Style.uiScaleRatio))
+  readonly property color keyColor: HydraColor.blend(Luminous.surface, HydraColor.mOnSurface, 0.085)
 
   ColumnLayout {
     id: keyboardColumn
     anchors.fill: parent
     anchors.margins: Style.marginL
-    spacing: Math.max(2, Math.round(3 * Style.uiScaleRatio))
+    spacing: root.keyGap
 
     Repeater {
       model: root.rows
@@ -30,7 +32,7 @@ Rectangle {
         id: keyRow
         required property var modelData
         Layout.fillWidth: true
-        spacing: Math.max(2, Math.round(3 * Style.uiScaleRatio))
+        spacing: root.keyGap
 
         Repeater {
           model: keyRow.modelData
@@ -46,9 +48,7 @@ Rectangle {
             }
             Layout.preferredHeight: Math.round(Style.baseWidgetSize * 0.7 * Style.uiScaleRatio)
             radius: Style.iRadiusXS
-            color: HydraColor.mSurfaceContainerHighest
-            border.color: HydraColor.mOutline
-            border.width: Math.max(1, Math.round(Style.borderS))
+            color: root.keyColor
 
             NText {
               anchors.centerIn: parent

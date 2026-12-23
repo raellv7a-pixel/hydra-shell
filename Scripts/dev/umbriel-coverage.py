@@ -747,20 +747,188 @@ def manual_evidence_specs():
             ],
         },
         {
+            "id": "general-advanced-commands",
+            "kind": "manual",
+            "summary": "General advanced section edits autostart, lid commands and DRM lists through Studio draft -> studio.toml",
+            "paths": [
+                "general.autostart", "events.lid_close", "events.lid_open",
+                "drm.ignored_devices", "drm.ignored_pci_addresses",
+            ],
+            "sources": [
+                src(
+                    up + "UmbrielGeneralPage.qml",
+                    "function setPath(path, value)",
+                    "page.store.set(path, value)",
+                    'onEdited: value => page.setPath("general.autostart", value)',
+                    'onEdited: value => page.setPath("events.lid_close", value)',
+                    'onEdited: value => page.setPath("events.lid_open", value)',
+                    'onEdited: value => page.setPath("drm.ignored_devices", value)',
+                    'onEdited: value => page.setPath("drm.ignored_pci_addresses", value)',
+                    "UmbrielGeneralListField {",
+                    "UmbrielGeneralCommandField {",
+                ),
+                src(
+                    up + "UmbrielGeneralListField.qml",
+                    "signal edited(var value)",
+                    "root.edited(next.length === 0 && fallbackItems.length === 0 ? undefined : next)",
+                ),
+                src(
+                    up + "UmbrielGeneralCommandField.qml",
+                    "signal edited(var value)",
+                    "root.edited(result.value)",
+                ),
+                src("Modules/Panels/Settings/SettingsContent.qml", "UmbrielGeneralPage {}"),
+                src(
+                    "Services/Compositor/UmbrielStudioStore.qml",
+                    "function set(path, value)",
+                    "function save()",
+                    'writeProcess.command = ["python3", root.script, "save", JSON.stringify(root.draft), root.revision]',
+                ),
+                src(
+                    "Scripts/python/umbriel_studio.py",
+                    "STUDIO_DOMAINS = (",
+                    "'keybinds', 'general', 'events', 'drm',",
+                    "'environment', 'output',",
+                    "def validate_draft(draft):",
+                    "def save_state(draft, expected_revision=None, reload=True):",
+                    "umbriel_config.commit('studio', content, reload=reload, expected_revision=expected_revision)",
+                ),
+            ],
+            "notes": "General page is mounted in SettingsContent; autostart/command/list controls write the draft then persist studio.toml after native validation.",
+        },
+        {
+            "id": "general-environment-map",
+            "kind": "manual",
+            "summary": "General advanced environment editor writes environment.<name> through Studio draft -> studio.toml",
+            "paths": ["environment.<name>"],
+            "sources": [
+                src(
+                    up + "UmbrielGeneralPage.qml",
+                    "UmbrielGeneralEnvironment {",
+                    'path: "environment"',
+                    "UmbrielIncludesCard {",
+                ),
+                src(
+                    up + "UmbrielGeneralEnvironment.qml",
+                    'root.store.set(root.path + "." + key, value)',
+                    'root.store.set(root.path + "." + newKey, currentValue)',
+                    'root.store.set(root.path + "." + oldKey, undefined)',
+                    'root.store.set(root.path + "." + name, value)',
+                    'root.store.set(root.path + "." + key, undefined)',
+                ),
+                src("Modules/Panels/Settings/SettingsContent.qml", "UmbrielGeneralPage {}"),
+                src(
+                    "Services/Compositor/UmbrielStudioStore.qml",
+                    "function _updateEnvironmentPath(key, value)",
+                    "root.draft = Studio.updated(root.draft, \"environment\"",
+                    "function save()",
+                    'writeProcess.command = ["python3", root.script, "save", JSON.stringify(root.draft), root.revision]',
+                ),
+                src(
+                    "Scripts/python/umbriel_studio.py",
+                    "STUDIO_DOMAINS = (",
+                    "'environment', 'output',",
+                    "def validate_draft(draft):",
+                    "def save_state(draft, expected_revision=None, reload=True):",
+                    "umbriel_config.commit('studio', content, reload=reload, expected_revision=expected_revision)",
+                ),
+            ],
+            "notes": "Each environment key is written individually into the draft map; empty maps are pruned by the Studio backend.",
+        },
+        {
+            "id": "includes-master-lists",
+            "kind": "manual",
+            "summary": "General advanced IncludesCard edits include.files and include.optional.files through UmbrielIncludesStore -> umbriel_includes.py",
+            "paths": ["include.files", "include.optional.files"],
+            "sources": [
+                src(
+                    up + "UmbrielIncludesCard.qml",
+                    "root.store.addPath(requiredInput.text, true)",
+                    "root.store.addPath(optionalInput.text, false)",
+                    "root.store.removePath(",
+                    "root.store.movePath(",
+                    "root.store.apply()",
+                ),
+                src(up + "UmbrielGeneralPage.qml", "UmbrielIncludesCard {"),
+                src("Modules/Panels/Settings/SettingsContent.qml", "UmbrielGeneralPage {}"),
+                src(
+                    "Services/Compositor/UmbrielIncludesStore.qml",
+                    'Quickshell.shellDir + "/Scripts/python/umbriel_includes.py"',
+                    "function startApply(required, optional, mode)",
+                    "writeProcess.command = [",
+                    '"apply",',
+                    'JSON.stringify({ "required": required, "optional": optional })',
+                ),
+                src(
+                    "Scripts/python/umbriel_includes.py",
+                    "TARGETS = (('include', 'files'), ('include', 'optional', 'files'))",
+                    "def _render_master(text, data, plan, required, optional, newline):",
+                    "include['files'] = list(required)",
+                    "optional_table['files'] = list(optional)",
+                    "_validate_native(candidate, directory, master)",
+                    "atomic(master, candidate)",
+                    "def apply(required, optional, expected_revision=None, *, reload=True):",
+                    "result = apply(required, optional, sys.argv[3])",
+                ),
+            ],
+            "notes": "Includes are intentionally outside the Studio draft; UmbrielIncludesCard is mounted in General advanced and writes the master config include lists via the validated include backend.",
+        },
+        {
             "id": "keybinds-page",
             "kind": "other-page",
-            "summary": "Hydra Keybinds page edits keybind map entries through umbriel_keybinds.py (action/repeat/locked/inhibited/cooldown)",
+            "summary": "Hydra Keybinds page edits keybind map entries through umbriel_keybinds.py (action/release/submap/repeat/locked/inhibited/cooldown and optional compact action string)",
             "paths": [
-                "keybinds.<name>", "keybinds.<name>.action", "keybinds.<name>.repeat",
+                "keybinds.<name>", "keybinds.<name>.action", "keybinds.<name>.release",
+                "keybinds.<name>.submap", "keybinds.<name>.repeat",
                 "keybinds.<name>.allow_when_locked", "keybinds.<name>.allow_when_inhibited",
                 "keybinds.<name>.cooldown_ms",
             ],
             "sources": [
-                src(up + "UmbrielKeybindsCard.qml", "UmbrielKeybindStore", 'editBind(editorRoot.rowData.id, "action"', 'editBind(editorRoot.rowData.id, "repeat"', 'editBind(editorRoot.rowData.id, "allow_when_locked"', 'editBind(editorRoot.rowData.id, "allow_when_inhibited"', 'editBind(editorRoot.rowData.id, "cooldown_ms"'),
-                src("Services/Compositor/UmbrielKeybindStore.qml", "function editBind", "allow_when_inhibited", "cooldown_ms"),
-                src("Scripts/python/umbriel_keybinds.py", "[keybinds]", "action = ", "repeat = ", "allow_when_locked", "allow_when_inhibited", "cooldown_ms"),
+                src(
+                    up + "UmbrielKeybindsCard.qml",
+                    "UmbrielKeybindStore",
+                    'editBind(editorRoot.rowData.id, "action"',
+                    'editBind(editorRoot.rowData.id, "release"',
+                    'editBind(editorRoot.rowData.id, "submap"',
+                    'editBind(editorRoot.rowData.id, "repeat"',
+                    'editBind(editorRoot.rowData.id, "allow_when_locked"',
+                    'editBind(editorRoot.rowData.id, "allow_when_inhibited"',
+                    'editBind(editorRoot.rowData.id, "cooldown_ms"',
+                    'editBind(editorRoot.rowData.id, "compact"',
+                    'keybind-form.label',
+                    'keybind-form.blocked-note',
+                ),
+                src("Modules/Panels/Settings/SettingsContent.qml", "UmbrielKeybindsPage {}"),
+                src(
+                    "Services/Compositor/UmbrielKeybindStore.qml",
+                    "function editBind(id, field, value)",
+                    "function compactBlockers(row)",
+                    '["chord", "type", "action", "release", "submap", "repeat", "allow_when_locked", "allow_when_inhibited", "cooldown_ms", "compact"].includes(field)',
+                    'panels.umbriel.keybind-form.incompatible-error',
+                    "override[field] = value",
+                    "function save()",
+                    'saveProcess.command = ["python3", script, "save", JSON.stringify(savingState), JSON.stringify(committed)]',
+                ),
+                src(
+                    "Scripts/python/umbriel_keybinds.py",
+                    "[keybinds]",
+                    "def generate(state, edge_apps=None):",
+                    "release = ",
+                    "submap = ",
+                    "def validate_release(value, normalized_chord):",
+                    "def validate_submap(value):",
+                    "def compact_blockers(row):",
+                    'row.get("compact", False)',
+                    "Forma compacta não pode representar: ",
+                    "action = ",
+                    "repeat = ",
+                    "allow_when_locked",
+                    "allow_when_inhibited",
+                    "cooldown_ms",
+                    "atomic(OWNED, generated)",
+                ),
             ],
-            "notes": "Schema type is string_or_table; Hydra writes the table form and does not expose the direct string form.",
+            "notes": "Schema type is string_or_table; the Hydra keybind editor writes both the table form with options and the explicit compact action string when no table-only option is set.",
         },
         {
             "id": "output-monitor-layout",
@@ -774,8 +942,104 @@ def manual_evidence_specs():
                 src("Scripts/python/umbriel_config.py", "def output_config", "[output.", "'enabled = '", "'mode = '", "'position = '", "'scale = '", "'transform = '"),
                 src("Services/Hardware/MonitorService.qml", "backendConfig"),
                 src("Modules/Panels/Settings/Tabs/Display/MonitorLayout/backends/UmbrielBackend.js", "function buildApplyCommand", "[output."),
+                src("Modules/Panels/Settings/Tabs/Display/DisplayTab.qml", "MonitorLayoutSubTab {}", "UmbrielOutputPage {}"),
             ],
-            "notes": "Other Settings tab (Display), not the Umbriel tab; only five output options are written.",
+            "notes": "Display > Monitor layout writes only enabled/mode/position/scale/transform through outputs.toml; the remaining 18 output leaves are covered by output-studio-advanced in the Display Studio tab.",
+        },
+        {
+            "id": "output-studio-advanced",
+            "kind": "manual",
+            "summary": "Display > Output Studio page edits the 18 advanced output.<name> options through Studio draft -> studio.toml",
+            "paths": [
+                f"output.<name>.{field}"
+                for field in (
+                    "bit_depth", "color_profile", "direct_scanout", "focus_at_startup",
+                    "cyclic_workspaces", "tearing", "hdr", "sdr_gamut", "sdr_transfer",
+                    "sdr_white", "vrr", "screen_effect", "screen_cast_effect",
+                    "layout.mode", "layout.scrolling.default_extent_fraction",
+                    "workspaces", "min_workspaces", "workspace_axis",
+                )
+            ],
+            "sources": [
+                src(
+                    up + "UmbrielOutputPage.qml",
+                    "UmbrielOutputFields {",
+                    '"direct_scanout", "focus_at_startup", "cyclic_workspaces", "tearing"',
+                    '"hdr", "bit_depth", "color_profile", "sdr_gamut", "sdr_transfer", "sdr_white"',
+                    '"vrr", "screen_effect", "screen_cast_effect"',
+                    '"layout.mode", "layout.scrolling.default_extent_fraction", "workspaces"',
+                    '"min_workspaces", "workspace_axis"',
+                    "function resetOutput()",
+                    'root.store.setOutput(name, "", undefined)',
+                ),
+                src(
+                    up + "UmbrielOutputFields.qml",
+                    "function applyEdit(descriptor, value)",
+                    'root.store.setOutput(root.outputName, descriptor.key, value)',
+                ),
+                src(
+                    up + "UmbrielOutputField.qml",
+                    "function editorComponent(desc)",
+                    'if (root.key === "bit_depth")',
+                    'if (root.key === "color_profile")',
+                    'if (root.key === "workspaces")',
+                    "id: boolComponent",
+                    "id: numberComponent",
+                    "id: enumComponent",
+                    "id: textComponent",
+                    "id: arrayComponent",
+                    "id: effectComponent",
+                    "id: bitDepthComponent",
+                    "id: colorProfileComponent",
+                    "id: workspacesComponent",
+                ),
+                src(
+                    up + "UmbrielOutputSchema.js",
+                    "var ADVANCED_KEYS = [",
+                    "function descriptors(options, outputName, keys)",
+                    'const prefix = "output.<name>.";',
+                    "function fieldIssue(descriptor, value)",
+                    "function dynamicWorkspaces(value)",
+                ),
+                src(
+                    up + "UmbrielOutputBitDepth.qml",
+                    "root.field.edited(parseInt(key, 10))",
+                    "root.field.edited(undefined)",
+                ),
+                src(
+                    up + "UmbrielOutputColorProfile.qml",
+                    "root.field.edited(key)",
+                    "root.field.edited(String(paths[0]))",
+                ),
+                src(
+                    up + "UmbrielOutputWorkspaces.qml",
+                    "root.field.edited(root.countValue())",
+                    'root.field.edited(list.length > 0 ? list : ["1"])',
+                    "root.field.edited(list)",
+                ),
+                src("Modules/Panels/Settings/Tabs/Display/DisplayTab.qml", "Component { id: umbrielOutputContent; UmbrielOutputPage {} }"),
+                src(
+                    "Services/Compositor/UmbrielStudioStore.qml",
+                    "function set(path, value)",
+                    "function setOutput(name, suffix, value)",
+                    "Studio.updated(existing, suffix, value)",
+                    "function _outputLayoutConflict(path, value)",
+                    "function save()",
+                    'writeProcess.command = ["python3", root.script, "save", JSON.stringify(root.draft), root.revision]',
+                ),
+                src(
+                    "Scripts/python/umbriel_studio.py",
+                    "STUDIO_DOMAINS = (",
+                    "'environment', 'output',",
+                    "OUTPUT_LAYOUT_FIELDS = ('enabled', 'mode', 'position', 'scale', 'transform')",
+                    "def _output_layout_error(draft):",
+                    "def validate_draft(draft):",
+                    "def generate_toml(draft):",
+                    "def save_state(draft, expected_revision=None, reload=True):",
+                    "umbriel_config.commit('studio', content, reload=reload, expected_revision=expected_revision)",
+                ),
+            ],
+            "notes": "Monitor layout retains the five basic output leaves; the Display Studio tab writes the other 18 leaves to studio.toml while ownership conflicts and layout-only fields are rejected by the store/backend.",
         },
     ]
     return specs
@@ -836,16 +1100,6 @@ def verify_manual_evidence(specs, options_by_path):
                     "summary": spec.get("summary", ""),
                 })
     return verified_specs, matched_by_path, warnings
-
-
-def parse_studio_domains():
-    path = ROOT / "Scripts/python/umbriel_studio.py"
-    text = path.read_text(encoding="utf-8")
-    match = re.search(r"STUDIO_DOMAINS\s*=\s*\((.*?)\)", text, re.S)
-    if not match:
-        return None, None
-    domains = re.findall(r"'([^']+)'", match.group(1))
-    return domains, rel(path)
 
 
 def build_audit(schema_data, schema_source, schema_digest):
@@ -1017,54 +1271,17 @@ def build_audit(schema_data, schema_source, schema_digest):
                 details["conditional"] = len(details["visible_for"]) < len(device_ui["scenarios"])
             uncertain[path] = details
 
-    effects_js = UMBRIEL_DIR / "UmbrielFieldEffects.js"
-    effects_text = effects_js.read_text(encoding="utf-8")
-    studio_domains, studio_domains_source = parse_studio_domains()
-    output_effects_evidence = bool(
-        "OUTPUT_EFFECT_KEYS" in effects_text
-        and 'store.set("output", next)' in effects_text
-        and studio_domains is not None
-        and "output" not in studio_domains
-    )
-    if output_effects_evidence:
-        for field in ("screen_effect", "screen_cast_effect"):
-            path = f"output.<name>.{field}"
-            if path in options_by_path:
-                uncertain[path] = {
-                    "reason": (
-                        "Effects cleanup tracks this output path and calls store.set(\"output\", ...), but the Studio "
-                        "store's STUDIO_DOMAINS in umbriel_studio.py does not include output, and no GUI route mounts "
-                        "output.<name> editors; reference cleanup cannot be persisted through the Studio editor."
-                    ),
-                    "evidence": [
-                        f"{rel(effects_js)}: OUTPUT_EFFECT_KEYS / store.set(\"output\", next)",
-                        f"{studio_domains_source}: STUDIO_DOMAINS = {list(studio_domains)}",
-                    ],
-                }
-
-    # Path-by-path classification.
+    # Path-by-path classification. Every installed non-structural option stays
+    # in scope: former infrastructure exemptions must surface as no-interface
+    # if their editor/persistence evidence goes stale.
     paths_out = []
     category_counts = Counter()
     domain_counts = defaultdict(Counter)
     domain_totals = Counter()
     out_of_scope_reasons = {}
 
-    def out_of_scope_reason(path):
-        domain = path.split(".", 1)[0]
-        if domain in ("include", "drm", "environment"):
-            if domain == "include":
-                return "include graph is plumbing managed by Hydra config writers; not a settings field"
-            if domain == "drm":
-                return "DRM device filters are system/driver policy outside Hydra GUI scope"
-            return "process environment injection is outside Hydra GUI scope"
-        if path == "general.autostart":
-            return "autostart entry is maintained by keybind provisioning, not a standalone UI field"
-        return None
-
     path_notes = {
-        "keybinds.<name>": "Schema allows string_or_table; Hydra keybind editor writes the table form; direct string form is not offered.",
-        "keybinds.<name>.release": "No Hydra editor control found (Keybinds page does not expose release).",
-        "keybinds.<name>.submap": "No Hydra editor control found (Keybinds page does not expose submap).",
+        "keybinds.<name>": "Schema allows string_or_table; Hydra keybind editor supports the table form and the explicit compact action string when no table-only metadata is set.",
         "input.mouse.scroll_factor": "float_or_table union; manual editor supports scalar and per-axis object.",
         "input.touchpad.scroll_factor": "float_or_table union; manual editor supports scalar and per-axis object.",
     }
@@ -1075,7 +1292,6 @@ def build_audit(schema_data, schema_source, schema_digest):
         domain = path.split(".", 1)[0]
         routes_for_path = path_routes.get(path, [])
         manual_for_path = manual_matches.get(path, [])
-        out_reason = out_of_scope_reason(path)
         details = {}
 
         if kind in CONTAINER_TYPES:
@@ -1096,10 +1312,6 @@ def build_audit(schema_data, schema_source, schema_digest):
                 category = "editor"
         elif manual_for_path:
             category = "dynamic" if "<name>" in path else "manual"
-        elif out_reason:
-            category = "out-of-scope"
-            details["reason"] = out_reason
-            out_of_scope_reasons[path] = out_reason
         else:
             category = "no-interface"
 
@@ -1175,10 +1387,10 @@ def build_audit(schema_data, schema_source, schema_digest):
 
     domain_priority = {"output": 0, "keybinds": 1, "general": 2, "events": 3}
     gap_notes = {
-        "output": "MonitorLayout (Display tab) writes only enabled/mode/position/scale/transform; other native output options have no GUI editor.",
-        "keybinds": "Keybind editor writes action/repeat/allow_when_locked/allow_when_inhibited/cooldown_ms; .release and .submap (and direct string form) are not exposed.",
-        "general": "Native general/Umbriel compositor options have no Hydra editor; general.autostart is plumbing/out-of-scope.",
-        "events": "Lid open/close hooks have no Hydra editor.",
+        "output": "Monitor layout covers enabled/mode/position/scale/transform; the Display Studio tab covers the remaining 18 output leaves. Any listed path is newly uncovered.",
+        "keybinds": "Keybind editor covers action/release/submap/repeat/allow_when_locked/allow_when_inhibited/cooldown_ms in table form and the explicit compact action string when no table-only metadata is set.",
+        "general": "General page covers all general.* leaves; any listed path is newly uncovered.",
+        "events": "General advanced covers lid_close/lid_open; any listed path is newly uncovered.",
     }
     priority_gaps = []
     uncertain_by_area = defaultdict(list)
@@ -1226,16 +1438,6 @@ def build_audit(schema_data, schema_source, schema_digest):
             "paths": domain_paths,
             "note": note,
         })
-    # Partial coverage/evidence gaps that are not separate leaf paths.
-    if "keybinds.<name>" in options_by_path:
-        priority_gaps.append({
-            "priority": "medium",
-            "kind": "partial",
-            "area": "keybinds",
-            "paths": ["keybinds.<name>"],
-            "note": "Schema string_or_table allows a string action form; the Hydra keybind editor writes only the table form.",
-        })
-
     by_category = {name: category_counts.get(name, 0) for name, _ in CATEGORIES}
     by_domain = {}
     for domain in sorted(domain_totals):

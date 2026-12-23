@@ -18,6 +18,8 @@ ColumnLayout {
   Layout.fillWidth: true
   spacing: Style.marginS
 
+  readonly property real minMultiplier: 0.1
+  readonly property real maxMultiplier: 10.0
   readonly property bool editableNow: root.editable && !root.owned
   readonly property bool perAxis: root.value !== null && typeof root.value === "object" && !Array.isArray(root.value)
   readonly property real uniformValue: {
@@ -29,9 +31,35 @@ ColumnLayout {
     ? Number(root.value.horizontal) : root.uniformValue
   readonly property real verticalValue: root.perAxis && Number.isFinite(Number(root.value.vertical))
     ? Number(root.value.vertical) : root.uniformValue
+  readonly property string localeDecimal: {
+    const point = I18n.locale && I18n.locale.decimalPoint !== undefined ? String(I18n.locale.decimalPoint) : ".";
+    return point !== "" ? point : ".";
+  }
+  readonly property string originText: root.value === undefined
+    ? I18n.tr("panels.umbriel.inputPeripherals.scrollFactorInherited", {
+        "value": root.formatMultiplier(1.0)
+      })
+    : I18n.tr("panels.umbriel.inputPeripherals.scrollFactorCustom")
+
+  function formatMultiplier(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number))
+      return "";
+    let fixed = number.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+    if (fixed.indexOf(".") === -1)
+      fixed += ".0";
+    return fixed.replace(".", root.localeDecimal) + "×";
+  }
+
+  function clampMultiplier(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number))
+      return 1.0;
+    return Number(Math.min(root.maxMultiplier, Math.max(root.minMultiplier, number)).toFixed(1));
+  }
 
   function setUniform(value) {
-    root.edited(Number(Number(value).toFixed(1)));
+    root.edited(root.clampMultiplier(value));
   }
 
   function setAxis(axis, value) {
@@ -39,7 +67,7 @@ ColumnLayout {
       horizontal: root.horizontalValue,
       vertical: root.verticalValue
     };
-    next[axis] = Number(Number(value).toFixed(1));
+    next[axis] = root.clampMultiplier(value);
     root.edited(next);
   }
 
@@ -57,6 +85,7 @@ ColumnLayout {
     ColumnLayout {
       Layout.fillWidth: true
       spacing: Style.marginXXS
+
       NText {
         Layout.fillWidth: true
         text: I18n.tr("studioFields.ui.input.scrollFactorLabel")
@@ -66,6 +95,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         elide: Text.ElideNone
       }
+
       NText {
         Layout.fillWidth: true
         text: root.descriptionText !== "" ? root.descriptionText : I18n.tr("studioFields.ui.input.scrollFactorDescription")
@@ -87,6 +117,25 @@ ColumnLayout {
     }
   }
 
+  UmbrielGeneralNote {
+    Layout.fillWidth: true
+    icon: "info-circle"
+    text: I18n.tr("panels.umbriel.inputPeripherals.scrollFactorGuidance")
+  }
+
+  NText {
+    Layout.fillWidth: true
+    text: I18n.tr("panels.umbriel.inputPeripherals.scrollFactorRange", {
+      "min": root.formatMultiplier(root.minMultiplier),
+      "max": root.formatMultiplier(root.maxMultiplier)
+    })
+    color: HydraColor.mOnSurfaceVariant
+    pointSize: Style.fontSizeXS
+    family: Settings.data.ui.fontFixed
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
+  }
+
   NToggle {
     Layout.fillWidth: true
     label: I18n.tr("studioFields.ui.input.scrollFactorPerAxis")
@@ -101,11 +150,11 @@ ColumnLayout {
     Layout.fillWidth: true
     label: I18n.tr("studioFields.ui.input.scrollFactorUniform")
     description: ""
-    from: 0.1
-    to: 10
+    from: root.minMultiplier
+    to: root.maxMultiplier
     stepSize: 0.1
     value: root.uniformValue
-    text: Number(root.uniformValue).toFixed(1) + "×"
+    text: root.formatMultiplier(root.uniformValue)
     enabled: root.editableNow
     onMoved: value => root.setUniform(value)
   }
@@ -115,11 +164,11 @@ ColumnLayout {
     Layout.fillWidth: true
     label: I18n.tr("studioFields.ui.input.scrollFactorHorizontal")
     description: ""
-    from: 0.1
-    to: 10
+    from: root.minMultiplier
+    to: root.maxMultiplier
     stepSize: 0.1
     value: root.horizontalValue
-    text: Number(root.horizontalValue).toFixed(1) + "×"
+    text: root.formatMultiplier(root.horizontalValue)
     enabled: root.editableNow
     onMoved: value => root.setAxis("horizontal", value)
   }
@@ -129,13 +178,19 @@ ColumnLayout {
     Layout.fillWidth: true
     label: I18n.tr("studioFields.ui.input.scrollFactorVertical")
     description: ""
-    from: 0.1
-    to: 10
+    from: root.minMultiplier
+    to: root.maxMultiplier
     stepSize: 0.1
     value: root.verticalValue
-    text: Number(root.verticalValue).toFixed(1) + "×"
+    text: root.formatMultiplier(root.verticalValue)
     enabled: root.editableNow
     onMoved: value => root.setAxis("vertical", value)
+  }
+
+  UmbrielGeneralNote {
+    Layout.fillWidth: true
+    icon: root.value === undefined ? "link" : "pencil"
+    text: root.owned ? "" : root.originText
   }
 
   NText {
@@ -143,16 +198,6 @@ ColumnLayout {
     visible: root.owned
     text: I18n.tr("studioFields.ui.externallyManaged")
     color: HydraColor.mError
-    pointSize: Style.fontSizeS
-    wrapMode: Text.WordWrap
-    elide: Text.ElideNone
-  }
-
-  NText {
-    Layout.fillWidth: true
-    visible: root.value === undefined && !root.owned
-    text: I18n.tr("studioFields.ui.inheritedValue", { "value": "1.0×" })
-    color: HydraColor.mOnSurfaceVariant
     pointSize: Style.fontSizeS
     wrapMode: Text.WordWrap
     elide: Text.ElideNone

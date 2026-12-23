@@ -177,8 +177,10 @@ ColumnLayout {
       Rectangle {
         Layout.fillWidth: true
         implicitHeight: poolHeader.implicitHeight + Style.margin2L
-        radius: Style.radiusM
-        color: HydraColor.mSurfaceContainerLow
+        radius: Luminous.radius
+        color: Luminous.surface
+        border.width: Style.borderS
+        border.color: Luminous.outline
 
         ColumnLayout {
           id: poolHeader

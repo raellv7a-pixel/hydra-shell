@@ -30,6 +30,7 @@ ColumnLayout {
     }
     return result;
   }
+  readonly property bool errorVisible: root.settingsStore.error !== "" && !root.settingsStore.dirty
 
   Layout.fillWidth: true
   Layout.fillHeight: true
@@ -43,10 +44,20 @@ ColumnLayout {
   ColumnLayout {
     Layout.fillWidth: true
     spacing: Style.marginS
-    visible: root.showStoreHeader && (root.settingsStore.error !== "" || root.pageOwners.length > 0 || root.settingsStore.dirty || root.settingsStore.busy)
+    readonly property bool loading: root.settingsStore.busy && !root.settingsStore.dirty
+    visible: root.showStoreHeader && (loading || root.errorVisible || root.pageOwners.length > 0)
 
     NText {
-      visible: root.settingsStore.error !== ""
+      visible: parent.loading
+      Layout.fillWidth: true
+      text: I18n.tr("studio.page.loading")
+      color: HydraColor.mOnSurfaceVariant
+      wrapMode: Text.WordWrap
+      elide: Text.ElideNone
+    }
+
+    NText {
+      visible: root.errorVisible
       text: root.settingsStore.error
       color: HydraColor.mError
       Layout.fillWidth: true
@@ -63,40 +74,6 @@ ColumnLayout {
       Layout.fillWidth: true
       wrapMode: Text.WordWrap
       elide: Text.ElideNone
-    }
-
-    ColumnLayout {
-      Layout.fillWidth: true
-      visible: root.settingsStore.dirty || root.settingsStore.busy
-      spacing: Style.marginS
-
-      NText {
-        Layout.fillWidth: true
-        text: root.settingsStore.busy ? I18n.tr("panels.umbriel.validating") : I18n.tr("panels.umbriel.unsaved")
-        color: HydraColor.mOnSurfaceVariant
-        wrapMode: Text.WordWrap
-        elide: Text.ElideNone
-      }
-
-      RowLayout {
-        Layout.fillWidth: true
-        spacing: Style.marginS
-        Item {
-          Layout.fillWidth: true
-        }
-        NButton {
-          text: I18n.tr("panels.umbriel.revert")
-          backgroundColor: HydraColor.mSurfaceContainerHigh
-          textColor: HydraColor.mOnSurfaceVariant
-          enabled: root.settingsStore.dirty && !root.settingsStore.busy
-          onClicked: root.settingsStore.revert()
-        }
-        NButton {
-          text: root.settingsStore.busy ? I18n.tr("panels.umbriel.validating") : I18n.tr("panels.umbriel.save")
-          enabled: root.settingsStore.loaded && root.settingsStore.dirty && !root.settingsStore.busy
-          onClicked: root.settingsStore.save()
-        }
-      }
     }
   }
 

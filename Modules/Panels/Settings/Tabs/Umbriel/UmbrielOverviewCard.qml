@@ -3,15 +3,39 @@ import QtQuick.Layouts
 import qs.Commons
 import qs.Services.Compositor
 import qs.Widgets
+import "UmbrielLiveGuides.js" as Guides
 
 ColumnLayout {
   id: root
   readonly property var settings: UmbrielSettingsStore
   readonly property var overview: settings.draft.overview || ({})
   readonly property var spread: root.overview.spread || ({})
+  readonly property string storedKeys: root.overview.shortcut_keys ?? "1234567890"
+  readonly property string keyDraft: keyInput.text
+  readonly property var keyCheck: Guides.validateShortcutKeys(root.keyDraft)
   Layout.fillWidth: true
   spacing: Style.marginXL
   enabled: settings.loaded && !settings.isOwned("overview") && !settings.busy
+
+  function keyErrorText() {
+    if (root.keyCheck.valid)
+      return "";
+    if (root.keyCheck.error === "short")
+      return I18n.tr("panels.umbriel.visual-guides.overview-preview-key-error-short");
+    if (root.keyCheck.error === "duplicate") {
+      return I18n.tr("panels.umbriel.visual-guides.overview-preview-key-error-duplicate", {
+                       "key": root.keyCheck.duplicate
+                     });
+    }
+    return I18n.tr("panels.umbriel.visual-guides.overview-preview-key-error-printable");
+  }
+
+  UmbrielOverviewPreview {
+    Layout.fillWidth: true
+    overview: root.overview
+    spread: root.spread
+    keysText: root.keyDraft
+  }
 
   NSettingsSection {
     title: I18n.tr("panels.umbriel.overview-group-scale")
@@ -73,11 +97,36 @@ ColumnLayout {
       onToggled: checked => root.settings.updateOverview("shortcuts", checked)
     }
     NTextInput {
+      id: keyInput
       Layout.fillWidth: true
       label: I18n.tr("panels.umbriel.overview-keys")
       description: I18n.tr("panels.umbriel.overview-keys-description")
-      text: root.overview.shortcut_keys ?? "1234567890"
+      text: root.storedKeys
       onEditingFinished: root.settings.updateOverview("shortcut_keys", text)
+    }
+    RowLayout {
+      Layout.fillWidth: true
+      Layout.minimumWidth: 0
+      spacing: Style.marginXS
+
+      NIcon {
+        Layout.alignment: Qt.AlignTop
+        visible: !root.keyCheck.valid
+        icon: "alert-circle"
+        pointSize: Style.fontSizeS
+        color: HydraColor.mError
+      }
+      NText {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        text: root.keyCheck.valid
+          ? I18n.tr("panels.umbriel.visual-guides.overview-preview-key-valid-inline")
+          : root.keyErrorText()
+        pointSize: Style.fontSizeS
+        color: root.keyCheck.valid ? HydraColor.mOnSurfaceVariant : HydraColor.mError
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+      }
     }
   }
   NSettingsSection {

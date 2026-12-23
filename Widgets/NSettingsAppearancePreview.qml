@@ -56,13 +56,8 @@ ColumnLayout {
         color: HydraColor.mSurfaceContainer
         radius: Style.radiusM
       }
-      Rectangle {
-        width: parent.width * 0.45
-        height: parent.height * 0.7
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        radius: Style.radiusL
-        color: HydraColor.mSecondaryContainer
+      NGlyphBackground {
+        anchors.fill: parent
       }
       NDropShadow {
         anchors.fill: surface

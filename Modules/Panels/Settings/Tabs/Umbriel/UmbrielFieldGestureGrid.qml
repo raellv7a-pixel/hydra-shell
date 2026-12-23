@@ -35,6 +35,19 @@ ColumnLayout {
     { key: "overview", labelKey: "studioFields.choices.overview" },
     { key: "overview_spread", labelKey: "studioFields.choices.overview_spread" }
   ]
+  readonly property bool hasOverrides: {
+    const table = root.gestures && typeof root.gestures === "object" ? root.gestures : ({});
+    for (const group of root.fingerGroups) {
+      const values = table[group.key];
+      if (!values || typeof values !== "object")
+        continue;
+      for (const direction of root.directions) {
+        if (values[direction.key] !== undefined)
+          return true;
+      }
+    }
+    return false;
+  }
 
   function trOr(key, fallback) {
     return I18n.hasTranslation(key) ? I18n.tr(key) : fallback;
@@ -63,6 +76,19 @@ ColumnLayout {
     return group ? group.defaults[direction] : undefined;
   }
 
+  function resetAll() {
+    const table = root.gestures && typeof root.gestures === "object" ? root.gestures : ({});
+    for (const group of root.fingerGroups) {
+      const values = table[group.key];
+      if (!values || typeof values !== "object")
+        continue;
+      for (const direction of root.directions) {
+        if (values[direction.key] !== undefined)
+          root.changed(group.key + "." + direction.key, undefined);
+      }
+    }
+  }
+
   NText {
     Layout.fillWidth: true
     visible: root.owned
@@ -71,6 +97,28 @@ ColumnLayout {
     pointSize: Style.fontSizeS
     wrapMode: Text.WordWrap
     elide: Text.ElideNone
+  }
+
+  UmbrielGeneralNote {
+    Layout.fillWidth: true
+    icon: "info-circle"
+    text: I18n.tr("panels.umbriel.inputPeripherals.gestureScope")
+  }
+
+  UmbrielGeneralNote {
+    Layout.fillWidth: true
+    icon: "restore"
+    text: I18n.tr("panels.umbriel.inputPeripherals.gestureDefaultsNote")
+  }
+
+  NButton {
+    Layout.alignment: Qt.AlignLeft
+    visible: root.hasOverrides
+    text: I18n.tr("panels.umbriel.inputPeripherals.gestureResetAll")
+    icon: "restore"
+    outlined: true
+    enabled: root.editableNow
+    onClicked: root.resetAll()
   }
 
   Repeater {

@@ -22,8 +22,8 @@ ColumnLayout {
 
   NLabel {
     Layout.fillWidth: true
-    label: I18n.tr("studioMotion.presets.title")
-    description: I18n.tr("studioMotion.presets.description")
+    label: I18n.tr("panels.umbriel.motion.presets.title")
+    description: I18n.tr("panels.umbriel.motion.presets.description")
   }
 
   Flow {
@@ -38,10 +38,15 @@ ColumnLayout {
         readonly property bool current: root.durationMs === modelData.duration &&
           String(root.curve || "").trim().toLowerCase() === modelData.curve.toLowerCase()
 
-        text: I18n.tr("studioMotion.presets." + modelData.key) + " · " +
-              I18n.tr("studioMotion.presets.detail", {
+        text: {
+          const label = I18n.tr("panels.umbriel.motion.presets." + modelData.key);
+          const detail = String(modelData.curve || "").indexOf("spring:") === 0
+            ? I18n.tr("panels.umbriel.motion.presets.detailSpring")
+            : I18n.tr("panels.umbriel.motion.presets.detail", {
                 "duration": String(modelData.duration)
-              })
+              });
+          return label + " · " + detail;
+        }
         icon: current ? "check" : ""
         outlined: !current
         enabled: root.editable
@@ -52,8 +57,18 @@ ColumnLayout {
 
   NText {
     Layout.fillWidth: true
+    visible: root.editable
+    text: I18n.tr("panels.umbriel.motion.presets.inheritedNote")
+    color: HydraColor.mOnSurfaceVariant
+    pointSize: Style.fontSizeXS
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
+  }
+
+  NText {
+    Layout.fillWidth: true
     visible: !root.editable
-    text: I18n.tr("studioMotion.presets.locked")
+    text: I18n.tr("panels.umbriel.motion.presets.locked")
     color: HydraColor.mError
     pointSize: Style.fontSizeS
     wrapMode: Text.WordWrap

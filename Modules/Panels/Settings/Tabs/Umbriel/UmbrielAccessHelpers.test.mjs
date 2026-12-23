@@ -5,7 +5,13 @@ import {test} from 'node:test';
 
 function load(name) {
   const context = vm.createContext({});
-  vm.runInContext(readFileSync(new URL('./' + name, import.meta.url), 'utf8').replace(/^\.pragma library\s*/, ''), context);
+  const source = readFileSync(new URL('./' + name, import.meta.url), 'utf8')
+    .replace(/^\.pragma library\s*/, '')
+    .replace(/^\.import "([^"]+)" as (\w+)$/gm, (_, file, alias) => {
+      context[alias] = load(file);
+      return '';
+    });
+  vm.runInContext(source, context);
   return context;
 }
 
@@ -13,6 +19,69 @@ const patterns = load('UmbrielAccessPatterns.js');
 const shared = load('UmbrielAccessShared.js');
 const diagnostics = load('UmbrielAccessDiagnostics.js');
 const plain = value => JSON.parse(JSON.stringify(value));
+
+test('permission scope counts possible overlaps once even without shared grants', () => {
+  const firefox = {match: {app_id: '^firefox$'}, allow_globals: ['a']};
+  const other = {match: {app_id: '^chromium.*$'}, allow_globals: ['b']};
+  const engine = {match: {sandbox_engine: '^flatpak$'}, allow_globals: ['c']};
+  const rules = [firefox, other, engine];
+  assert.deepEqual(plain(patterns.ruleInteractions(firefox, 0, rules)), [{index: 2, position: 3, shared: []}]);
+  const summary = patterns.securitySummary(rules, []);
+  assert.equal(summary.overlaps, 2);
+  assert.equal(summary.engines, 1);
+  assert.equal(summary.apps, 2);
+});
+
+test('prototype names are ordinary selectors and unknown grants', () => {
+  const names = ['__proto__', 'constructor', 'toString'];
+  const catalog = [{name: 'known', risk: 'low'}];
+  const rule = {match: {app_id: names}, allow_globals: names};
+  assert.deepEqual(plain(patterns.ruleIssues(rule, catalog)), [{code: 'unknown-globals', tone: 'warning', names}]);
+  assert.equal(patterns.securitySummary([rule], catalog).risk.unknown, 3);
+  assert.equal(patterns.ruleRiskCounts(rule, catalog).medium, 0);
+});
+
+test('remediation cannot remove every copy of the last selector or grant', () => {
+  const rule = {match: {app_id: ['[', '[']}, allow_globals: ['a', 'b']};
+  assert.equal(patterns.canRemovePattern(rule, 'app_id', '['), false);
+  assert.equal(patterns.canRemoveGlobals(rule, ['a', 'b']), false);
+  assert.equal(patterns.canRemoveGlobals(rule, ['b']), true);
+  const withEngine = patterns.withRulePatterns(rule, 'sandbox_engine', ['^flatpak$']);
+  assert.equal(patterns.canRemovePattern(withEngine, 'app_id', '['), true);
+});
+
+test('pattern warnings distinguish non-portable constructs from inline flags', () => {
+  assert.deepEqual(plain(patterns.invalidPatterns(['(?i)foo', '(?=foo)', '(foo)\\1', '['])), ['(?=foo)', '(foo)\\1', '[']);
+});
+
+test('window interactions use visible positions and treat selectors as alternatives', () => {
+  const rules = [
+    {match: {app_id: ['^foo$', '^bar$']}, blur: true},
+    {match: {app_id: '^bar$'}, default_scratchpad: 'pad', blur: true},
+    {match: {app_id: '^bar$'}, blur: false}
+  ];
+  const selectors = patterns.Selectors;
+  const rows = selectors.visibleRules(rules, ['pad']);
+  const visible = rows.map(row => row.rule);
+  const [interaction] = selectors.ruleInteractions(visible[0], 0, visible);
+  assert.equal(interaction.position, 2);
+  assert.equal(rows[interaction.index].index, 2);
+  assert.equal(selectors.ruleIssueCount(visible[0], 0, visible, {}), 1);
+  assert.equal(selectors.rulesOverlap(visible[1], visible[0]), true);
+  assert.equal(selectors.rulesOverlap(visible[0], {match: {app_id: ['^baz$', '^qux$']}}), false);
+});
+
+test('sparse Studio data cannot prove external references are invalid', () => {
+  const selectors = patterns.Selectors;
+  const rule = {match: {title: 'foo'}, border_effect: 'external', default_scratchpad: 'edge'};
+  for (const draft of [{}, {effects: {preset: {other: {kind: 'border'}}}, scratchpad: [{name: 'other'}]}]) {
+    const issues = selectors.validateRule(rule, draft);
+    assert.deepEqual(plain(issues.map(item => item.tone)), ['info', 'info']);
+    assert.equal(selectors.ruleIssueCount(rule, 0, [rule], draft), 0);
+  }
+  const local = {effects: {pool: {external: {kind: 'border'}}}, scratchpad: [{name: 'edge'}]};
+  assert.deepEqual(plain(selectors.validateRule(rule, local)), []);
+});
 
 test('security selectors accept exact literals while custom regexes stay visible as custom', () => {
   assert.equal(patterns.exactPattern('org.example.App'), '^org\\.example\\.App$');

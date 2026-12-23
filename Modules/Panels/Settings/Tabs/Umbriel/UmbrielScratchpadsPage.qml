@@ -41,6 +41,32 @@ UmbrielStudioPage {
     return CompositorService.backend.windows || [];
   }
   readonly property var desktopApps: (typeof DesktopEntries !== "undefined" ? Array.from(DesktopEntries.applications.values || []) : [])
+  property string newPadText: ""
+  readonly property var newPadCheck: {
+    const text = String(root.newPadText || "").trim();
+    if (text === "")
+      return { "state": "empty", "message": "" };
+    const result = PadLogic.validatePadName(text, root.pads, -1);
+    if (!result.ok)
+      return { "state": "invalid", "message": root.errorText(result.error) };
+    if (PadLogic.padsConflict(root.store.ownedScratchpads, [{ "name": result.name }]) !== "")
+      return { "state": "invalid", "message": root.errorText("owned-name") };
+    return { "state": "valid", "message": "" };
+  }
+  readonly property int conflictCount: {
+    let count = 0;
+    for (const diag of root.diagnostics) {
+      if (!diag)
+        continue;
+      if (diag.duplicateName)
+        count++;
+      count += Array.isArray(diag.duplicateApps) ? diag.duplicateApps.length : 0;
+      count += Array.isArray(diag.conflictingApps) ? diag.conflictingApps.length : 0;
+      count += Array.isArray(diag.externalRules) ? diag.externalRules.length : 0;
+      count += Array.isArray(diag.externalKeybinds) ? diag.externalKeybinds.length : 0;
+    }
+    return count;
+  }
 
   readonly property bool padsOwned: root.store.isOwned("scratchpad") || root.store.ownerOf("scratchpad") !== ""
   readonly property bool rulesOwned: root.store.isOwned("window_rule") || root.store.ownerOf("window_rule") !== ""
@@ -983,7 +1009,19 @@ UmbrielStudioPage {
       label: I18n.tr("studioPads.name-label")
       placeholderText: I18n.tr("studioPads.name-placeholder")
       enabled: root.padsEditable
+      onTextChanged: root.newPadText = text
       onAccepted: root.createPadFromInput()
+    }
+
+    NText {
+      Layout.fillWidth: true
+      visible: root.newPadCheck.state === "invalid"
+      text: root.newPadCheck.message
+      pointSize: Style.fontSizeS
+      color: HydraColor.mError
+      wrapMode: Text.WordWrap
+      elide: Text.ElideNone
+      Accessible.role: Accessible.AlertMessage
     }
 
     Flow {
@@ -993,7 +1031,7 @@ UmbrielStudioPage {
       NButton {
         text: I18n.tr("studioPadGuide.create-action")
         icon: "add"
-        enabled: root.padsEditable && newPadInput.text.trim() !== ""
+        enabled: root.padsEditable && root.newPadCheck.state === "valid"
         onClicked: root.createPadFromInput()
       }
 
@@ -1024,6 +1062,23 @@ UmbrielStudioPage {
       enabled: root.padsEditable
       onClicked: root.openCreate()
     }
+  }
+
+  NText {
+    Layout.fillWidth: true
+    visible: root.pads.length > 0
+    text: root.conflictCount > 0
+      ? I18n.tr("panels.umbriel.studioReview.pad.page-summary", {
+                  "pads": String(root.pads.length),
+                  "conflicts": String(root.conflictCount)
+                })
+      : I18n.tr("panels.umbriel.studioReview.pad.page-summary-clean", {
+                  "pads": String(root.pads.length)
+                })
+    pointSize: Style.fontSizeS
+    color: root.conflictCount > 0 ? HydraColor.mTertiary : HydraColor.mOnSurfaceVariant
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
   }
 
   Repeater {

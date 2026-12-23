@@ -46,10 +46,6 @@ Item {
     return count;
   }
   readonly property bool duplicateName: !!root.safeDiag.duplicateName
-  readonly property bool hasWarnings: !!root.safeDiag.hasWarnings
-  readonly property bool hasBlockingWarning: root.duplicateName ||
-                                             (Array.isArray(root.safeDiag.duplicateApps) && root.safeDiag.duplicateApps.length > 0) ||
-                                             (Array.isArray(root.safeDiag.conflictingApps) && root.safeDiag.conflictingApps.length > 0)
   readonly property int deleteRuleCount: {
     const apps = Array.isArray(root.safeDiag.apps) ? root.safeDiag.apps : [];
     let count = 0;
@@ -121,8 +117,8 @@ Item {
 
   Rectangle {
     anchors.fill: parent
-    radius: Style.radiusL
-    color: HydraColor.mSurfaceContainerLow
+    radius: Luminous.radius
+    color: Luminous.surface
   }
 
   ColumnLayout {
@@ -173,6 +169,19 @@ Item {
           wrapMode: Text.WordWrap
           elide: Text.ElideNone
         }
+      }
+    }
+
+    UmbrielPadSummary {
+      Layout.fillWidth: true
+      controller: root.controller
+      pad: root.pad
+      diagnostics: root.safeDiag
+      padsEditable: root.padsEditable
+      onRenameRequested: root.startRename()
+      onReviewRulesRequested: {
+        if (root.controller)
+          root.controller.openRules();
       }
     }
 
@@ -330,16 +339,6 @@ Item {
           onClicked: root.deleteConfirm = false
         }
       }
-    }
-
-    NText {
-      visible: root.hasWarnings
-      Layout.fillWidth: true
-      text: I18n.tr("studioPads.card-warning")
-      pointSize: Style.fontSizeS
-      color: root.hasBlockingWarning ? HydraColor.mError : HydraColor.mOnSurfaceVariant
-      wrapMode: Text.WordWrap
-      elide: Text.ElideNone
     }
 
     Loader {

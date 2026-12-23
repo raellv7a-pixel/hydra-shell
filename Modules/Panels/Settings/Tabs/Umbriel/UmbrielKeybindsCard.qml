@@ -17,6 +17,7 @@ Item {
   width: parent ? parent.width : 800
   Layout.fillWidth: true
 
+  property bool customOnly: false
   property string query: ""
   property string category: "Todas"
   property string recordTarget: ""
@@ -39,10 +40,22 @@ Item {
     "Captura": "panels.umbriel.category-capture",
     "Mídia": "panels.umbriel.category-media"
   })
+  function isCustomRow(row) {
+    return !!row && (row.category === "Personalizados" || (typeof row.id === "string" && row.id.startsWith("custom.")));
+  }
+  readonly property var rows: {
+    const all = root.store.rows || [];
+    return all.filter(row => root.isCustomRow(row) === root.customOnly);
+  }
   readonly property var categories: {
-    const values = ["Todas"].concat([...new Set(store.catalog.map(row => row.category))]);
-    if (!root.externallyOwned)
-      values.push("Personalizados");
+    const values = root.customOnly ? ["Todas", "Personalizados"] : ["Todas"];
+    if (!root.customOnly) {
+      for (const row of (root.store.catalog || [])) {
+        const category = row.category;
+        if (category && category !== "Personalizados" && values.indexOf(category) === -1)
+          values.push(category);
+      }
+    }
     return values;
   }
   onExternallyOwnedChanged: {
@@ -53,9 +66,19 @@ Item {
       root.recordTarget = "";
       root.forming = "";
       PanelService.isKeybindRecording = false;
-      if (root.category === "Personalizados")
+      if (root.category === "Personalizados" && !root.customOnly)
         root.category = "Todas";
     }
+  }
+  onCustomOnlyChanged: {
+    captureTimeout.stop();
+    root.advancedId = "";
+    root.appPickerId = "";
+    root.recordTarget = "";
+    root.forming = "";
+    PanelService.isKeybindRecording = false;
+    if (root.categories.indexOf(root.category) === -1)
+      root.category = "Todas";
   }
   readonly property var labelKeys: ({
     "shell.launcher": "panels.umbriel.keybind-label-shell-launcher",
@@ -105,9 +128,11 @@ Item {
   function rowMatches(row) {
     if (!row || !row.id)
       return false;
-    if (root.category !== "Todas" && row.category !== root.category)
+    if (root.isCustomRow(row) !== root.customOnly)
       return false;
-    const text = (root.displayLabel(row) + " " + row.label + " " + row.chord + " " + row.action + " " + row.category + " " + root.displayCategory(row.category)).toLowerCase();
+    if (!root.customOnly && root.category !== "Todas" && row.category !== root.category)
+      return false;
+    const text = (root.displayLabel(row) + " " + row.label + " " + row.chord + " " + (row.release || "") + " " + (row.submap || "") + " " + row.action + " " + row.category + " " + root.displayCategory(row.category)).toLowerCase();
     return text.indexOf(root.query.toLowerCase()) !== -1;
   }
   function displayCategory(value) {
@@ -153,7 +178,58 @@ Item {
                      });
     return row.label || "";
   }
-  readonly property bool invalidRows: store.rows.some(row => !Chords.normalize(row.chord) || !row.action || !row.label)
+  function rowExtras(row) {
+    if (!row)
+      return "";
+    const parts = [];
+    if (String(row.release || "") !== "")
+      parts.push(I18n.tr("panels.umbriel.keybind-release-submap.row-release", {
+                           "action": String(row.release)
+                         }));
+    if (String(row.submap || "") !== "")
+      parts.push(I18n.tr("panels.umbriel.keybind-release-submap.row-submap", {
+                           "submap": String(row.submap)
+                         }));
+    if (row.compact === true)
+      parts.push(I18n.tr("panels.umbriel.keybind-form.row-compact"));
+    return parts.join(" · ");
+  }
+  function rowIssue(row) {
+    if (!row || !row.id)
+      return "";
+    const conflict = root.store.conflicts[row.id] || "";
+    if (conflict !== "")
+      return I18n.tr("panels.umbriel.keybind-conflict-with", {
+                       "conflict": root.displayConflict(conflict)
+                     });
+    if (!Chords.normalize(row.chord))
+      return I18n.tr("panels.umbriel.keybind-invalid-chord");
+    if (!Chords.isValidSubmap(row.submap || ""))
+      return I18n.tr("panels.umbriel.keybind-release-submap.binding-submap-invalid");
+    if (!Chords.isValidRelease(row.release || ""))
+      return I18n.tr("panels.umbriel.keybind-release-submap.release-invalid");
+    if (!Chords.releaseAllowedForChord(row.release || "", row.chord))
+      return I18n.tr("panels.umbriel.keybind-release-submap.release-wheel");
+    return "";
+  }
+  function knownSubmaps(row) {
+    const names = [];
+    function add(value) {
+      const name = String(value || "").trim();
+      if (name !== "" && names.indexOf(name) === -1)
+        names.push(name);
+    }
+    add(row && row.submap);
+    for (const item of (root.store.rows || [])) {
+      add(item.submap);
+      if (item.type === "umbriel") {
+        const match = /^submap\s+(.+)$/.exec(String(item.action || "").trim());
+        if (match && match[1] !== "reset")
+          add(match[1]);
+      }
+    }
+    return names.sort();
+  }
 
   Component.onCompleted: store.init()
   Component.onDestruction: {
@@ -238,7 +314,7 @@ Item {
 
       GridLayout {
         Layout.fillWidth: true
-        columns: root.width >= Style.sliderWidth * 4 * Style.uiScaleRatio ? 2 : 1
+        columns: root.customOnly || root.width < Style.sliderWidth * 4 * Style.uiScaleRatio ? 1 : 2
         columnSpacing: Style.marginM
         rowSpacing: Style.marginM
         UmbrielSearchField {
@@ -250,6 +326,7 @@ Item {
           onTextChanged: root.query = text
         }
         ColumnLayout {
+          visible: !root.customOnly
           Layout.fillWidth: true
           Layout.preferredWidth: Style.baseWidgetSize * 7 * Style.uiScaleRatio
           spacing: Style.marginS
@@ -291,7 +368,7 @@ Item {
       }
 
       NButton {
-        visible: !root.externallyOwned
+        visible: !root.externallyOwned && root.customOnly
         text: I18n.tr("panels.umbriel.keybind-add-custom")
         icon: "add"
         onClicked: {
@@ -302,52 +379,28 @@ Item {
         }
       }
 
-      Flow {
-        Layout.fillWidth: true
-        spacing: Style.marginS
-        NText {
-          visible: root.store.dirty
-          text: I18n.tr("panels.umbriel.keybind-unsaved")
-          color: HydraColor.mOnSurfaceVariant
-          wrapMode: Text.WordWrap
-          elide: Text.ElideNone
-        }
-        NButton {
-          visible: !root.externallyOwned
-          text: I18n.tr("panels.umbriel.keybind-restore-defaults")
-          backgroundColor: HydraColor.mSurfaceContainerHigh
-          textColor: HydraColor.mOnSurfaceVariant
-          enabled: root.store.loaded && !root.store.busy
-          onClicked: root.store.restoreDefaults()
-        }
-        NButton {
-          text: I18n.tr("panels.umbriel.keybind-revert")
-          visible: !root.externallyOwned && (root.store.dirty || root.store.busy)
-          backgroundColor: HydraColor.mSurfaceContainerHigh
-          textColor: HydraColor.mOnSurfaceVariant
-          enabled: root.store.dirty && !root.store.busy
-          onClicked: root.store.revert()
-        }
-        NButton {
-          text: root.store.busy ? I18n.tr("panels.umbriel.validating") : I18n.tr("panels.umbriel.keybind-save")
-          visible: !root.externallyOwned && (root.store.dirty || root.store.busy)
-          enabled: root.store.loaded && root.store.dirty && !root.store.busy && !root.store.hasConflicts && !root.invalidRows
-          onClicked: root.store.save()
-        }
+      NButton {
+        visible: !root.externallyOwned && !root.customOnly
+        text: I18n.tr("panels.umbriel.keybind-restore-defaults")
+        backgroundColor: HydraColor.mSurfaceContainerHigh
+        textColor: HydraColor.mOnSurfaceVariant
+        enabled: root.store.loaded && !root.store.busy
+        onClicked: root.store.restoreDefaults()
       }
       Repeater {
-        model: root.store.rows.length
+        model: root.rows.length
         delegate: Item {
           id: rowItem
           required property int index
-          readonly property var modelData: root.store.rows[index] || ({})
+          readonly property var modelData: root.rows[index] || ({})
           readonly property bool matches: root.rowMatches(modelData)
           visible: matches
           Layout.fillWidth: true
           implicitHeight: matches ? rowContent.implicitHeight + Style.margin2M : 0
-          readonly property bool isCustom: modelData.category === "Personalizados"
+          readonly property bool isCustom: root.isCustomRow(modelData)
           readonly property int customIndex: isCustom ? Number(modelData.id.slice(7)) : -1
-          readonly property string conflict: root.store.conflicts[modelData.id] || ""
+          readonly property string issue: root.rowIssue(modelData)
+          readonly property string extras: root.rowExtras(modelData)
           readonly property bool appMode: root.appPickerId === modelData.id || (modelData.type === "command" && modelData.action.startsWith("gtk-launch "))
           readonly property string originalChord: isCustom ? "" : (root.store.defaultChords[modelData.id] || "")
 
@@ -398,11 +451,18 @@ Item {
                 elide: Text.ElideNone
               }
               NText {
-                visible: rowItem.conflict !== "" || !Chords.normalize(rowItem.modelData.chord)
+                visible: rowItem.extras !== ""
                 Layout.fillWidth: true
-                text: rowItem.conflict ? I18n.tr("panels.umbriel.keybind-conflict-with", {
-                                                  "conflict": root.displayConflict(rowItem.conflict)
-                                                }) : I18n.tr("panels.umbriel.keybind-invalid-chord")
+                text: rowItem.extras
+                color: HydraColor.mOnSurfaceVariant
+                font.pointSize: Style.fontSizeS
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+              }
+              NText {
+                visible: rowItem.issue !== ""
+                Layout.fillWidth: true
+                text: rowItem.issue
                 color: HydraColor.mError
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
@@ -469,9 +529,13 @@ Item {
     id: advancedEditor
     ColumnLayout {
       id: editorRoot
-      property var rowData: ({ id: "", category: "", chord: "", type: "", action: "" })
-      readonly property bool isCustom: rowData.category === "Personalizados"
+      property var rowData: ({ id: "", category: "", chord: "", type: "", action: "", release: "", submap: "" })
+      readonly property bool isCustom: root.isCustomRow(rowData)
       readonly property bool appMode: root.appPickerId === rowData.id || (rowData.type === "command" && rowData.action.startsWith("gtk-launch "))
+      readonly property bool isSubmapAction: rowData.type === "umbriel" && /^submap(?:\s|$)/.test(String(rowData.action || ""))
+      readonly property var submapChoices: root.knownSubmaps(rowData)
+      readonly property var compactBlockers: root.store.compactBlockers(rowData)
+      readonly property bool compactBlocked: compactBlockers.length > 0
       Layout.fillWidth: true
       spacing: Style.marginS
 
@@ -545,6 +609,112 @@ Item {
         text: editorRoot.rowData.action || ""
         onEditingFinished: root.store.editBind(editorRoot.rowData.id, "action", text.trim())
       }
+      NText {
+        visible: editorRoot.isSubmapAction
+        Layout.fillWidth: true
+        text: I18n.tr("panels.umbriel.keybind-release-submap.action-submap-note")
+        color: HydraColor.mOnSurfaceVariant
+        pointSize: Style.fontSizeS
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+      }
+      ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Style.marginS
+
+        UmbrielActionPicker {
+          label: I18n.tr("panels.umbriel.keybind-release-submap.release-label")
+          action: editorRoot.rowData.release || ""
+          onSelected: action => root.store.editBind(editorRoot.rowData.id, "release", action)
+        }
+        NText {
+          Layout.fillWidth: true
+          text: I18n.tr("panels.umbriel.keybind-release-submap.release-description")
+          color: HydraColor.mOnSurfaceVariant
+          pointSize: Style.fontSizeS
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+        }
+        NButton {
+          visible: (editorRoot.rowData.release || "") !== ""
+          text: I18n.tr("panels.umbriel.keybind-release-submap.release-clear")
+          icon: "x"
+          fontSize: Style.fontSizeS
+          iconSize: Style.fontSizeM
+          backgroundColor: HydraColor.mSurfaceContainerHigh
+          textColor: HydraColor.mOnSurface
+          hoverColor: HydraColor.mSecondaryContainer
+          textHoverColor: HydraColor.mOnSecondaryContainer
+          onClicked: root.store.editBind(editorRoot.rowData.id, "release", "")
+        }
+      }
+      ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Style.marginS
+
+        NTextInput {
+          id: bindingSubmapInput
+          Layout.fillWidth: true
+          showClearButton: false
+          label: I18n.tr("panels.umbriel.keybind-release-submap.binding-submap-label")
+          description: I18n.tr("panels.umbriel.keybind-release-submap.binding-submap-description")
+          placeholderText: I18n.tr("panels.umbriel.keybind-release-submap.binding-submap-placeholder")
+          text: editorRoot.rowData.submap || ""
+          onEditingFinished: root.store.editBind(editorRoot.rowData.id, "submap", text.trim())
+        }
+        NButton {
+          visible: (editorRoot.rowData.submap || "") !== ""
+          text: I18n.tr("panels.umbriel.keybind-release-submap.binding-submap-clear")
+          icon: "x"
+          fontSize: Style.fontSizeS
+          iconSize: Style.fontSizeM
+          backgroundColor: HydraColor.mSurfaceContainerHigh
+          textColor: HydraColor.mOnSurface
+          hoverColor: HydraColor.mSecondaryContainer
+          textHoverColor: HydraColor.mOnSecondaryContainer
+          onClicked: {
+            bindingSubmapInput.text = "";
+            root.store.editBind(editorRoot.rowData.id, "submap", "");
+          }
+        }
+        ColumnLayout {
+          Layout.fillWidth: true
+          visible: editorRoot.submapChoices.length > 0
+          spacing: Style.marginXS
+
+          NText {
+            Layout.fillWidth: true
+            text: I18n.tr("panels.umbriel.keybind-release-submap.binding-submap-known")
+            color: HydraColor.mOnSurfaceVariant
+            pointSize: Style.fontSizeS
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+          }
+          Flow {
+            Layout.fillWidth: true
+            spacing: Style.marginS
+
+            Repeater {
+              model: editorRoot.submapChoices
+
+              delegate: NButton {
+                required property string modelData
+                text: modelData
+                fontSize: Style.fontSizeS
+                iconSize: Style.fontSizeM
+                backgroundColor: modelData === (editorRoot.rowData.submap || "") ? HydraColor.mSecondaryContainer : HydraColor.mSurfaceContainerHigh
+                textColor: modelData === (editorRoot.rowData.submap || "") ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurface
+                hoverColor: HydraColor.mSecondaryContainer
+                textHoverColor: HydraColor.mOnSecondaryContainer
+                onClicked: {
+                  bindingSubmapInput.text = modelData;
+                  root.store.editBind(editorRoot.rowData.id, "submap", modelData);
+                }
+              }
+            }
+          }
+        }
+      }
       RowLayout {
         Layout.fillWidth: true
         NCheckbox {
@@ -571,6 +741,24 @@ Item {
         label: I18n.tr("panels.umbriel.keybind-cooldown-label")
         text: String(editorRoot.rowData.cooldown_ms || 0)
         onEditingFinished: root.store.editBind(editorRoot.rowData.id, "cooldown_ms", Number(text))
+      }
+      NToggle {
+        Layout.fillWidth: true
+        label: I18n.tr("panels.umbriel.keybind-form.label")
+        description: I18n.tr("panels.umbriel.keybind-form.description")
+        checked: editorRoot.rowData.compact === true
+        enabled: !root.store.busy
+        onToggled: checked => root.store.editBind(editorRoot.rowData.id, "compact", checked)
+      }
+      UmbrielGeneralNote {
+        Layout.fillWidth: true
+        visible: editorRoot.compactBlocked
+        icon: "info-circle"
+        text: editorRoot.compactBlocked
+          ? I18n.tr("panels.umbriel.keybind-form.blocked-note", {
+                      "options": root.store.compactBlockerText(editorRoot.rowData)
+                    })
+          : ""
       }
     }
   }

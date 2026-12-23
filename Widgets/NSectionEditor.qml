@@ -120,7 +120,7 @@ NBox {
   signal dragPotentialEnded
   signal openPluginSettingsRequested(var pluginManifest, string settingsEntryPoint)
 
-  color: HydraColor.mSurface
+  color: root.luminous ? Luminous.surface : HydraColor.mSurface
   Layout.fillWidth: true
   z: flowDragArea.dragStarted ? 5000 : 0
 
@@ -192,6 +192,17 @@ NBox {
       return [HydraColor.mSecondary, HydraColor.mOnSecondary];
     }
     return [HydraColor.mPrimary, HydraColor.mOnPrimary];
+  }
+
+  function getWidgetSurfaceColor(widget) {
+    var colors = root.getWidgetColor(widget);
+    if (!root.luminous)
+      return colors[0];
+    return HydraColor.blend(Luminous.surface, colors[0], 0.12);
+  }
+
+  function getWidgetContentColor(widget) {
+    return root.luminous ? HydraColor.mOnSurface : root.getWidgetColor(widget)[1];
   }
 
   // Check if widget has settings (either core widget with metadata or plugin with settings entry point)
@@ -317,6 +328,8 @@ NBox {
         Layout.fillWidth: false
         Layout.leftMargin: Style.marginS
         Layout.maximumWidth: {
+          if (root.luminous)
+            return 250 * Style.uiScaleRatio;
           // Reserve space for other elements: count indicator, combo box (~200), button (~50), and margins
           // Use a reasonable maximum that leaves room for controls on the right
           // On smaller screens, use a smaller percentage to ensure controls fit
@@ -329,6 +342,7 @@ NBox {
           }
           return 250 * Style.uiScaleRatio;
         }
+        Layout.minimumWidth: 0
 
         NText {
           text: sectionName
@@ -464,9 +478,9 @@ NBox {
 
             width: root.calculateWidgetWidth(parent.width)
             height: root.widgetItemHeight
-            radius: Style.iRadiusL
-            color: root.getWidgetColor(modelData)[0]
-            border.color: HydraColor.mOutline
+            radius: root.luminous ? Luminous.radius : Style.iRadiusL
+            color: root.getWidgetSurfaceColor(modelData)
+            border.color: root.luminous ? Luminous.outline : HydraColor.mOutline
             border.width: Style.borderS
 
             // Store the widget index for drag operations
@@ -588,7 +602,7 @@ NBox {
                   return modelData.id;
                 }
                 pointSize: Style.fontSizeXS
-                color: root.getWidgetColor(modelData)[1]
+                color: root.getWidgetContentColor(modelData)
                 horizontalAlignment: Text.AlignLeft
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
@@ -603,7 +617,7 @@ NBox {
                 visible: root.widgetRegistry && root.widgetRegistry.isPluginWidget(modelData.id)
                 icon: "plugin"
                 pointSize: Style.fontSizeXXS
-                color: root.getWidgetColor(modelData)[1]
+                color: root.getWidgetContentColor(modelData)
                 Layout.preferredWidth: visible ? Style.baseWidgetSize * 0.5 : 0
                 Layout.preferredHeight: Style.baseWidgetSize * 0.5
               }
@@ -613,7 +627,7 @@ NBox {
                 visible: root.widgetRegistry && root.widgetRegistry.isCpuIntensive(modelData.id)
                 icon: "cpu-intensive"
                 pointSize: Style.fontSizeXXS
-                color: root.getWidgetColor(modelData)[1]
+                color: root.getWidgetContentColor(modelData)
                 Layout.preferredWidth: visible ? Style.baseWidgetSize * 0.5 : 0
                 Layout.preferredHeight: Style.baseWidgetSize * 0.5
               }
@@ -629,11 +643,11 @@ NBox {
                     icon: "settings"
                     tooltipText: I18n.tr("actions.widget-settings")
                     baseSize: miniButtonSize
-                    colorBorder: Qt.alpha(HydraColor.mOutline, Style.opacityLight)
-                    colorBg: HydraColor.mOnSurface
-                    colorFg: HydraColor.mOnPrimary
-                    colorBgHover: Qt.alpha(HydraColor.mOnPrimary, Style.opacityLight)
-                    colorFgHover: HydraColor.mOnPrimary
+                    colorBorder: root.luminous ? Luminous.outline : Qt.alpha(HydraColor.mOutline, Style.opacityLight)
+                    colorBg: root.luminous ? Luminous.surface : HydraColor.mOnSurface
+                    colorFg: root.luminous ? HydraColor.mOnSurface : HydraColor.mOnPrimary
+                    colorBgHover: root.luminous ? Luminous.hover : Qt.alpha(HydraColor.mOnPrimary, Style.opacityLight)
+                    colorFgHover: root.luminous ? HydraColor.mOnSurface : HydraColor.mOnPrimary
                     onClicked: {
                       root.openWidgetSettings(index, modelData);
                     }
@@ -650,9 +664,9 @@ NBox {
         id: dragGhost
         width: 0
         height: Style.baseWidgetSize * 1.15
-        radius: Style.iRadiusL
+        radius: root.luminous ? Luminous.radius : Style.iRadiusL
         color: "transparent"
-        border.color: HydraColor.mOutline
+        border.color: root.luminous ? Luminous.outline : HydraColor.mOutline
         border.width: Style.borderS
         opacity: 0.7
         visible: flowDragArea.dragStarted
@@ -663,7 +677,7 @@ NBox {
           id: ghostText
           anchors.centerIn: parent
           pointSize: Style.fontSizeS
-          color: HydraColor.mOnPrimary
+          color: root.luminous ? HydraColor.mOnSurface : HydraColor.mOnPrimary
         }
       }
 
@@ -900,7 +914,7 @@ NBox {
                                  // Setup ghost widget
                                  if (draggedWidget) {
                                    dragGhost.width = draggedWidget.width;
-                                   dragGhost.color = root.getWidgetColor(draggedModelData)[0];
+                                   dragGhost.color = root.getWidgetSurfaceColor(draggedModelData);
                                    ghostText.text = draggedModelData.id;
                                  }
 

@@ -16,6 +16,7 @@ Item {
   property color labelColor: HydraColor.mOnSurface
   property color descriptionColor: HydraColor.mOnSurfaceVariant
   property string settingsPath: ""
+  property bool luminous: Luminous.inSettings(root)
 
   property int maxKeybinds: 2
   property bool requireModifierForNormalKeys: true
@@ -34,7 +35,7 @@ Item {
     }
   }
 
-  readonly property real _pillHeight: Style.baseWidgetSize * 1.1 * Style.uiScaleRatio
+  readonly property real _pillHeight: root.luminous ? Luminous.height : Style.baseWidgetSize * 1.1 * Style.uiScaleRatio
 
   function _applyKeybind(keyStr) {
     if (!keyStr)
@@ -129,19 +130,23 @@ Item {
           Rectangle {
             id: slotBg
             anchors.fill: parent
-            radius: Style.iRadiusS
-            color: root.hasConflict && slotArea.isRecordingThis ? HydraColor.mError : (slotArea.isRecordingThis ? HydraColor.mSecondary : (slotArea.containsMouse ? Qt.alpha(HydraColor.mSecondary, 0.15) : HydraColor.mSurface))
-            border.color: root.hasConflict && slotArea.isRecordingThis ? HydraColor.mError : (slotArea.isRecordingThis ? HydraColor.mPrimary : (slotArea.containsMouse ? HydraColor.mSecondary : HydraColor.mOutline))
+            radius: root.luminous ? Luminous.radius : Style.iRadiusS
+            color: root.hasConflict && slotArea.isRecordingThis ? HydraColor.mError : (slotArea.isRecordingThis ? (root.luminous ? Luminous.hover : HydraColor.mSecondary) : (slotArea.containsMouse ? (root.luminous ? Luminous.hover : Qt.alpha(HydraColor.mSecondary, 0.15)) : (root.luminous ? Luminous.surface : HydraColor.mSurface)))
+            border.color: root.hasConflict && slotArea.isRecordingThis ? HydraColor.mError : (slotArea.isRecordingThis ? (root.luminous ? Luminous.accent : HydraColor.mPrimary) : (slotArea.containsMouse && !root.luminous ? HydraColor.mSecondary : (root.luminous ? Luminous.outline : HydraColor.mOutline)))
             border.width: Style.borderS
 
             Behavior on color {
+              enabled: !root.luminous || Luminous.motion
               ColorAnimation {
-                duration: Style.animationFast
+                duration: root.luminous ? Luminous.fast : Style.animationFast
+                easing.type: root.luminous ? Easing.OutCubic : Easing.Linear
               }
             }
             Behavior on border.color {
+              enabled: !root.luminous || Luminous.motion
               ColorAnimation {
-                duration: Style.animationFast
+                duration: root.luminous ? Luminous.fast : Style.animationFast
+                easing.type: root.luminous ? Easing.OutCubic : Easing.Linear
               }
             }
 
@@ -153,7 +158,7 @@ Item {
 
               NIcon {
                 icon: root.hasConflict && slotArea.isRecordingThis ? "alert-circle" : (slotArea.isRecordingThis ? "circle-dot" : "keyboard")
-                color: slotArea.isRecordingThis ? HydraColor.mOnSecondary : (slotArea.isOccupied ? HydraColor.mOnSurfaceVariant : Qt.alpha(HydraColor.mOnSurfaceVariant, 0.4))
+                color: root.hasConflict && slotArea.isRecordingThis && root.luminous ? HydraColor.mOnError : (slotArea.isRecordingThis ? (root.luminous ? HydraColor.mOnSurface : HydraColor.mOnSecondary) : (slotArea.isOccupied ? HydraColor.mOnSurfaceVariant : Qt.alpha(HydraColor.mOnSurfaceVariant, 0.4)))
                 opacity: 0.8
                 visible: !slotArea.isRecordingThis || root.hasConflict
               }
@@ -161,7 +166,7 @@ Item {
               NText {
                 Layout.fillWidth: true
                 text: slotArea.keybindText
-                color: slotArea.isRecordingThis ? HydraColor.mOnSecondary : (slotArea.isOccupied ? HydraColor.mOnSurface : HydraColor.mOnSurfaceVariant)
+                color: root.hasConflict && slotArea.isRecordingThis && root.luminous ? HydraColor.mOnError : (slotArea.isRecordingThis ? (root.luminous ? HydraColor.mOnSurface : HydraColor.mOnSecondary) : (slotArea.isOccupied ? HydraColor.mOnSurface : HydraColor.mOnSurfaceVariant))
                 font.family: slotArea.isOccupied && !slotArea.isRecordingThis ? Settings.data.ui.fontFixed : Settings.data.ui.fontDefault
                 font.pointSize: slotArea.isOccupied ? Style.fontSizeM : Style.fontSizeS
                 font.weight: slotArea.isOccupied ? Style.fontWeightBold : Style.fontWeightRegular

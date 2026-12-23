@@ -4,7 +4,6 @@ import QtQuick.Layouts
 import Quickshell
 import "../../../../../Helpers/QtObj2JS.js" as QtObj2JS
 import qs.Commons
-import qs.Services.System
 import qs.Services.UI
 import qs.Widgets
 
@@ -12,46 +11,62 @@ ColumnLayout {
   id: root
 
   Layout.fillWidth: true
-  spacing: Style.marginXL
+  spacing: 0
+  signal wallpaperRequested()
+  signal colorsRequested()
+  signal interfaceRequested()
+
+  GeneralOverview {}
+
+  NSettingsSection {
+    title: I18n.tr("panels.general.overview-quick-access")
+    icon: "bolt"
+    GridLayout {
+      Layout.fillWidth: true
+      columns: width < 660 * Style.uiScaleRatio ? 1 : 3
+      rowSpacing: Style.marginM
+      columnSpacing: Style.marginL
+
+      NButton {
+        icon: "settings-wallpaper"
+        text: I18n.tr("common.wallpaper")
+        outlined: true
+        Layout.fillWidth: true
+        onClicked: root.wallpaperRequested()
+      }
+
+      NButton {
+        icon: "settings-color-scheme"
+        text: I18n.tr("panels.color-scheme.title")
+        outlined: true
+        Layout.fillWidth: true
+        onClicked: root.colorsRequested()
+      }
+
+      NButton {
+        icon: "settings-user-interface"
+        text: I18n.tr("panels.user-interface.title")
+        outlined: true
+        Layout.fillWidth: true
+        onClicked: root.interfaceRequested()
+      }
+    }
+  }
+
   NSettingsSection {
     title: I18n.tr("settings.content.profile")
     icon: "user"
-    // Profile section
-    RowLayout {
+    NTextInputButton {
       Layout.fillWidth: true
-      spacing: Style.marginL
-
-      // Avatar preview
-      NImageRounded {
-        Layout.preferredWidth: 80 * Style.uiScaleRatio
-        Layout.preferredHeight: width
-        radius: width / 2
-        imagePath: Settings.preprocessPath(Settings.data.general.avatarImage)
-        fallbackIcon: "person"
-        borderColor: HydraColor.mPrimary
-        borderWidth: Style.borderM
-        Layout.alignment: Qt.AlignTop
-      }
-
-      ColumnLayout {
-        NText {
-          text: HostService.displayName
-          pointSize: Style.fontSizeM
-          color: HydraColor.mPrimary
-        }
-
-        NTextInputButton {
-          label: I18n.tr("panels.general.profile-picture-label")
-          description: I18n.tr("panels.general.profile-picture-description")
-          text: Settings.data.general.avatarImage
-          placeholderText: '~/.face' // don't translate path
-          buttonIcon: "photo"
-          buttonTooltip: I18n.tr("panels.general.profile-tooltip")
-          onInputTextChanged: text => Settings.data.general.avatarImage = text
-          onButtonClicked: {
-            avatarPicker.openFilePicker();
-          }
-        }
+      label: I18n.tr("panels.general.profile-picture-label")
+      description: I18n.tr("panels.general.profile-picture-description")
+      text: Settings.data.general.avatarImage
+      placeholderText: '~/.face' // don't translate path
+      buttonIcon: "photo"
+      buttonTooltip: I18n.tr("panels.general.profile-tooltip")
+      onInputTextChanged: text => Settings.data.general.avatarImage = text
+      onButtonClicked: {
+        avatarPicker.openFilePicker();
       }
     }
 
@@ -68,6 +83,7 @@ ColumnLayout {
       }
     }
   }
+
   NSettingsSection {
     title: I18n.tr("settings.content.scrolling")
     icon: "mouse"

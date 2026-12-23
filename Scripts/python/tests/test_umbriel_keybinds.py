@@ -359,5 +359,224 @@ class UmbrielKeybindsTests(unittest.TestCase):
         self.assertEqual((binds.MASTER.read_bytes(), binds.OWNED.read_bytes(), binds.STATE.read_bytes()),
                          previous)
 
+    def test_release_and_binding_submap_roundtrip_in_native_config(self):
+        state = binds.defaults()
+        state['overrides']['app.files'] = {
+            'action': 'window-close', 'release': 'spawn notify-send closed',
+            'submap': 'resize', 'type': 'umbriel'}
+        binds.commit(state, edge_apps=[])
+        rendered = tomllib.loads(binds.OWNED.read_text())['keybinds']
+        self.assertIn('submap[resize],Mod+E', rendered)
+        entry = rendered['submap[resize],Mod+E']
+        self.assertEqual(entry['action'], 'window-close')
+        self.assertEqual(entry['release'], 'spawn notify-send closed')
+        self.assertEqual(entry['submap'], 'resize')
+        self.assertEqual(binds.current_state(), state)
+        result = subprocess.run(['umbriel', 'config', 'validate', '-c', str(binds.MASTER)],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
+    def test_binding_submap_scopes_conflicts_but_same_scope_still_conflicts(self):
+        state = binds.defaults()
+        state['custom'] = [
+            dict(label='Global', chord='Mod+Y', type='umbriel', action='overview-toggle'),
+            dict(label='Resize', chord='mod+y', type='umbriel', action='window-close',
+                 submap='resize'),
+            dict(label='Move', chord='Mod+Y', type='command', action='kitty', submap='move'),
+        ]
+        binds.commit(state, edge_apps=[])
+        rendered = tomllib.loads(binds.OWNED.read_text())['keybinds']
+        self.assertIn('Mod+Y', rendered)
+        self.assertIn('submap[resize],Mod+Y', rendered)
+        self.assertIn('submap[move],Mod+Y', rendered)
+        self.assertEqual(binds.current_state(), state)
+        conflicting = binds.defaults()
+        conflicting['custom'] = [
+            dict(label='One', chord='Mod+Y', type='umbriel', action='overview-toggle', submap='resize'),
+            dict(label='Two', chord='mod+y', type='umbriel', action='window-close', submap='resize'),
+        ]
+        before = binds.OWNED.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'Conflito'):
+            binds.commit(conflicting, edge_apps=[])
+        self.assertEqual(binds.OWNED.read_bytes(), before)
+
+    def test_release_validation_rejects_wheel_and_bad_actions(self):
+        binds.commit(binds.defaults(), edge_apps=[])
+        before = binds.OWNED.read_bytes()
+        bad = [
+            ('Mod+WheelDown', 'window-close'),
+            ('Mod+Shift+WheelUp', 'spawn notify-send up'),
+        ]
+        for chord, release in bad:
+            with self.subTest(chord=chord, release=release):
+                state = binds.defaults()
+                state['custom'] = [dict(label='Wheel', chord=chord, type='umbriel',
+                                        action='overview-toggle', release=release)]
+                with self.assertRaisesRegex(ValueError, 'soltura'):
+                    binds.commit(state, edge_apps=[])
+                self.assertEqual(binds.OWNED.read_bytes(), before)
+        for release in (None, 12, 'notify-send\tup', 'window-close\nwindow-close',
+                        ' window-close', 'window-close ', 'window-close\x00'):
+            with self.subTest(release=release):
+                state = binds.defaults()
+                state['overrides']['app.files'] = {'release': release}
+                with self.assertRaisesRegex(ValueError, 'soltura'):
+                    binds.validate_state(state)
+        state = binds.defaults()
+        state['overrides']['app.files'] = {'release': 'not-a-native-action'}
+        with self.assertRaises(ValueError):
+            binds.commit(state, edge_apps=[])
+        for chord in ('Mod+MouseLeft', 'Ctrl+MouseMiddle', 'Mod+F11'):
+            with self.subTest(chord=chord):
+                state = binds.defaults()
+                state['custom'] = [dict(label='Release', chord=chord, type='umbriel',
+                                        action='overview-toggle', release='window-close')]
+                binds.commit(state, edge_apps=[])
+                self.assertEqual(binds.current_state(), state)
+        state = binds.defaults()
+        state['overrides']['app.files'] = {'release': ''}
+        binds.commit(state, edge_apps=[])
+        self.assertNotIn('release =', binds.OWNED.read_text())
+        self.assertEqual(binds.current_state(), state)
+
+    def test_binding_submap_validation_and_action_distinction(self):
+        for submap in (None, 12, 'disable', 'a]b', 'a\nb', 'a\tb', 'a\x00b'):
+            with self.subTest(submap=submap):
+                state = binds.defaults()
+                state['overrides']['app.files'] = {'submap': submap}
+                with self.assertRaisesRegex(ValueError, 'Submapa'):
+                    binds.validate_state(state)
+        state = binds.defaults()
+        state['custom'] = [dict(label='Mode', chord='Mod+Y', type='umbriel',
+                                action='submap resize', submap='move')]
+        binds.commit(state, edge_apps=[])
+        rendered = tomllib.loads(binds.OWNED.read_text())['keybinds']
+        entry = rendered['submap[move],Mod+Y']
+        self.assertEqual(entry['action'], 'submap resize')
+        self.assertEqual(entry['submap'], 'move')
+        self.assertEqual(binds.current_state(), state)
+        state = binds.defaults()
+        state['custom'] = [dict(label='Leave', chord='Mod+Y', type='umbriel',
+                                action='submap reset', submap='')]
+        binds.commit(state, edge_apps=[])
+        rendered = tomllib.loads(binds.OWNED.read_text())['keybinds']
+        self.assertEqual(rendered['Mod+Y']['action'], 'submap reset')
+        self.assertNotIn('submap', rendered['Mod+Y'])
+        self.assertEqual(binds.current_state(), state)
+
+    def test_custom_edit_and_delete_preserve_optional_fields(self):
+        state = binds.defaults()
+        state['custom'] = [dict(label='Hold', chord='Mod+Alt+H', type='umbriel',
+                                action='overview-toggle', release='overview-close',
+                                submap='resize', repeat=True, allow_when_locked=True,
+                                allow_when_inhibited=False, cooldown_ms=120)]
+        binds.commit(state, edge_apps=[])
+        self.assertEqual(binds.current_state(), state)
+        edited = binds.current_state()
+        edited['custom'][0]['release'] = 'spawn notify-send released'
+        edited['custom'][0]['submap'] = 'move'
+        binds.commit(edited, edge_apps=[])
+        self.assertEqual(binds.current_state(), edited)
+        deleted = binds.current_state()
+        deleted['custom'].clear()
+        binds.commit(deleted, edge_apps=[])
+        self.assertEqual(binds.current_state(), binds.defaults())
+        self.assertNotIn('submap[move]', binds.OWNED.read_text())
+        self.assertNotIn('Mod+Alt+H', binds.OWNED.read_text())
+
+    def test_compact_action_string_roundtrip_and_native_validation(self):
+        state = binds.defaults()
+        state['overrides']['focus.left'] = {'compact': True}
+        state['overrides']['shell.launcher'] = {'repeat': True, 'compact': True}
+        command = 'printf "%s\\n" "hi"'
+        state['custom'] = [
+            dict(label='Mini', chord='Mod+Alt+Y', type='umbriel', action='overview-toggle',
+                 repeat=True, release='', submap='', allow_when_locked=False,
+                 allow_when_inhibited=False, cooldown_ms=0, compact=True),
+            dict(label='Shell', chord='Mod+Alt+U', type='command', action=command,
+                 repeat=True, compact=True),
+        ]
+        binds.commit(state, edge_apps=[])
+        text = binds.OWNED.read_text()
+        self.assertIn('"Mod+Left" = "window-focus-left"', text)
+        self.assertIn('"Mod+Space" = "spawn qs -c hydra-shell ipc call launcher toggle"', text)
+        self.assertIn('"Mod+Alt+Y" = "overview-toggle"', text)
+        rendered = tomllib.loads(text)['keybinds']
+        self.assertEqual(rendered['Mod+Left'], 'window-focus-left')
+        self.assertEqual(rendered['Mod+Alt+Y'], 'overview-toggle')
+        self.assertEqual(rendered['Mod+Alt+U'], 'spawn ' + command)
+        result = subprocess.run(['umbriel', 'config', 'validate', '-c', str(binds.MASTER)],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(binds.current_state(), state)
+
+    def test_compact_rejects_table_only_metadata_and_reports_blocker(self):
+        binds.commit(binds.defaults(), edge_apps=[])
+        before = (binds.MASTER.read_bytes(), binds.OWNED.read_bytes(), binds.STATE.read_bytes())
+        blocked_overrides = [
+            ({'compact': True}, 'repeat'),
+            ({'compact': True, 'repeat': False}, 'repeat'),
+            ({'compact': True, 'repeat': True, 'release': 'window-close'}, 'release'),
+            ({'compact': True, 'repeat': True, 'submap': 'resize'}, 'submap'),
+            ({'compact': True, 'repeat': True, 'allow_when_locked': True}, 'allow_when_locked'),
+            ({'compact': True, 'repeat': True, 'allow_when_inhibited': True}, 'allow_when_inhibited'),
+            ({'compact': True, 'repeat': True, 'cooldown_ms': 150}, 'cooldown_ms'),
+        ]
+        for override, blocker in blocked_overrides:
+            with self.subTest(override=override):
+                state = binds.defaults()
+                state['overrides']['app.files'] = override
+                with self.assertRaisesRegex(ValueError, blocker):
+                    binds.commit(state, edge_apps=[])
+                self.assertEqual(
+                    (binds.MASTER.read_bytes(), binds.OWNED.read_bytes(), binds.STATE.read_bytes()),
+                    before)
+        for compact in (None, 'true', 1, []):
+            with self.subTest(compact=compact):
+                state = binds.defaults()
+                state['overrides']['app.files'] = {'repeat': True, 'compact': compact}
+                with self.assertRaisesRegex(ValueError, 'Opção inválida: compact'):
+                    binds.validate_state(state)
+        state = binds.defaults()
+        state['custom'] = [dict(label='No repeat', chord='Mod+Alt+Y', type='umbriel',
+                                action='overview-toggle', compact=True)]
+        with self.assertRaisesRegex(ValueError, 'repeat'):
+            binds.commit(state, edge_apps=[])
+        self.assertEqual(
+            (binds.MASTER.read_bytes(), binds.OWNED.read_bytes(), binds.STATE.read_bytes()),
+            before)
+
+    def test_compact_disabled_restores_table_and_preserves_scope_release(self):
+        state = binds.defaults()
+        state['overrides']['focus.left'] = {'compact': False}
+        binds.commit(state, edge_apps=[])
+        self.assertIn('"Mod+Left" = { action = "window-focus-left"', binds.OWNED.read_text())
+        self.assertEqual(binds.current_state(), state)
+        state = binds.defaults()
+        state['custom'] = [dict(label='Toggle', chord='Mod+Alt+Y', type='umbriel',
+                                action='overview-toggle', repeat=True, compact=True)]
+        binds.commit(state, edge_apps=[])
+        self.assertIn('"Mod+Alt+Y" = "overview-toggle"', binds.OWNED.read_text())
+        state['custom'][0].pop('compact')
+        state['custom'][0]['release'] = 'spawn notify-send released'
+        state['custom'][0]['submap'] = 'resize'
+        state['custom'][0]['allow_when_locked'] = True
+        state['custom'][0]['cooldown_ms'] = 120
+        binds.commit(state, edge_apps=[])
+        text = binds.OWNED.read_text()
+        self.assertNotIn('"Mod+Alt+Y" = "overview-toggle"', text)
+        entry = tomllib.loads(text)['keybinds']['submap[resize],Mod+Alt+Y']
+        self.assertEqual(entry['action'], 'overview-toggle')
+        self.assertEqual(entry['release'], 'spawn notify-send released')
+        self.assertEqual(entry['submap'], 'resize')
+        self.assertTrue(entry['allow_when_locked'])
+        self.assertEqual(entry['cooldown_ms'], 120)
+        self.assertTrue(entry['repeat'])
+        result = subprocess.run(['umbriel', 'config', 'validate', '-c', str(binds.MASTER)],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(binds.current_state(), state)
+
+
 if __name__ == '__main__':
     unittest.main()

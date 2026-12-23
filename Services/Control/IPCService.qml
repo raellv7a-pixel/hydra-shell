@@ -131,7 +131,7 @@ Singleton {
                                             "umbrielworkspaces": SettingsPanel.Tab.UmbrielWorkspaces,
                                             "umbrielfocus": SettingsPanel.Tab.UmbrielFocus,
                                             "umbrielswitcher": SettingsPanel.Tab.UmbrielSwitcher,
-                                            "umbrielinteraction": SettingsPanel.Tab.UmbrielInteraction,
+                                            "umbrielinteraction": SettingsPanel.Tab.UmbrielOverview,
                                             "umbrielcorners": SettingsPanel.Tab.UmbrielHotCorners,
                                             "umbrielsharing": SettingsPanel.Tab.UmbrielSharing,
                                             "umbriellayout": SettingsPanel.Tab.UmbrielLayout,
@@ -142,7 +142,15 @@ Singleton {
                                             "umbrielappearance": SettingsPanel.Tab.UmbrielAppearance,
                                             "umbriellayers": SettingsPanel.Tab.UmbrielLayers,
                                             "umbrielpermissions": SettingsPanel.Tab.UmbrielPermissions,
-                                            "umbrieldiagnostics": SettingsPanel.Tab.UmbrielDiagnostics
+                                            "umbrieldiagnostics": SettingsPanel.Tab.UmbrielDiagnostics,
+                                            "umbrielgeneral": SettingsPanel.Tab.UmbrielGeneral,
+                                            "hydrashortcuts": SettingsPanel.Tab.HydraShortcuts,
+                                            "customshortcuts": SettingsPanel.Tab.CustomShortcuts,
+                                            "inputmouse": SettingsPanel.Tab.InputMouse,
+                                            "inputtouchpad": SettingsPanel.Tab.InputTouchpad,
+                                            "inputcursor": SettingsPanel.Tab.InputCursor,
+                                            "inputspecial": SettingsPanel.Tab.InputSpecial,
+                                            "visualeffects": SettingsPanel.Tab.VisualEffects
                                           })
 
   function _parseSettingsTabArg(tabArg) {

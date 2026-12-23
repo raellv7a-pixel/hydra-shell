@@ -103,6 +103,15 @@ ColumnLayout {
       text: Math.round(Settings.data.osd.autoHideMs / 1000 * 10) / 10 + "s"
     }
 
+    NToggle {
+      label: I18n.tr("panels.umbriel.submap-indicator")
+      description: I18n.tr("panels.umbriel.submap-indicator-description")
+      visible: CompositorService.isUmbriel
+      checked: Settings.data.umbriel.showSubmapIndicator
+      defaultValue: Settings.getDefaultValue("umbriel.showSubmapIndicator")
+      onToggled: value => Settings.data.umbriel.showSubmapIndicator = value
+    }
+
     NText {
       text: I18n.tr("panels.osd.monitors-desc")
       wrapMode: Text.WordWrap

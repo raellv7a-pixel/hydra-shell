@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Commons
 import qs.Services.Compositor
+import qs.Services.UI
 import qs.Widgets
 import "UmbrielFieldSchema.js" as Schema
 
@@ -30,8 +31,95 @@ ColumnLayout {
 
   property bool advancedOpen: false
 
+  property var _searchHost: null
+  property string _highlightKey: ""
+  property string _lastRevealKey: ""
+
   Layout.fillWidth: true
   spacing: Style.marginL
+
+  Component.onCompleted: {
+    studio._attachSearchContext();
+  }
+
+  onParentChanged: {
+    if (!studio._searchHost)
+      studio._attachSearchContext();
+  }
+
+  onFieldsChanged: {
+    studio._lastRevealKey = "";
+    studio._applyStudioReveal();
+  }
+
+  Connections {
+    target: studio._searchHost
+    ignoreUnknownSignals: true
+
+    function onHighlightLabelKeyChanged() {
+      studio._highlightKey = studio._searchHost ? String(studio._searchHost.highlightLabelKey || "") : "";
+      studio._syncStudioReveal();
+    }
+  }
+
+  Connections {
+    target: SettingsSearchService
+
+    function onStudioIndexRevisionChanged() {
+      studio._lastRevealKey = "";
+      studio._syncStudioReveal();
+    }
+  }
+
+  function _attachSearchContext() {
+    if (studio._searchHost)
+      return;
+    const host = SettingsSearchService.settingsContentFor(studio);
+    if (!host)
+      return;
+    studio._searchHost = host;
+    studio._highlightKey = String(host.highlightLabelKey || "");
+    studio._syncStudioReveal();
+  }
+
+  function _syncStudioReveal() {
+    SettingsSearchService.syncStudioHighlight(studio._highlightKey);
+    studio._applyStudioReveal();
+  }
+
+  function _applyStudioReveal() {
+    if (studio._highlightKey === "") {
+      studio._lastRevealKey = "";
+      return;
+    }
+    if (studio._highlightKey === studio._lastRevealKey)
+      return;
+    const info = SettingsSearchService.studioTargetForKey(studio._highlightKey);
+    if (!info)
+      return;
+    studio._lastRevealKey = studio._highlightKey;
+    const target = String(info.path || "");
+    for (let i = 0; i < studio.fields.length; i++) {
+      const field = studio.fields[i];
+      if (field && field.path === target) {
+        if (field.advanced && !studio.advancedOpen)
+          studio.advancedOpen = true;
+        return;
+      }
+    }
+  }
+
+  function hasStudioFieldPath(path) {
+    const target = String(path || "");
+    if (target === "")
+      return false;
+    for (let i = 0; i < studio.fields.length; i++) {
+      const field = studio.fields[i];
+      if (field && field.path === target)
+        return true;
+    }
+    return false;
+  }
 
   function valueFor(key) {
     return Schema.valueAt(studio.values || ({}), key);

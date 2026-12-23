@@ -67,15 +67,22 @@ ColumnLayout {
       root.error = root.nameError(reason);
       return false;
     }
+    const path = "effects.preset." + name;
+    if (Effects.pathIsLocked(root.store, path)) {
+      root.error = I18n.tr("studio.store.owned-field", {
+        "path": path, "owner": Effects.ownerForPath(root.store, path)
+      });
+      return false;
+    }
     root.error = "";
-    root.store.set("effects.preset." + name, { kind: root.addKind });
+    root.store.set(path, { kind: root.addKind });
     root.expandedName = name;
     addInput.text = "";
     return true;
   }
 
   function removePreset(name) {
-    if (!root.editableNow) return;
+    if (!root.editableNow || Effects.pathIsLocked(root.store, "effects.preset." + name)) return;
     Effects.applyClearReferences(root.store, name);
     root.store.set("effects.preset." + name, undefined);
     if (Effects.presetNames(root.store.draft || ({})).length === 0)
@@ -161,6 +168,8 @@ ColumnLayout {
       id: presetCard
       required property var modelData
       readonly property bool expanded: root.expandedName === modelData
+      readonly property bool editable: root.editableNow &&
+        !Effects.pathIsLocked(root.store, "effects.preset." + modelData)
       readonly property int refCount: root.references(modelData)
       Layout.fillWidth: true
       spacing: Style.marginM
@@ -168,8 +177,10 @@ ColumnLayout {
       Rectangle {
         Layout.fillWidth: true
         implicitHeight: presetHeader.implicitHeight + Style.margin2L
-        radius: Style.radiusM
-        color: HydraColor.mSurfaceContainerLow
+        radius: Luminous.radius
+        color: Luminous.surface
+        border.width: Style.borderS
+        border.color: Luminous.outline
 
         ColumnLayout {
           id: presetHeader
@@ -212,14 +223,14 @@ ColumnLayout {
                 : I18n.tr("studioFields.ui.curve.expand")
               icon: presetCard.expanded ? "chevron-up" : "chevron-down"
               outlined: true
-              enabled: root.editableNow
+              enabled: presetCard.editable || presetCard.expanded
               onClicked: root.expandedName = presetCard.expanded ? "" : presetCard.modelData
             }
 
             NIconButton {
               icon: "trash"
               tooltipText: I18n.tr("studioFields.ui.effects.removePreset")
-              enabled: root.editableNow
+              enabled: presetCard.editable
               onClicked: {
                 if (presetCard.refCount > 0 && root.confirmName !== presetCard.modelData)
                   root.confirmName = presetCard.modelData;
@@ -251,6 +262,7 @@ ColumnLayout {
             NButton {
               text: I18n.tr("studioFields.ui.effects.removePreset")
               icon: "trash"
+              enabled: presetCard.editable
               backgroundColor: HydraColor.mError
               textColor: HydraColor.mOnError
               onClicked: root.removePreset(presetCard.modelData)
@@ -262,7 +274,7 @@ ColumnLayout {
       Loader {
         Layout.fillWidth: true
         active: presetCard.expanded
-        enabled: root.editableNow
+        enabled: presetCard.editable
         sourceComponent: presetEditorComponent
         onLoaded: {
           if (item)

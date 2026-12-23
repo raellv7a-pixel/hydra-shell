@@ -159,14 +159,9 @@ UmbrielStudioPage {
       elide: Text.ElideNone
     }
 
-    NText {
+    UmbrielWorkspacePlan {
       Layout.fillWidth: true
-      visible: root.workspaces.length === 0
-      text: I18n.tr("studioRules.layout-workspaces-empty")
-      pointSize: Style.fontSizeS
-      color: HydraColor.mOnSurfaceVariant
-      wrapMode: Text.WordWrap
-      elide: Text.ElideNone
+      draft: root.store.draft
     }
 
     Repeater {
@@ -189,22 +184,50 @@ UmbrielStudioPage {
 
     ColumnLayout {
       Layout.fillWidth: true
-      spacing: Style.marginS
-      NButton {
+      spacing: Style.marginM
+      ColumnLayout {
         Layout.fillWidth: true
-        icon: "plus"
-        text: I18n.tr("studioRules.layout-workspaces-add-named")
-        onClicked: root.addNamedWorkspace()
+        Layout.minimumWidth: 0
+        spacing: Style.marginXS
+        NButton {
+          Layout.fillWidth: true
+          icon: "plus"
+          text: I18n.tr("studioRules.layout-workspaces-add-named")
+          onClicked: root.addNamedWorkspace()
+        }
+        NText {
+          Layout.fillWidth: true
+          Layout.minimumWidth: 0
+          text: I18n.tr("panels.umbriel.visual-guides.layout-add-creation-hint")
+          pointSize: Style.fontSizeXS
+          color: HydraColor.mOnSurfaceVariant
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+        }
       }
-      NButton {
+      ColumnLayout {
         Layout.fillWidth: true
-        icon: "plus"
-        text: I18n.tr("studioRules.layout-workspaces-add-index")
-        backgroundColor: HydraColor.mSurfaceContainerHigh
-        textColor: HydraColor.mOnSurface
-        hoverColor: HydraColor.mSurfaceContainerHighest
-        textHoverColor: HydraColor.mOnSurface
-        onClicked: root.addIndexWorkspace()
+        Layout.minimumWidth: 0
+        spacing: Style.marginXS
+        NButton {
+          Layout.fillWidth: true
+          icon: "plus"
+          text: I18n.tr("studioRules.layout-workspaces-add-index")
+          backgroundColor: HydraColor.mSurfaceContainerHigh
+          textColor: HydraColor.mOnSurface
+          hoverColor: HydraColor.mSurfaceContainerHighest
+          textHoverColor: HydraColor.mOnSurface
+          onClicked: root.addIndexWorkspace()
+        }
+        NText {
+          Layout.fillWidth: true
+          Layout.minimumWidth: 0
+          text: I18n.tr("panels.umbriel.visual-guides.layout-add-assignment-hint")
+          pointSize: Style.fontSizeXS
+          color: HydraColor.mOnSurfaceVariant
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+        }
       }
     }
   }

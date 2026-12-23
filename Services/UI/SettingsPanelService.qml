@@ -14,8 +14,8 @@ Singleton {
   // Reference to the window (set by SettingsPanelWindow)
   property var settingsWindow: null
 
-  // Requested tab when opening
-  property int requestedTab: 0
+  // Last explicit tab requested when opening (-1 means unspecified)
+  property int requestedTab: -1
 
   // Requested subtab when opening (-1 means no specific subtab)
   property int requestedSubTab: -1
@@ -56,17 +56,16 @@ Singleton {
   // Respects user's settingsPanelMode setting (window vs panel)
   // For panel mode, screen parameter is required
   function openToTab(tab, subTab, screen) {
-    const tabId = tab !== undefined ? tab : 0;
     const subTabId = subTab !== undefined ? subTab : -1;
+    requestedTab = tab !== undefined ? tab : -1;
+    requestedSubTab = subTabId;
 
     if (Settings.data.ui.settingsPanelMode === "window") {
-      requestedTab = tabId;
-      requestedSubTab = subTabId;
       if (settingsWindow) {
         settingsWindow.visible = true;
         isWindowOpen = true;
         windowOpened();
-        settingsWindow.navigateTo(tabId, subTabId);
+        settingsWindow.navigateTo(tab, subTabId);
       }
     } else {
       if (!screen) {
@@ -75,19 +74,19 @@ Singleton {
       }
       var settingsPanel = PanelService.getPanel("settingsPanel", screen);
       if (settingsPanel) {
-        settingsPanel.openToTab(tabId, subTabId);
+        settingsPanel.openToTab(tab, subTabId);
       }
     }
   }
 
   function openWindow(tab) {
-    requestedTab = tab !== undefined ? tab : 0;
+    requestedTab = tab !== undefined ? tab : -1;
     requestedSubTab = -1;
     if (settingsWindow) {
       settingsWindow.visible = true;
       isWindowOpen = true;
       windowOpened();
-      settingsWindow.navigateTo(requestedTab, -1);
+      settingsWindow.navigateTo(tab, -1);
     }
   }
 
@@ -110,14 +109,13 @@ Singleton {
   // Unified toggle: opens to tab/subtab if closed, closes if open
   // Respects settingsPanelMode setting
   function toggle(tab, subTab, screen) {
-    const tabId = tab !== undefined ? tab : 0;
     const subTabId = subTab !== undefined ? subTab : -1;
 
     if (Settings.data.ui.settingsPanelMode === "window") {
       if (isWindowOpen) {
         closeWindow();
       } else {
-        openToTab(tabId, subTabId);
+        openToTab(tab, subTabId);
       }
     } else {
       if (!screen) {
@@ -128,7 +126,7 @@ Singleton {
       if (settingsPanel?.isPanelOpen) {
         settingsPanel.close();
       } else {
-        settingsPanel?.openToTab(tabId, subTabId);
+        settingsPanel?.openToTab(tab, subTabId);
       }
     }
   }

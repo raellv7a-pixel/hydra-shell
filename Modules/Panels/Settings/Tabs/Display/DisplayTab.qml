@@ -7,6 +7,7 @@ import qs.Services.Location
 import qs.Services.UI
 import qs.Services.Compositor
 import qs.Widgets
+import "../Umbriel"
 
 NSettingsGroupPage {
   id: root
@@ -59,7 +60,8 @@ NSettingsGroupPage {
   groups: [
     { key: "brightness", labelKey: "common.brightness", icon: "sun", content: brightnessContent },
     { key: "night-light", labelKey: "common.night-light", icon: "moon-stars", content: nightLightContent },
-    { key: "layout", labelKey: "panels.display.monitor-layout-group", icon: "device-desktop", content: monitorLayoutContent, available: CompositorService.isUmbriel }
+    { key: "layout", labelKey: "panels.display.monitor-layout-group", icon: "device-desktop", content: monitorLayoutContent, available: CompositorService.isUmbriel },
+    { key: "studio", labelKey: "panels.umbriel.output-studio.tab-label", icon: "adjustments-horizontal", content: umbrielOutputContent, available: CompositorService.isUmbriel }
   ]
 
   Component { id: brightnessContent; BrightnessSubTab {} }
@@ -71,4 +73,5 @@ NSettingsGroupPage {
     }
   }
   Component { id: monitorLayoutContent; MonitorLayoutSubTab {} }
+  Component { id: umbrielOutputContent; UmbrielOutputPage {} }
 }

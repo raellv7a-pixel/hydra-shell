@@ -8,6 +8,7 @@ ColumnLayout {
   property string label: ""
   property string description: ""
   property bool enableDescriptionRichText: false
+  property bool luminous: Luminous.inSettings(root)
 
   opacity: enabled ? 1.0 : 0.6
   spacing: Style.marginXXS
@@ -18,7 +19,7 @@ ColumnLayout {
     text: root.label
     pointSize: Style.fontSizeXL
     font.weight: Style.fontWeightSemiBold
-    color: HydraColor.mPrimary
+    color: root.luminous ? Luminous.accent : HydraColor.mPrimary
     visible: root.label !== ""
   }
 

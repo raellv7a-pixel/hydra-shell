@@ -109,7 +109,15 @@ SmartPanel {
     UmbrielAppearance,
     UmbrielLayers,
     UmbrielPermissions,
-    UmbrielDiagnostics
+    UmbrielDiagnostics,
+    HydraShortcuts,
+    CustomShortcuts,
+    InputMouse,
+    InputTouchpad,
+    InputCursor,
+    InputSpecial,
+    VisualEffects,
+    UmbrielGeneral
   }
 
   property int requestedTab: SettingsPanel.Tab.General
@@ -124,10 +132,16 @@ SmartPanel {
   // Internal reference to the content (set when panel content loads)
   property var _settingsContent: null
 
+  function resetRequestedTab() {
+    requestedTab = SettingsPanel.Tab.General;
+    requestedSubTab = -1;
+  }
+
   // Override toggle to handle window mode
   function toggle(buttonItem, buttonName) {
     if (isWindowMode) {
       SettingsPanelService.toggleWindow(requestedTab);
+      resetRequestedTab();
       return;
     }
     // Call parent toggle
@@ -142,6 +156,7 @@ SmartPanel {
   function open(buttonItem, buttonName) {
     if (isWindowMode) {
       SettingsPanelService.openWindow(requestedTab);
+      resetRequestedTab();
       return;
     }
 
@@ -176,11 +191,18 @@ SmartPanel {
 
   // Open to a specific tab and optionally a subtab
   function openToTab(tab, subTab, buttonItem, buttonName) {
-    requestedTab = tab !== undefined ? tab : SettingsPanel.Tab.General;
-    requestedSubTab = subTab !== undefined ? subTab : -1;
-    if (!isWindowMode && isPanelOpen && _settingsContent) {
-      _settingsContent.navigateToTab(requestedTab, requestedSubTab);
-      requestedSubTab = -1;
+    const targetTab = tab !== undefined ? tab : SettingsPanel.Tab.General;
+    const targetSubTab = subTab !== undefined ? subTab : -1;
+    requestedTab = targetTab;
+    requestedSubTab = targetSubTab;
+    if (isWindowMode) {
+      SettingsPanelService.openToTab(targetTab, targetSubTab);
+      resetRequestedTab();
+      return;
+    }
+    if (isPanelOpen && _settingsContent) {
+      _settingsContent.navigateToTab(targetTab, targetSubTab);
+      resetRequestedTab();
       return;
     }
     open(buttonItem, buttonName);
@@ -204,16 +226,21 @@ SmartPanel {
       if (requestedEntry) {
         const entry = requestedEntry;
         requestedEntry = null;
-        requestedSubTab = -1;
+        resetRequestedTab();
         _settingsContent.initialize(entry);
         _settingsContent.navigateToResult(entry);
       } else {
         _settingsContent.requestedTab = requestedTab;
         _settingsContent.requestedSubTab = requestedSubTab;
-        requestedSubTab = -1;
+        resetRequestedTab();
         _settingsContent.initialize();
       }
     }
+  }
+
+  onClosed: {
+    requestedEntry = null;
+    resetRequestedTab();
   }
 
   // Scroll functions - delegate to content

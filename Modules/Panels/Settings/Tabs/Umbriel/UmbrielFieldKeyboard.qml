@@ -10,37 +10,64 @@ ColumnLayout {
   id: root
 
   property var values: ({})
+  property var fallbackValues: ({})
   property bool editable: true
   property bool owned: false
   property bool advancedOpen: false
+  property bool allowInherited: false
 
   signal changed(string field, var value)
 
   Layout.fillWidth: true
   spacing: Style.marginL
 
-  readonly property string layoutRaw: String(root.values.layout || "")
-  readonly property string variantRaw: String(root.values.variant || "")
-  readonly property string modelRaw: String(root.values.model || "")
-  readonly property string optionsRaw: String(root.values.options || "")
+  readonly property bool inheritMode: root.allowInherited === true
+  readonly property var safeValues: root.values && typeof root.values === "object" ? root.values : ({})
+  readonly property var fallbackTable: root.fallbackValues && typeof root.fallbackValues === "object" ? root.fallbackValues : ({})
+  readonly property bool layoutExplicit: root.inheritMode && root.safeValues.layout !== undefined
+  readonly property bool variantExplicit: root.inheritMode && root.safeValues.variant !== undefined
+  readonly property bool modelExplicit: root.inheritMode && root.safeValues.model !== undefined
+  readonly property bool optionsExplicit: root.inheritMode && root.safeValues.options !== undefined
+  readonly property string ownLayoutRaw: root.safeValues.layout !== undefined ? String(root.safeValues.layout) : ""
+  readonly property string ownVariantRaw: root.safeValues.variant !== undefined ? String(root.safeValues.variant) : ""
+  readonly property string ownModelRaw: root.safeValues.model !== undefined ? String(root.safeValues.model) : ""
+  readonly property string ownOptionsRaw: root.safeValues.options !== undefined ? String(root.safeValues.options) : ""
+  readonly property string fallbackLayoutRaw: root.fallbackTable.layout !== undefined ? String(root.fallbackTable.layout) : ""
+  readonly property string fallbackVariantRaw: root.fallbackTable.variant !== undefined ? String(root.fallbackTable.variant) : ""
+  readonly property string fallbackModelRaw: root.fallbackTable.model !== undefined ? String(root.fallbackTable.model) : ""
+  readonly property string fallbackOptionsRaw: root.fallbackTable.options !== undefined ? String(root.fallbackTable.options) : ""
+  readonly property string layoutRaw: root.inheritMode && !root.layoutExplicit ? root.fallbackLayoutRaw : root.ownLayoutRaw
+  readonly property string variantRaw: root.inheritMode && !root.variantExplicit ? root.fallbackVariantRaw : root.ownVariantRaw
+  readonly property string modelRaw: root.inheritMode && !root.modelExplicit ? root.fallbackModelRaw : root.ownModelRaw
+  readonly property string optionsRaw: root.inheritMode && !root.optionsExplicit ? root.fallbackOptionsRaw : root.ownOptionsRaw
   readonly property string firstLayout: root.layoutRaw.split(",")[0].trim().toLowerCase()
   readonly property var previewPreset: Keyboard.findLayout(root.firstLayout)
   readonly property string previewLayout: root.previewPreset ? root.previewPreset.id : root.firstLayout
   readonly property bool systemDefault: root.layoutRaw.trim() === ""
   readonly property bool editableNow: root.editable && !root.owned
   readonly property string layoutKey: {
-    if (root.systemDefault) return "";
-    if (root.layoutRaw.indexOf(",") !== -1) return "__custom__";
+    if (root.inheritMode && !root.layoutExplicit)
+      return "__inherit__";
+    if (root.layoutRaw.trim() === "")
+      return "";
+    if (root.layoutRaw.indexOf(",") !== -1)
+      return "__custom__";
     const preset = Keyboard.findLayout(root.layoutRaw.trim());
     return preset ? preset.id : "__custom__";
   }
   readonly property string variantKey: {
+    if (root.inheritMode && !root.variantExplicit)
+      return "__inherit__";
     const variants = Keyboard.variantsFor(root.previewLayout || "");
-    if (variants.some(variant => variant.id === root.variantRaw.toLowerCase())) return root.variantRaw.toLowerCase();
+    if (variants.some(variant => variant.id === root.variantRaw.toLowerCase()))
+      return root.variantRaw.toLowerCase();
     return root.variantRaw === "" ? "" : "__custom__";
   }
   readonly property string modelKey: {
-    if (root.modelRaw === "") return "";
+    if (root.inheritMode && !root.modelExplicit)
+      return "__inherit__";
+    if (root.modelRaw === "")
+      return "";
     const found = Keyboard.MODELS.find(model => model.id === root.modelRaw);
     return found ? found.id : "__custom__";
   }
@@ -49,12 +76,57 @@ ColumnLayout {
     return I18n.hasTranslation(key) ? I18n.tr(key) : fallback;
   }
 
+  function layoutLabel(layoutRaw) {
+    const raw = String(layoutRaw || "").trim();
+    if (raw === "")
+      return I18n.tr("studioFields.ui.keyboard.systemDefault");
+    const first = raw.split(",")[0].trim().toLowerCase();
+    const preset = Keyboard.findLayout(first);
+    if (preset)
+      return root.trOr(preset.labelKey, preset.id);
+    return I18n.tr("studioFields.ui.keyboard.customLayoutValue", { "value": raw });
+  }
+
+  function variantLabel(layoutRaw, variantRaw) {
+    const raw = String(variantRaw || "").trim();
+    const variants = Keyboard.variantsFor(root.firstLayoutFrom(layoutRaw));
+    if (raw === "") {
+      const fallbackVariant = variants.find(variant => variant.id === "");
+      return root.trOr(fallbackVariant ? fallbackVariant.labelKey : "studioFields.ui.keyboard.variant_default", "Default");
+    }
+    const found = variants.find(variant => variant.id === raw.toLowerCase());
+    return found ? root.trOr(found.labelKey, found.id) : raw;
+  }
+
+  function firstLayoutFrom(layoutRaw) {
+    return String(layoutRaw || "").split(",")[0].trim().toLowerCase();
+  }
+
+  function modelLabel(modelRaw) {
+    const raw = String(modelRaw || "");
+    if (raw === "")
+      return I18n.tr("studioFields.ui.automatic");
+    const found = Keyboard.MODELS.find(model => model.id === raw);
+    if (found)
+      return root.trOr(found.labelKey, found.id);
+    return raw;
+  }
+
   function optionList() {
     return Keyboard.splitOptions(root.optionsRaw);
   }
 
   readonly property var layoutModel: {
-    const items = [{ key: "", name: root.trOr("studioFields.ui.keyboard.systemDefault", "System default") }];
+    const items = [];
+    if (root.inheritMode) {
+      items.push({
+        key: "__inherit__",
+        name: I18n.tr("panels.umbriel.inputPeripherals.keyboardInheritLayout", {
+          "value": root.layoutLabel(root.fallbackLayoutRaw)
+        })
+      });
+    }
+    items.push({ key: "", name: root.trOr("studioFields.ui.keyboard.systemDefault", "System default") });
     for (const layout of Keyboard.LAYOUTS)
       items.push({ key: layout.id, name: root.trOr(layout.labelKey, layout.id) });
     if (root.layoutKey === "__custom__")
@@ -64,6 +136,14 @@ ColumnLayout {
 
   readonly property var variantModel: {
     const items = [];
+    if (root.inheritMode) {
+      items.push({
+        key: "__inherit__",
+        name: I18n.tr("panels.umbriel.inputPeripherals.keyboardInheritVariant", {
+          "value": root.variantLabel(root.fallbackLayoutRaw, root.fallbackVariantRaw)
+        })
+      });
+    }
     const variants = Keyboard.variantsFor(root.previewLayout || "");
     for (const variant of variants)
       items.push({ key: variant.id, name: root.trOr(variant.labelKey, variant.id === "" ? "Default" : variant.id) });
@@ -74,11 +154,26 @@ ColumnLayout {
 
   readonly property var modelModel: {
     const items = [];
+    if (root.inheritMode) {
+      items.push({
+        key: "__inherit__",
+        name: I18n.tr("panels.umbriel.inputPeripherals.keyboardInheritModel", {
+          "value": root.modelLabel(root.fallbackModelRaw)
+        })
+      });
+    }
     for (const model of Keyboard.MODELS)
       items.push({ key: model.id, name: root.trOr(model.labelKey, model.id === "" ? "Automatic" : model.id) });
     if (root.modelKey === "__custom__")
       items.push({ key: "__custom__", name: I18n.tr("studioFields.ui.keyboard.currentCustom", { "value": root.modelRaw }) });
     return items;
+  }
+
+  UmbrielGeneralNote {
+    Layout.fillWidth: true
+    visible: root.inheritMode
+    icon: "info-circle"
+    text: I18n.tr("panels.umbriel.inputPeripherals.keyboardDeviceScope")
   }
 
   ColumnLayout {
@@ -98,17 +193,21 @@ ColumnLayout {
           root.advancedOpen = true;
           return;
         }
-        if (key === "") {
+        if (key === "" && !root.inheritMode) {
           root.changed("layout", undefined);
           root.changed("variant", undefined);
           root.changed("model", undefined);
           root.changed("options", undefined);
           return;
         }
-        root.changed("layout", key);
-        const variants = Keyboard.variantsFor(key);
-        if (!variants.some(variant => variant.id === root.variantRaw.toLowerCase()))
-          root.changed("variant", undefined);
+        const inherit = key === "__inherit__";
+        const layout = inherit ? root.fallbackLayoutRaw : key;
+        const variant = root.variantRaw.toLowerCase();
+        root.changed("layout", inherit ? undefined : key);
+        if (inherit && !root.variantExplicit)
+          return;
+        if (variant && !Keyboard.variantsFor(root.firstLayoutFrom(layout)).some(item => item.id === variant))
+          root.changed("variant", root.inheritMode && !inherit && root.fallbackVariantRaw ? "" : undefined);
       }
     }
 
@@ -125,7 +224,14 @@ ColumnLayout {
           root.advancedOpen = true;
           return;
         }
-        root.changed("variant", key === "" ? undefined : key);
+        if (key === "__inherit__") {
+          root.changed("variant", undefined);
+          return;
+        }
+        if (root.inheritMode)
+          root.changed("variant", key);
+        else
+          root.changed("variant", key === "" ? undefined : key);
       }
     }
 
@@ -141,7 +247,9 @@ ColumnLayout {
 
     NText {
       Layout.fillWidth: true
-      text: I18n.tr("studioFields.ui.keyboard.previewCaption")
+      text: root.inheritMode
+        ? I18n.tr("panels.umbriel.inputPeripherals.keyboardDevicePreviewCaption")
+        : I18n.tr("studioFields.ui.keyboard.previewCaption")
       color: HydraColor.mOnSurfaceVariant
       pointSize: Style.fontSizeS
       wrapMode: Text.WordWrap
@@ -196,7 +304,14 @@ ColumnLayout {
         currentKey: root.modelKey
         onSelected: key => {
           if (key === "__custom__") return;
-          root.changed("model", key === "" ? undefined : key);
+          if (key === "__inherit__") {
+            root.changed("model", undefined);
+            return;
+          }
+          if (root.inheritMode)
+            root.changed("model", key);
+          else
+            root.changed("model", key === "" ? undefined : key);
         }
       }
 
@@ -215,6 +330,13 @@ ColumnLayout {
         pointSize: Style.fontSizeS
         wrapMode: Text.WordWrap
         elide: Text.ElideNone
+      }
+
+      UmbrielGeneralNote {
+        Layout.fillWidth: true
+        visible: root.inheritMode && !root.optionsExplicit
+        icon: "link"
+        text: I18n.tr("panels.umbriel.inputPeripherals.keyboardOptionsInheritedNote")
       }
 
       NText {
@@ -241,7 +363,10 @@ ColumnLayout {
             checked: root.optionList().indexOf(modelData.id) !== -1
             onToggled: checked => {
               const next = Keyboard.toggleOption(root.optionsRaw, modelData.id, checked);
-              root.changed("options", next === "" ? undefined : next);
+              if (root.inheritMode)
+                root.changed("options", next === root.fallbackOptionsRaw ? undefined : next);
+              else
+                root.changed("options", next === "" ? undefined : next);
             }
           }
         }
@@ -264,40 +389,51 @@ ColumnLayout {
         elide: Text.ElideNone
       }
 
+      UmbrielGeneralNote {
+        Layout.fillWidth: true
+        visible: root.inheritMode
+        icon: "info-circle"
+        text: I18n.tr("panels.umbriel.inputPeripherals.keyboardManualInheritHint")
+      }
+
       UmbrielFieldTextValue {
         Layout.fillWidth: true
         label: I18n.tr("studioFields.ui.keyboard.manualLayout")
         description: I18n.tr("studioFields.ui.keyboard.manualLayoutDescription")
-        value: root.values.layout
+        value: root.safeValues.layout
         onCommitted: value => root.changed("layout", value)
       }
       UmbrielFieldTextValue {
         Layout.fillWidth: true
         label: I18n.tr("studioFields.ui.keyboard.manualVariant")
         description: I18n.tr("studioFields.ui.keyboard.manualVariantDescription")
-        value: root.values.variant
+        value: root.safeValues.variant
         onCommitted: value => root.changed("variant", value)
       }
       UmbrielFieldTextValue {
         Layout.fillWidth: true
         label: I18n.tr("studioFields.ui.keyboard.manualModel")
         description: I18n.tr("studioFields.ui.keyboard.manualModelDescription")
-        value: root.values.model
+        value: root.safeValues.model
         onCommitted: value => root.changed("model", value)
       }
       UmbrielFieldTextValue {
         Layout.fillWidth: true
         label: I18n.tr("studioFields.ui.keyboard.manualOptions")
         description: I18n.tr("studioFields.ui.keyboard.manualOptionsDescription")
-        value: root.values.options
+        value: root.safeValues.options
         onCommitted: value => root.changed("options", value)
       }
 
       NButton {
-        text: I18n.tr("studioFields.ui.keyboard.resetSystem")
+        text: root.inheritMode
+          ? I18n.tr("panels.umbriel.inputPeripherals.keyboardInheritAll")
+          : I18n.tr("studioFields.ui.keyboard.resetSystem")
         icon: "restore"
         outlined: true
-        enabled: !root.systemDefault || root.variantRaw !== "" || root.modelRaw !== "" || root.optionsRaw !== ""
+        enabled: root.inheritMode
+          ? (root.layoutExplicit || root.variantExplicit || root.modelExplicit || root.optionsExplicit)
+          : (!root.systemDefault || root.variantRaw !== "" || root.modelRaw !== "" || root.optionsRaw !== "")
         onClicked: {
           root.changed("layout", undefined);
           root.changed("variant", undefined);

@@ -15,6 +15,9 @@ RowLayout {
   property int baseSize: Math.round(Style.baseWidgetSize * 0.8 * Style.uiScaleRatio)
   property var defaultValue: undefined
   property string settingsPath: ""
+  property bool luminous: Luminous.inSettings(root)
+  property color _luminousTrackColor: root.checked ? Luminous.accent : Luminous.surface
+  property color _luminousTrackBorder: root.checked ? Luminous.accent : Luminous.outline
 
   signal toggled(bool checked)
   signal entered
@@ -29,12 +32,28 @@ RowLayout {
                                                                                     "value": typeof defaultValue === "boolean" ? (defaultValue ? "true" : "false") : String(defaultValue)
                                                                                   }) : ""
 
+  Behavior on _luminousTrackColor {
+    enabled: root.luminous && Luminous.motion
+    ColorAnimation {
+      duration: Luminous.fast
+      easing.type: Easing.OutCubic
+    }
+  }
+
+  Behavior on _luminousTrackBorder {
+    enabled: root.luminous && Luminous.motion
+    ColorAnimation {
+      duration: Luminous.fast
+      easing.type: Easing.OutCubic
+    }
+  }
+
   NLabel {
     Layout.fillWidth: true
     label: root.label
     description: root.description
     icon: root.icon
-    iconColor: root.checked ? HydraColor.mPrimary : HydraColor.mOnSurface
+    iconColor: root.luminous ? (root.checked ? Luminous.accent : HydraColor.mOnSurface) : (root.checked ? HydraColor.mPrimary : HydraColor.mOnSurface)
     visible: root.label !== "" || root.description !== ""
     showIndicator: root.isValueChanged
     indicatorTooltip: root.indicatorTooltip
@@ -48,10 +67,10 @@ RowLayout {
     Layout.margins: Style.borderS
     implicitWidth: Math.round(root.baseSize * .85) * 2
     implicitHeight: Math.round(root.baseSize * .5) * 2
-    radius: Math.min(Style.iRadiusL, height / 2)
-    baseColor: root.checked ? HydraColor.mPrimary : HydraColor.mSurfaceContainerHighest
-    stateColor: root.checked ? HydraColor.mOnPrimary : HydraColor.mOnSurface
-    focusColor: root.checked ? HydraColor.mOnPrimary : HydraColor.mPrimary
+    radius: root.luminous ? height / 2 : Math.min(Style.iRadiusL, height / 2)
+    baseColor: root.luminous ? root._luminousTrackColor : (root.checked ? HydraColor.mPrimary : HydraColor.mSurfaceContainerHighest)
+    stateColor: root.luminous ? (root.checked ? Luminous.accent : Luminous.outline) : (root.checked ? HydraColor.mOnPrimary : HydraColor.mOnSurface)
+    focusColor: root.luminous ? Luminous.accent : (root.checked ? HydraColor.mOnPrimary : HydraColor.mPrimary)
     hovering: root.hovering
     pressed: switchMouse.pressed
     focusPolicy: Qt.StrongFocus
@@ -61,8 +80,8 @@ RowLayout {
     Accessible.checkable: true
     Accessible.checked: root.checked
     Accessible.onPressAction: root.toggled(!root.checked)
-    border.color: root.checked ? "transparent" : HydraColor.mOutline
-    border.width: root.checked ? 0 : Style.borderS
+    border.color: root.luminous ? root._luminousTrackBorder : (root.checked ? "transparent" : HydraColor.mOutline)
+    border.width: root.checked && !root.luminous ? 0 : Style.borderS
 
     Rectangle {
       implicitWidth: Math.round(root.baseSize * 0.4) * 2
@@ -76,9 +95,38 @@ RowLayout {
       x: root.checked ? switcher.width - width - 3 : 3
 
       Behavior on x {
+        enabled: !root.luminous || Luminous.motion
         NumberAnimation {
-          duration: Style.animationFast
+          duration: root.luminous ? Luminous.travel : Style.animationFast
           easing.type: Easing.OutCubic
+        }
+      }
+
+      Behavior on color {
+        enabled: root.luminous && Luminous.motion
+        ColorAnimation {
+          duration: Luminous.fast
+          easing.type: Easing.OutCubic
+        }
+      }
+
+      Rectangle {
+        visible: root.luminous
+        anchors.centerIn: parent
+        width: parent.width + Math.round(4 * Style.uiScaleRatio)
+        height: width
+        radius: width / 2
+        color: "transparent"
+        border.color: Luminous.echo
+        border.width: Math.max(1, Math.round(1.5 * Style.uiScaleRatio))
+        opacity: root.checked ? 1 : 0
+
+        Behavior on opacity {
+          enabled: root.luminous && Luminous.motion
+          NumberAnimation {
+            duration: Luminous.fast
+            easing.type: Easing.OutCubic
+          }
         }
       }
     }

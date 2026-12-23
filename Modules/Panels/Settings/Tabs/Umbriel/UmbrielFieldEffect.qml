@@ -32,6 +32,15 @@ ColumnLayout {
     path.endsWith("_effect")
   readonly property string currentText: field && field.effectiveValue !== undefined && field.effectiveValue !== null
     ? String(field.effectiveValue) : ""
+  readonly property var currentPreset: {
+    const presets = root.draft && root.draft.effects && root.draft.effects.preset;
+    if (!presets || typeof presets !== "object" || root.currentText === "" || root.currentText === "off")
+      return null;
+    const preset = presets[root.currentText];
+    return preset && typeof preset === "object" ? preset : null;
+  }
+  readonly property bool currentPresetMissingShader: root.currentPreset !== null &&
+    String(root.currentPreset.shader || "") === ""
 
   function availableItems() {
     const items = [];
@@ -104,6 +113,16 @@ ColumnLayout {
       else
         root.field.edited(key);
     }
+  }
+
+  NText {
+    Layout.fillWidth: true
+    visible: root.currentPresetMissingShader
+    text: I18n.tr("studioFields.ui.effects.shaderMissing")
+    color: HydraColor.mError
+    pointSize: Style.fontSizeS
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
   }
 
   NText {

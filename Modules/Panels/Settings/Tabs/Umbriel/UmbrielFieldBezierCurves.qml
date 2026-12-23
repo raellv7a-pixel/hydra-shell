@@ -19,6 +19,11 @@ ColumnLayout {
   readonly property var draft: store.draft || ({})
   readonly property bool editableNow: store.loaded && !store.busy &&
     !(typeof store.isOwned === "function" && (store.isOwned("animation.beziers") || store.isOwned("animation")))
+  readonly property var committedAnimation: {
+    const committed = root.store.committed;
+    const animation = committed && committed.animation;
+    return animation && typeof animation === "object" && !Array.isArray(animation) ? animation : ({});
+  }
   readonly property string namesSignature: {
     const map = root.draft.animation && root.draft.animation.beziers;
     return map && typeof map === "object" ? Object.keys(map).join("\u0001") : "";
@@ -45,6 +50,15 @@ ColumnLayout {
     const map = root.draft.animation && root.draft.animation.beziers;
     const value = map ? map[name] : undefined;
     return Array.isArray(value) && value.length === 4 ? value.map(Number) : [0.25, 0.1, 0.25, 1.0];
+  }
+
+  function savedCurveValues(name) {
+    const map = root.committedAnimation.beziers;
+    const value = map && typeof map === "object" ? map[name] : undefined;
+    if (!Array.isArray(value) || value.length !== 4)
+      return null;
+    const parsed = value.map(Number);
+    return parsed.every(Number.isFinite) ? parsed : null;
   }
 
   function references(name) {
@@ -291,6 +305,7 @@ ColumnLayout {
       id: editor
       property string curveName: ""
       property string renameError: ""
+      readonly property var savedValues: root.savedCurveValues(editor.curveName)
       width: parent ? parent.width : implicitWidth
       spacing: Style.marginM
 
@@ -305,13 +320,18 @@ ColumnLayout {
 
       UmbrielFieldCurvePreview {
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.round(110 * Style.uiScaleRatio)
+        Layout.preferredHeight: Math.round(124 * Style.uiScaleRatio)
         kind: "bezier"
         values: root.curveValues(editor.curveName)
+        savedValues: editor.savedValues
+        editable: root.editableNow
+        onEdited: values => root.updateCurve(editor.curveName, values)
       }
 
       UmbrielFieldBezierControls {
         values: root.curveValues(editor.curveName)
+        savedValues: editor.savedValues
+        editable: root.editableNow
         onChanged: values => root.updateCurve(editor.curveName, values)
       }
 

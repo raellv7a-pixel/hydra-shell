@@ -1,6 +1,9 @@
+// From Uiverse.io by Javierrocadev - https://uiverse.io/Javierrocadev/nasty-jellyfish-18
+// MIT License, Copyright (c) Javierrocadev (Javier Roca)
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Shapes
 import qs.Commons
 import qs.Services.UI
 import qs.Widgets
@@ -8,7 +11,7 @@ import qs.Widgets
 RowLayout {
   id: root
 
-  property real minimumWidth: 200
+  property real minimumWidth: root.luminous ? 252 : 200
   property real popupHeight: 180
 
   property string label: ""
@@ -20,9 +23,14 @@ RowLayout {
   property var defaultValue: undefined
   property string settingsPath: ""
   property real baseSize: 1.0
+  property bool luminous: Luminous.inSettings(root)
 
   readonly property real preferredHeight: Math.round(Style.baseWidgetSize * 1.1 * root.baseSize)
+  readonly property real luminousMinimumWidth: Math.round(root.minimumWidth * Style.uiScaleRatio)
   readonly property var comboBox: combo
+  readonly property bool luminousActive: root.luminous && ((combo.popup !== null && combo.popup.visible) || combo.activeFocus || hoverArea.containsMouse)
+  readonly property color selectionContainer: root.luminous ? HydraColor.mPrimaryContainer : HydraColor.mSecondaryContainer
+  readonly property color selectionInk: root.luminous ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSecondaryContainer
 
   signal selected(string key)
 
@@ -137,8 +145,12 @@ RowLayout {
 
     opacity: enabled ? 1.0 : 0.6
     Layout.margins: Style.borderS
-    Layout.minimumWidth: Math.round(root.minimumWidth * Style.uiScaleRatio)
-    Layout.preferredHeight: Math.round(root.preferredHeight * Style.uiScaleRatio)
+    Layout.preferredWidth: root.luminous ? root.luminousMinimumWidth : -1
+    Layout.minimumWidth: root.luminous
+                        ? Math.min(root.luminousMinimumWidth, Math.round(120 * Style.uiScaleRatio))
+                        : Math.round(root.minimumWidth * Style.uiScaleRatio)
+    Layout.fillWidth: root.luminous && root.label === "" && root.description === ""
+    Layout.preferredHeight: root.luminous ? Luminous.height : Math.round(root.preferredHeight * Style.uiScaleRatio)
     model: root.model
     textRole: "name"
     currentIndex: root.findIndexByKey(root.currentKey)
@@ -193,19 +205,105 @@ RowLayout {
 
     background: Rectangle {
       implicitWidth: Math.round(Style.baseWidgetSize * 3.75 * Style.uiScaleRatio)
-      implicitHeight: Math.round(root.preferredHeight * Style.uiScaleRatio)
-      color: HydraColor.mSurfaceContainerHigh
-      border.color: combo.activeFocus ? HydraColor.mPrimary : HydraColor.mOutline
-      border.width: combo.activeFocus ? Style.borderM : Style.borderS
-      radius: Style.iRadiusL
+      implicitHeight: root.luminous ? Luminous.height : Math.round(root.preferredHeight * Style.uiScaleRatio)
+      color: root.luminous ? (hoverArea.containsMouse ? Luminous.hover : Luminous.surface) : HydraColor.mSurfaceContainerHigh
+      border.color: root.luminous ? Luminous.outline : (combo.activeFocus ? HydraColor.mPrimary : HydraColor.mOutline)
+      border.width: root.luminous ? Style.borderS : (combo.activeFocus ? Style.borderM : Style.borderS)
+      radius: root.luminous ? Luminous.radius : Style.iRadiusL
+
+      Behavior on color {
+        enabled: root.luminous && Luminous.motion
+        ColorAnimation {
+          duration: Luminous.fast
+          easing.type: Easing.OutCubic
+        }
+      }
 
       Behavior on border.color {
+        enabled: !root.luminous || Luminous.motion
         ColorAnimation {
-          duration: Style.animationFast
+          duration: root.luminous ? Luminous.fast : Style.animationFast
+        }
+      }
+
+      Loader {
+        id: haloLoader
+        anchors.fill: parent
+        active: root.luminous
+        sourceComponent: Shape {
+          id: haloShape
+          width: haloLoader.width
+          height: haloLoader.height
+          opacity: root.luminousActive ? 1 : 0.35
+          Behavior on opacity {
+            enabled: Luminous.motion
+            NumberAnimation {
+              duration: Luminous.fast
+              easing.type: Easing.OutCubic
+            }
+          }
+          ShapePath {
+            strokeWidth: -1
+            fillGradient: RadialGradient {
+              centerX: haloShape.width - haloShape.height * 0.5
+              centerY: haloShape.height * 0.42
+              centerRadius: haloShape.height * 1.15
+              focalX: haloShape.width - haloShape.height * 0.5
+              focalY: haloShape.height * 0.42
+              focalRadius: 0
+              GradientStop { position: 0; color: Qt.alpha(Luminous.accent, 0.5) }
+              GradientStop { position: 0.55; color: Qt.alpha(Luminous.accent, 0.14) }
+              GradientStop { position: 1; color: Qt.alpha(Luminous.accent, 0) }
+            }
+            PathRectangle { x: 0; y: 0; width: haloShape.width; height: haloShape.height; radius: Luminous.radius }
+          }
+          ShapePath {
+            strokeWidth: -1
+            fillGradient: RadialGradient {
+              centerX: haloShape.width - haloShape.height * 0.95
+              centerY: haloShape.height * 0.62
+              centerRadius: haloShape.height * 0.82
+              focalX: haloShape.width - haloShape.height * 0.95
+              focalY: haloShape.height * 0.62
+              focalRadius: 0
+              GradientStop { position: 0; color: Qt.alpha(Luminous.echo, 0.48) }
+              GradientStop { position: 0.55; color: Qt.alpha(Luminous.echo, 0.12) }
+              GradientStop { position: 1; color: Qt.alpha(Luminous.echo, 0) }
+            }
+            PathRectangle { x: 0; y: 0; width: haloShape.width; height: haloShape.height; radius: Luminous.radius }
+          }
+        }
+      }
+
+      Shape {
+        id: focusRing
+        anchors.fill: parent
+        visible: root.luminous && combo.activeFocus
+        antialiasing: true
+        ShapePath {
+          fillRule: ShapePath.OddEvenFill
+          strokeWidth: -1
+          fillGradient: LinearGradient {
+            x1: 0; y1: 0; x2: focusRing.width; y2: focusRing.height
+            GradientStop { position: 0; color: Luminous.accent }
+            GradientStop { position: 1; color: Luminous.echo }
+          }
+          PathRectangle {
+            x: 0; y: 0
+            width: focusRing.width; height: focusRing.height
+            radius: Math.min(Luminous.radius, Math.min(focusRing.width, focusRing.height) / 2)
+          }
+          PathRectangle {
+            x: Style.borderM; y: Style.borderM
+            width: Math.max(0, focusRing.width - Style.borderM * 2)
+            height: Math.max(0, focusRing.height - Style.borderM * 2)
+            radius: Math.max(0, Math.min(Luminous.radius - Style.borderM, Math.min(focusRing.width - Style.borderM * 2, focusRing.height - Style.borderM * 2) / 2))
+          }
         }
       }
 
       MouseArea {
+        id: hoverArea
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
@@ -224,7 +322,7 @@ RowLayout {
 
     contentItem: NText {
       leftPadding: Style.marginL
-      rightPadding: combo.indicator.width + Style.marginL
+      rightPadding: combo.indicator.width + (root.luminous ? Style.marginS : Style.marginL)
       pointSize: Style.fontSizeM
       verticalAlignment: Text.AlignVCenter
       elide: Text.ElideRight
@@ -238,11 +336,39 @@ RowLayout {
       }
     }
 
-    indicator: NIcon {
-      x: combo.width - width - Style.marginM
+    indicator: Item {
+      id: arrow
+      width: root.luminous ? Math.round(combo.height * 0.55) : arrowGlyph.implicitWidth
+      height: root.luminous ? width : arrowGlyph.implicitHeight
+      x: combo.width - width - (root.luminous ? Style.marginS : Style.marginM)
       y: combo.topPadding + (combo.availableHeight - height) / 2
-      icon: "caret-down"
-      pointSize: Style.fontSizeL
+
+      Rectangle {
+        visible: root.luminous
+        anchors.fill: parent
+        radius: Math.min(Math.round(Luminous.radius * 0.5), width / 2)
+        color: root.luminousActive ? Luminous.hover : Luminous.surface
+        border.width: Style.borderS
+        border.color: Luminous.outline
+      }
+
+      NIcon {
+        id: arrowGlyph
+        anchors.centerIn: parent
+        icon: root.luminous ? "arrow-down" : "caret-down"
+        pointSize: root.luminous ? Style.fontSizeM : Style.fontSizeL
+        color: HydraColor.mOnSurface
+        rotation: root.luminous && root.luminousActive ? 0 : root.luminous ? -45 : 0
+        transformOrigin: Item.Center
+
+        Behavior on rotation {
+          enabled: root.luminous && Luminous.motion
+          NumberAnimation {
+            duration: Luminous.travel
+            easing.type: Easing.OutCubic
+          }
+        }
+      }
     }
 
     popup: Popup {
@@ -274,9 +400,9 @@ RowLayout {
 
           width: listView.availableWidth
           height: delegateText.implicitHeight + Style.margin2S
-          radius: height / 2
-          baseColor: isSelected ? HydraColor.mSecondaryContainer : "transparent"
-          stateColor: isSelected ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurface
+          radius: root.luminous ? Luminous.radius : height / 2
+          baseColor: isSelected ? root.selectionContainer : "transparent"
+          stateColor: isSelected ? root.selectionInk : HydraColor.mOnSurface
           hovering: delegateMouse.containsMouse || isHighlighted
           pressed: delegateMouse.pressed
           focusVisible: isHighlighted && !delegateMouse.containsMouse
@@ -290,7 +416,7 @@ RowLayout {
             elide: Text.ElideRight
             pointSize: Style.fontSizeM
             font.weight: delegateRect.isSelected ? Style.fontWeightSemiBold : Style.fontWeightRegular
-            color: delegateRect.isSelected ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurface
+            color: delegateRect.isSelected ? root.selectionInk : HydraColor.mOnSurface
             text: {
               var item = root.getItem(delegateRect.index);
               return item && item.name ? item.name : "";
@@ -303,7 +429,7 @@ RowLayout {
             anchors.verticalCenter: parent.verticalCenter
             icon: "check"
             pointSize: Style.fontSizeS
-            color: HydraColor.mOnSecondaryContainer
+            color: root.selectionInk
             visible: delegateRect.isSelected
             Accessible.ignored: true
           }
@@ -329,10 +455,10 @@ RowLayout {
       }
 
       background: NMaterialSurface {
-        color: HydraColor.mSurfaceContainerHigh
-        border.color: "transparent"
-        border.width: 0
-        radius: Style.iRadiusL
+        color: root.luminous ? Luminous.surface : HydraColor.mSurfaceContainerHigh
+        border.color: root.luminous ? Luminous.outline : "transparent"
+        border.width: root.luminous ? Style.borderS : 0
+        radius: root.luminous ? Luminous.radius : Style.iRadiusL
       }
     }
 

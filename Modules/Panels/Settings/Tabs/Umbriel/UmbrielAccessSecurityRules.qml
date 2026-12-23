@@ -180,6 +180,12 @@ ColumnLayout {
         elide: Text.ElideNone
       }
 
+      UmbrielAccessSecuritySummary {
+        Layout.fillWidth: true
+        rules: root.rules
+        catalog: UmbrielAccessService.globalsCatalog || []
+      }
+
       NText {
         Layout.fillWidth: true
         visible: root.store && root.store.loaded && root.rules.length === 0 && !root.newRuleOpen && !root.external
@@ -199,8 +205,8 @@ ColumnLayout {
 
           Layout.fillWidth: true
           implicitHeight: ruleEditor.implicitHeight + Style.marginM * 2
-          radius: Style.radiusM
-          color: HydraColor.mSurfaceContainerLow
+          radius: Luminous.radius
+          color: Luminous.surface
           border.width: 0
 
           UmbrielAccessRuleEditor {
@@ -208,6 +214,7 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: Style.marginM
             ruleIndex: existingRuleCard.index
+            allRules: root.rules
             rule: existingRuleCard.modelData
             canEdit: root.canEdit
             onEdited: updated => root.updateRule(existingRuleCard.index, updated)
@@ -268,8 +275,8 @@ ColumnLayout {
     Rectangle {
       Layout.fillWidth: true
       implicitHeight: newRuleEditor.implicitHeight + Style.marginM * 2
-      radius: Style.radiusM
-      color: HydraColor.mSurfaceContainerLow
+      radius: Luminous.radius
+      color: Luminous.surface
       border.width: 0
 
       UmbrielAccessRuleEditor {
@@ -277,6 +284,8 @@ ColumnLayout {
         anchors.fill: parent
         anchors.margins: Style.marginM
         isNew: true
+        ruleIndex: root.rules.length
+        allRules: root.rules
         rule: root.newRuleDraft
         canEdit: root.canEdit
         onEdited: updated => root.newRuleDraft = updated
