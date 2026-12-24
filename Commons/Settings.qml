@@ -181,6 +181,17 @@ Singleton {
           root._rawInitialControlCenter = null;
         }
 
+        // Existing installations without an explicit activeTemplates array keep
+        // their previous implicit "none active" choice; only fresh installs get
+        // the new default selection. Legacy boolean choices are still migrated
+        // below by Migration40, and explicit arrays (including []) stay intact.
+        if (!root.isFreshInstall && rawParsed && rawJson && typeof rawJson === "object") {
+          const existingTemplates = rawJson.templates;
+          if (!existingTemplates || typeof existingTemplates !== "object" || !Array.isArray(existingTemplates.activeTemplates)) {
+            adapter.templates.activeTemplates = [];
+          }
+        }
+
         // Run versioned migrations immediately, don't move it in upgradeSettings
         runVersionedMigrations(rawJson);
 
@@ -1349,7 +1360,20 @@ Singleton {
 
     // templates toggles
     property JsonObject templates: JsonObject {
-      property list<var> activeTemplates: []
+      property list<var> activeTemplates: [
+        {
+          "id": "gtk",
+          "enabled": true
+        },
+        {
+          "id": "qt",
+          "enabled": true
+        },
+        {
+          "id": "luciole",
+          "enabled": true
+        }
+      ]
       // Format: [{ "id": "gtk", "enabled": true }, { "id": "qt", "enabled": true }, ...]
       property bool enableUserTheming: false
       // Xcursor/hyprcursor pixel size for the adaptive "Cursor" template (id "cursor")

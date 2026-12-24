@@ -54,7 +54,7 @@ ColumnLayout {
       if (app.outputs && app.outputs.length > 0) {
         var paths = [];
         for (var k = 0; k < app.outputs.length; k++) {
-          paths.push(app.outputs[k].path);
+          paths.push(app.outputs[k].displayPath || app.outputs[k].path);
         }
         path = paths.join("\n");
       } else if (app.id === "emacs") {
@@ -156,12 +156,7 @@ ColumnLayout {
 
   // Check if a template is active
   function isTemplateActive(templateId) {
-    for (var i = 0; i < Settings.data.templates.activeTemplates.length; i++) {
-      if (Settings.data.templates.activeTemplates[i].id === templateId) {
-        return true;
-      }
-    }
-    return false;
+    return TemplateProcessor.isTemplateEnabled(templateId);
   }
 
   // Toggle a template on/off
@@ -176,10 +171,10 @@ ColumnLayout {
       }
     }
 
-    if (existingIndex >= 0) {
-      // Remove it
+    const wasActive = isTemplateActive(templateId);
+    if (existingIndex >= 0)
       current.splice(existingIndex, 1);
-    } else {
+    if (!wasActive) {
       // Add it
       current.push({
                      "id": templateId,
