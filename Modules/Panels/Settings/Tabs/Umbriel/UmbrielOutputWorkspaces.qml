@@ -4,6 +4,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Commons
 import qs.Widgets
+import "../Display"
+import "../Display/DisplayProfiles.js" as Logic
 import "UmbrielOutputSchema.js" as OutputSchema
 
 ColumnLayout {
@@ -18,6 +20,14 @@ ColumnLayout {
   readonly property var effective: root.field ? root.field.effectiveValue : undefined
   readonly property bool allowAutomatic: root.field && root.field.fallback === undefined && !root.field.hasValue
   readonly property string mode: root.modeFor(root.effective)
+  readonly property var policy: {
+    const output = root.field?.outputValues || {};
+    return Logic.workspacePolicy(root.mode === "names" ? root.namesArray() : root.effective, {
+      minimum: output.min_workspaces,
+      axis: output.workspace_axis,
+      cyclic: output.cyclic_workspaces === true
+    });
+  }
   property int countMemory: 4
   property var namesMemory: ["1"]
 
@@ -186,6 +196,16 @@ ColumnLayout {
   }
 
   readonly property string currentKey: root.allowAutomatic ? "__auto__" : root.mode
+
+  DisplayWorkspacesPreview {
+    Layout.fillWidth: true
+    mode: root.policy.mode
+    count: root.policy.count
+    names: root.policy.names
+    axis: root.policy.axis
+    cyclic: root.policy.cyclic
+    minimum: root.policy.minimum
+  }
 
   NComboBox {
     Layout.fillWidth: true

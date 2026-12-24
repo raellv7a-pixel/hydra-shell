@@ -1359,7 +1359,7 @@
       "settings-enable-windows-search-description": "활성 창을 검색하고 포커스합니다.",
       "settings-enable-windows-search-label": "창 검색 활성화",
       "settings-grid-view-description": "항목을 목록 대신 그리드 레이아웃으로 표시합니다.",
-      "settings-icon-mode-description": "Tabler 아이콘 대신 기본 시스템 아이콘을 사용합니다.",
+      "settings-icon-mode-description": "Hugeicons 아이콘 대신 기본 시스템 아이콘을 사용합니다.",
       "settings-icon-mode-label": "기본 아이콘 사용",
       "settings-ignore-mouse-input-description": "런처에서 마우스 상호작용 및 스크롤 휠을 비활성화합니다.",
       "settings-ignore-mouse-input-label": "마우스 입력 무시",

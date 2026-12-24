@@ -32,10 +32,27 @@ Singleton {
   signal windowOpened
   signal windowClosed
 
+  function _resolveSettingsScreen(screen) {
+    return PanelService.resolveDestination("settings", screen);
+  }
+
+  function _routeSettingsWindow(screen) {
+    if (!settingsWindow)
+      return;
+    const policy = PanelService.routingEntry("settings").policy;
+    // Pointer routing keeps an already-open window where the user placed it.
+    if (policy === "pointer" && settingsWindow.visible)
+      return;
+    const target = _resolveSettingsScreen(screen);
+    if (target)
+      settingsWindow.screen = target;
+  }
+
   function openToEntry(entry, screen) {
     if (Settings.data.ui.settingsPanelMode === "window") {
       requestedEntry = entry;
       if (settingsWindow) {
+        _routeSettingsWindow(screen);
         settingsWindow.visible = true;
         isWindowOpen = true;
         windowOpened();
@@ -46,6 +63,7 @@ Singleton {
         Logger.w("SettingsPanelService", "Screen parameter required for panel mode");
         return;
       }
+      screen = _resolveSettingsScreen(screen);
       var settingsPanel = PanelService.getPanel("settingsPanel", screen);
       if (settingsPanel)
         settingsPanel.openToEntry(entry);
@@ -62,6 +80,7 @@ Singleton {
 
     if (Settings.data.ui.settingsPanelMode === "window") {
       if (settingsWindow) {
+        _routeSettingsWindow(screen);
         settingsWindow.visible = true;
         isWindowOpen = true;
         windowOpened();
@@ -72,6 +91,7 @@ Singleton {
         Logger.w("SettingsPanelService", "Screen parameter required for panel mode");
         return;
       }
+      screen = _resolveSettingsScreen(screen);
       var settingsPanel = PanelService.getPanel("settingsPanel", screen);
       if (settingsPanel) {
         settingsPanel.openToTab(tab, subTabId);
@@ -79,10 +99,11 @@ Singleton {
     }
   }
 
-  function openWindow(tab) {
+  function openWindow(tab, screen) {
     requestedTab = tab !== undefined ? tab : -1;
     requestedSubTab = -1;
     if (settingsWindow) {
+      _routeSettingsWindow(screen);
       settingsWindow.visible = true;
       isWindowOpen = true;
       windowOpened();
@@ -115,13 +136,14 @@ Singleton {
       if (isWindowOpen) {
         closeWindow();
       } else {
-        openToTab(tab, subTabId);
+        openToTab(tab, subTabId, screen);
       }
     } else {
       if (!screen) {
         Logger.w("SettingsPanelService", "Screen parameter required for panel mode");
         return;
       }
+      screen = _resolveSettingsScreen(screen);
       var settingsPanel = PanelService.getPanel("settingsPanel", screen);
       if (settingsPanel?.isPanelOpen) {
         settingsPanel.close();
@@ -138,6 +160,7 @@ Singleton {
     } else {
       if (!screen)
         return;
+      screen = _resolveSettingsScreen(screen);
       var settingsPanel = PanelService.getPanel("settingsPanel", screen);
       settingsPanel?.close();
     }

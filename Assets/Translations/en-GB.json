@@ -2301,7 +2301,7 @@
       "settings-enable-windows-search-description": "Search and focus active windows.",
       "settings-enable-windows-search-label": "Enable windows search",
       "settings-grid-view-description": "Display items in a grid layout instead of a list.",
-      "settings-icon-mode-description": "Use native system icons instead of Tabler icons.",
+      "settings-icon-mode-description": "Use native system icons instead of Hugeicons icons.",
       "settings-icon-mode-label": "Use native icons",
       "settings-ignore-mouse-input-description": "Disable mouse interaction and scrollwheel in the launcher.",
       "settings-ignore-mouse-input-label": "Ignore mouse input",

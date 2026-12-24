@@ -23,6 +23,8 @@ ColumnLayout {
   property int windowLimit: 6
   property int appLimit: 8
   property var openWindows: []
+  property bool allowManualId: true
+  property string manualId: ""
 
   signal picked(string appId, string desktopId, string label, string windowId)
 
@@ -67,6 +69,7 @@ ColumnLayout {
   readonly property var visibleApps: root.filteredApps.slice(0, root.appLimit)
 
   onOpenChanged: {
+    root.manualId = "";
     if (!root.open) {
       root.query = "";
       return;
@@ -152,10 +155,18 @@ ColumnLayout {
   function windowText(win) {
     const appName = root.windowAppLabel(win.appId);
     const title = String(win.title || "");
-    let text = title && title !== appName ? title + " · " + appName : appName;
-    if (win.isActive)
-      text += " · " + I18n.tr("studioRules.target-current-window");
-    return text;
+    return title && title !== appName ? title + " · " + appName : appName;
+  }
+
+  function appIdentifier(app) {
+    if (!app)
+      return "";
+    let wmClass = "";
+    try {
+      wmClass = String(app.startupWMClass || app.startupWmClass || "");
+    } catch (error) {}
+    const desktopId = String(app.id || "");
+    return wmClass || desktopId.replace(/\.desktop$/i, "");
   }
 
   function chooseWindow(win) {
@@ -170,12 +181,17 @@ ColumnLayout {
     const desktopId = String(app.id || "");
     if (!desktopId)
       return;
-    let wmClass = "";
-    try {
-      wmClass = String(app.startupWMClass || app.startupWmClass || "");
-    } catch (error) {}
-    const appId = wmClass || desktopId.replace(/\.desktop$/i, "");
+    const appId = root.appIdentifier(app);
+    if (!appId)
+      return;
     root.finishPick(appId, desktopId, String(app.name || desktopId), "");
+  }
+
+  function chooseManual() {
+    const id = root.manualId.trim();
+    if (!id)
+      return;
+    root.finishPick(id, "", id, "");
   }
 
   function finishPick(appId, desktopId, label, windowId) {
@@ -308,17 +324,15 @@ ColumnLayout {
 
       Repeater {
         model: root.visibleWindows
-        delegate: NButton {
+        delegate: UmbrielRuleTargetOption {
+          id: windowOption
           required property var modelData
-          Layout.fillWidth: true
-          horizontalAlignment: Qt.AlignLeft
-          backgroundColor: HydraColor.mSurfaceContainerHigh
-          textColor: HydraColor.mOnSurface
-          hoverColor: HydraColor.mSurfaceContainerHighest
-          textHoverColor: HydraColor.mOnSurface
-          text: root.windowText(modelData)
-          tooltipText: root.windowAppLabel(modelData.appId)
-          onClicked: root.chooseWindow(modelData)
+          label: root.windowText(windowOption.modelData)
+          description: String(windowOption.modelData.appId || "")
+          appId: String(windowOption.modelData.appId || "")
+          badge: windowOption.modelData.isActive ? I18n.tr("studioRules.target-current-window") : ""
+          tooltip: root.windowAppLabel(windowOption.modelData.appId)
+          onActivated: root.chooseWindow(windowOption.modelData)
         }
       }
 
@@ -356,17 +370,15 @@ ColumnLayout {
 
       Repeater {
         model: root.visibleApps
-        delegate: NButton {
+        delegate: UmbrielRuleTargetOption {
+          id: appOption
           required property var modelData
-          Layout.fillWidth: true
-          horizontalAlignment: Qt.AlignLeft
-          backgroundColor: HydraColor.mSurfaceContainerHigh
-          textColor: HydraColor.mOnSurface
-          hoverColor: HydraColor.mSurfaceContainerHighest
-          textHoverColor: HydraColor.mOnSurface
-          text: String(modelData.name || modelData.id) + (modelData.genericName ? " · " + modelData.genericName : "")
-          tooltipText: String(modelData.comment || modelData.id || "")
-          onClicked: root.chooseApp(modelData)
+          label: String(appOption.modelData.name || appOption.modelData.id)
+          description: String(appOption.modelData.genericName || appOption.modelData.id || "")
+          appId: root.appIdentifier(appOption.modelData)
+          iconName: String(appOption.modelData.icon || "")
+          tooltip: String(appOption.modelData.comment || appOption.modelData.id || "")
+          onActivated: root.chooseApp(appOption.modelData)
         }
       }
 
@@ -381,6 +393,56 @@ ColumnLayout {
         hoverColor: HydraColor.mSurfaceContainerHighest
         textHoverColor: HydraColor.mOnSurface
         onClicked: root.appLimit += 8
+      }
+
+      ColumnLayout {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        Layout.topMargin: Style.marginXS
+        visible: root.allowManualId
+        spacing: Style.marginS
+
+        NText {
+          Layout.fillWidth: true
+          text: I18n.tr("studioRules.target-manual-heading")
+          pointSize: Style.fontSizeS
+          font.weight: Style.fontWeightSemiBold
+          color: HydraColor.mOnSurfaceVariant
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+        }
+
+        NText {
+          Layout.fillWidth: true
+          text: I18n.tr("studioRules.target-manual-description")
+          pointSize: Style.fontSizeXS
+          color: HydraColor.mOnSurfaceVariant
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+        }
+
+        NTextInput {
+          Layout.fillWidth: true
+          label: I18n.tr("studioRules.target-manual-label")
+          placeholderText: I18n.tr("studioRules.target-manual-placeholder")
+          text: root.manualId
+          onTextChanged: root.manualId = text
+          onAccepted: root.chooseManual()
+        }
+
+        NButton {
+          Layout.alignment: Qt.AlignRight
+          icon: "check"
+          fontSize: Style.fontSizeS
+          fontWeight: Style.fontWeightMedium
+          text: I18n.tr("studioRules.target-manual-use")
+          enabled: root.manualId.trim() !== ""
+          backgroundColor: HydraColor.mSurfaceContainerHigh
+          textColor: HydraColor.mOnSurface
+          hoverColor: HydraColor.mSurfaceContainerHighest
+          textHoverColor: HydraColor.mOnSurface
+          onClicked: root.chooseManual()
+        }
       }
     }
   }

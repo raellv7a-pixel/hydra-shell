@@ -1359,7 +1359,7 @@
       "settings-enable-windows-search-description": "搜索并聚焦活动窗口。",
       "settings-enable-windows-search-label": "启用窗口搜索",
       "settings-grid-view-description": "以网格布局而非列表显示项目。",
-      "settings-icon-mode-description": "使用本地系统图标而不是 Tabler 图标。",
+      "settings-icon-mode-description": "使用本地系统图标而不是 Hugeicons 图标。",
       "settings-icon-mode-label": "使用本地图标",
       "settings-ignore-mouse-input-description": "禁用启动器中的鼠标交互和滚轮。",
       "settings-ignore-mouse-input-label": "忽略鼠标输入",

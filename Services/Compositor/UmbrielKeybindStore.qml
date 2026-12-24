@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Widgets
 import "../../Modules/Panels/Settings/Tabs/Umbriel/Chords.js" as Chords
 
 Singleton {
@@ -90,10 +91,29 @@ Singleton {
     return (Settings.data && Settings.data.general && Settings.data.general.umbrielKeybindIntegration === "preserve");
   }
 
+  function studioManagesProfile() {
+    if (typeof ShortcutStudioStore === "undefined" || !ShortcutStudioStore || !ShortcutStudioStore.loaded)
+      return false;
+    const profiles = ShortcutStudioStore.profiles || [];
+    return profiles.length > 0
+      || String(ShortcutStudioStore.active || "") !== ""
+      || String(ShortcutStudioStore.profileName || "") !== ""
+      || String(ShortcutStudioStore.pending || "") !== "";
+  }
+
+  function legacyWriteAllowed() {
+    if (!loaded || busy || externallyOwned || isPreserveMode() || isFirstRunPending())
+      return false;
+    if (studioManagesProfile() || owners.length > 0)
+      return false;
+    const integration = Settings.data && Settings.data.general ? Settings.data.general.umbrielKeybindIntegration : "";
+    return integration === "recommended";
+  }
+
   function init() {
     if (!Settings.isLoaded || loaded || busy)
       return;
-    provisionAfterRead = !isFirstRunPending() && !isPreserveMode();
+    provisionAfterRead = false;
     refresh();
   }
 
@@ -320,6 +340,12 @@ Singleton {
   function save() {
     if (!loaded || busy || !dirty || hasConflicts || externallyOwned)
       return;
+    if (!legacyWriteAllowed()) {
+      error = StudioText.t("Legacy shortcut saving is unavailable. Review and apply shortcuts in Settings → Global Shortcuts.",
+                           "A gravação legada de atalhos não está disponível. Revise e aplique os atalhos em Configurações → Atalhos Globais.");
+      saveFailed(error);
+      return;
+    }
     savingState = JSON.parse(JSON.stringify(draft));
     savingRecommended = false;
     busy = true;
@@ -331,6 +357,12 @@ Singleton {
   function commitRecommended() {
     if (!loaded || busy || externallyOwned)
       return;
+    if (!legacyWriteAllowed()) {
+      error = StudioText.t("Recommended shortcuts are prepared as a draft. Review and apply them in Settings → Global Shortcuts.",
+                           "Os atalhos recomendados são preparados como rascunho. Revise e aplique em Configurações → Atalhos Globais.");
+      saveFailed(error);
+      return;
+    }
     savingState = JSON.parse(JSON.stringify(committed));
     savingRecommended = true;
     busy = true;
@@ -345,7 +377,7 @@ Singleton {
       pendingEdgeApps = apps;
       return;
     }
-    if (busy) {
+    if (busy || !legacyWriteAllowed()) {
       pendingEdgeApps = apps;
       return;
     }
@@ -355,12 +387,12 @@ Singleton {
     busy = true;
     error = "";
     syncingEdgeApps = serialized;
-    syncProcess.command = ["python3", script, "sync", serialized];
+    syncProcess.command = ["python3", script, "autosync", serialized];
     syncProcess.running = true;
   }
 
   function flushPendingEdgeSync() {
-    if (busy || pendingEdgeApps === null || isFirstRunPending() || isPreserveMode() || externallyOwned)
+    if (busy || pendingEdgeApps === null || !legacyWriteAllowed())
       return;
     const apps = pendingEdgeApps;
     pendingEdgeApps = null;
@@ -370,7 +402,7 @@ Singleton {
     target: (typeof Settings !== "undefined" && Settings.data && Settings.data.edgeShelf) ? Settings.data.edgeShelf : null
     function onPinnedAppsChanged() {
       if (typeof CompositorService !== "undefined" && CompositorService.isUmbriel && Settings.isLoaded) {
-        if (root.isFirstRunPending() || root.isPreserveMode())
+        if (root.isFirstRunPending() || root.isPreserveMode() || root.studioManagesProfile())
           return;
         root.syncEdgeScratchpads(Settings.data.edgeShelf.pinnedApps);
       }
@@ -381,21 +413,6 @@ Singleton {
   Connections {
     target: Settings
     function onSettingsLoaded() { root.init(); }
-  }
-
-  Process {
-    id: provision
-    stderr: StdioCollector {
-      id: provisionError
-    }
-    onExited: code => {
-      root.busy = false;
-      if (code !== 0)
-      root.error = provisionError.text.trim() || "Falha ao instalar atalhos Umbriel";
-      else
-      root.refresh();
-      root.flushPendingEdgeSync();
-    }
   }
 
   Process {
@@ -433,13 +450,7 @@ Singleton {
                            });
       }
       root.preserveLocalOnRead = false;
-      const shouldProvision = root.provisionAfterRead && !root.externallyOwned && !root.isFirstRunPending() && !root.isPreserveMode();
       root.provisionAfterRead = false;
-      if (shouldProvision && root.loaded && !root.error) {
-        root.busy = true;
-        provision.command = ["python3", root.script, "provision"];
-        provision.running = true;
-      }
       root.flushPendingEdgeSync();
     }
   }

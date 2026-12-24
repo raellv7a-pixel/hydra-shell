@@ -17,6 +17,7 @@ ColumnLayout {
 
   property var rule: ({})
   signal changed(var updatedRule)
+  signal targetPicked(string appId, string label, string desktopId)
 
   property string titleMode: "none"
   property string titleText: ""
@@ -176,6 +177,7 @@ ColumnLayout {
       if (!appId)
         return;
       root.applyMatch("app_id", Patterns.exactPattern(appId));
+      root.targetPicked(appId, label, desktopId);
     }
   }
 

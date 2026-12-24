@@ -92,7 +92,7 @@ Loader {
       readonly property bool isVertical: dockPosition === "left" || dockPosition === "right"
 
       // Bar detection and positioning properties
-      readonly property bool hasBar: modelData && modelData.name ? (Settings.data.bar.monitors.includes(modelData.name) || (Settings.data.bar.monitors.length === 0)) : false
+      readonly property bool hasBar: modelData && modelData.name ? PanelService.visibleOnMonitors("bar", modelData.name) : false
       readonly property bool barAtSameEdge: hasBar && Settings.getBarPositionForScreen(modelData?.name) === dockPosition
       readonly property string barPosition: Settings.getBarPositionForScreen(modelData?.name)
       readonly property bool barIsVertical: barPosition === "left" || barPosition === "right"
@@ -689,7 +689,7 @@ Loader {
 
       // PEEK WINDOW — only needed when dock can auto-hide or is in attached mode
       Loader {
-        active: (autoHide || isAttachedMode) && (barIsReady || !hasBar) && modelData && (Settings.data.dock.monitors.length === 0 || Settings.data.dock.monitors.includes(modelData.name))
+        active: (autoHide || isAttachedMode) && (barIsReady || !hasBar) && modelData && PanelService.visibleOnMonitors("dock", modelData.name)
 
         sourceComponent: PanelWindow {
           id: peekWindow
@@ -751,7 +751,7 @@ Loader {
 
       // DOCK INDICATOR WINDOW — only needed when dock can auto-hide/attach and indicator is enabled
       Loader {
-        active: (autoHide || isAttachedMode) && Settings.data.dock.showDockIndicator && (barIsReady || !hasBar) && modelData && (Settings.data.dock.monitors.length === 0 || Settings.data.dock.monitors.includes(modelData.name))
+        active: (autoHide || isAttachedMode) && Settings.data.dock.showDockIndicator && (barIsReady || !hasBar) && modelData && PanelService.visibleOnMonitors("dock", modelData.name)
 
         sourceComponent: PanelWindow {
           id: dockIndicatorWindow
@@ -818,7 +818,7 @@ Loader {
 
       Loader {
         id: dockWindowLoader
-        active: Settings.data.dock.enabled && !isAttachedMode && (barIsReady || !hasBar) && modelData && (Settings.data.dock.monitors.length === 0 || Settings.data.dock.monitors.includes(modelData.name)) && dockLoaded && (dockApps.length > 0)
+        active: Settings.data.dock.enabled && !isAttachedMode && (barIsReady || !hasBar) && modelData && PanelService.visibleOnMonitors("dock", modelData.name) && dockLoaded && (dockApps.length > 0)
 
         sourceComponent: PanelWindow {
           id: dockWindow

@@ -185,15 +185,21 @@ RowLayout {
       }
     }
 
+    function choose(index) {
+      const item = root.getItem(index);
+      if (!item || item.key === undefined)
+        return;
+      const key = item.key;
+      combo.currentIndex = index;
+      combo.popup.close();
+      // Selection can synchronously replace the model and destroy its delegate.
+      root.selected(key);
+    }
+
     Keys.onReturnPressed: event => {
       if (combo.popup.visible) {
-        var item = root.getItem(listView.currentIndex);
-        if (item && item.key !== undefined) {
-          root.selected(item.key);
-          combo.currentIndex = listView.currentIndex;
-          combo.popup.close();
-        }
         event.accepted = true;
+        combo.choose(listView.currentIndex);
       } else {
         event.accepted = false;
       }
@@ -384,7 +390,6 @@ RowLayout {
 
       contentItem: NListView {
         id: listView
-        property var comboBox: combo
         model: combo.popup.visible ? root.model : null
         highlightMoveDuration: 0
         //showGradientMasks: false
@@ -442,14 +447,7 @@ RowLayout {
                 listView.currentIndex = delegateRect.index;
               }
             }
-            onClicked: {
-              var item = root.getItem(delegateRect.index);
-              if (item && item.key !== undefined) {
-                root.selected(item.key);
-                listView.comboBox.currentIndex = delegateRect.index;
-                listView.comboBox.popup.close();
-              }
-            }
+            onClicked: combo.choose(delegateRect.index)
           }
         }
       }

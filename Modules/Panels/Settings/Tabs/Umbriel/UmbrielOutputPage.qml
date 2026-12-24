@@ -78,7 +78,21 @@ ColumnLayout {
       items.push({ key: row.name, name: root.outputOptionLabel(row) });
     return items;
   }
-
+  readonly property string selectedStatusText: {
+    if (!root.selectedOutput)
+      return "";
+    const runtime = root.selectedRuntime;
+    let statusKey = "panels.display.output-status-configured";
+    if (runtime && runtime.connected) {
+      statusKey = runtime.enabled === false
+        ? "panels.display.output-status-disabled"
+        : "panels.display.output-status-connected";
+    }
+    return I18n.tr("panels.display.output-status-line", {
+                     "name": root.selectedOutput,
+                     "status": I18n.tr(statusKey)
+                   });
+  }
   readonly property string statusDisplayText: {
     const runtime = root.selectedRuntime;
     if (!runtime || !runtime.connected)
@@ -142,6 +156,19 @@ ColumnLayout {
   }
 
   onNamesChanged: root.ensureSelection()
+  onSelectedOutputChanged: {
+    if (root.selectedOutput !== "" && root.selectedOutput !== MonitorService.selectedOutputId)
+      MonitorService.selectOutput(root.selectedOutput);
+  }
+
+  Connections {
+    target: MonitorService
+    function onSelectedOutputIdChanged() {
+      const shared = MonitorService.selectedOutputId || "";
+      if (shared !== "" && root.names.indexOf(shared) !== -1 && root.selectedOutput !== shared)
+        root.selectedOutput = shared;
+    }
+  }
 
   function ensureSelection() {
     const available = root.names;
@@ -149,11 +176,21 @@ ColumnLayout {
       root.selectedOutput = "";
       return;
     }
-    if (root.selectedOutput !== "" && available.indexOf(root.selectedOutput) !== -1)
+    const shared = MonitorService.selectedOutputId || "";
+    if (shared !== "" && available.indexOf(shared) !== -1) {
+      if (root.selectedOutput !== shared)
+        root.selectedOutput = shared;
       return;
-    const preferred = MonitorService.selectedOutputId || "";
-    root.selectedOutput = preferred !== "" && available.indexOf(preferred) !== -1
-      ? preferred : available[0];
+    }
+    if (root.selectedOutput !== "" && available.indexOf(root.selectedOutput) !== -1) {
+      if (root.selectedOutput !== shared)
+        MonitorService.selectOutput(root.selectedOutput);
+      return;
+    }
+    const next = available[0];
+    root.selectedOutput = next;
+    if (next !== "" && next !== shared)
+      MonitorService.selectOutput(next);
   }
 
   function runtimeFor(name) {
@@ -323,7 +360,32 @@ ColumnLayout {
         minimumWidth: Math.round(220 * Style.uiScaleRatio)
         model: root.outputModel
         currentKey: root.selectedOutput
-        onSelected: key => root.selectedOutput = key
+        onSelected: key => {
+          root.selectedOutput = key;
+          if (key !== "" && key !== MonitorService.selectedOutputId)
+            MonitorService.selectOutput(key);
+        }
+      }
+
+      NText {
+        Layout.fillWidth: true
+        visible: root.selectedStatusText !== ""
+        text: root.selectedStatusText
+        color: HydraColor.mOnSurfaceVariant
+        pointSize: Style.fontSizeXS
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+      }
+
+      NText {
+        Layout.fillWidth: true
+        visible: root.selectedOutput !== "" && root.selectedRuntime && !root.selectedRuntime.connected
+        text: I18n.tr("panels.display.output-configured-note")
+        color: HydraColor.mTertiary
+        pointSize: Style.fontSizeS
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+        Accessible.role: Accessible.AlertMessage
       }
 
       NText {
@@ -525,6 +587,7 @@ ColumnLayout {
     title: I18n.tr("panels.umbriel.output-studio.section-layout")
     description: I18n.tr("panels.umbriel.output-studio.section-layout-description")
     icon: "layout-grid"
+
 
     UmbrielOutputFields {
       Layout.fillWidth: true

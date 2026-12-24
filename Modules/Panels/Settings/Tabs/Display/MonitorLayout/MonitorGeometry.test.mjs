@@ -138,6 +138,72 @@ describe('MonitorGeometry - Stable Canvas Viewport', () => {
   });
 });
 
+describe('MonitorGeometry - Framing, Zoom and Pan', () => {
+  it('clamps zoom to the requested range and recovers invalid values', () => {
+    assert.strictEqual(mg.clampZoom(4, 0.5, 4), 4);
+    assert.strictEqual(mg.clampZoom(0.1, 0.5, 4), 0.5);
+    assert.strictEqual(mg.clampZoom('bad', 0.5, 4), 1);
+    assert.strictEqual(mg.clampZoom(NaN, 0.5, 4), 1);
+    assert.strictEqual(mg.clampZoom(2, 0, 2), 2);
+  });
+
+  it('zooms around an anchor without moving the layout point under it', () => {
+    const base = { scale: 0.2, offsetX: 100, offsetY: 40 };
+    const next = mg.zoomViewport(base, 1, 0, 0, 2, 300, 200, 0.5, 4);
+    assert.strictEqual(next.zoomFactor, 2);
+    assert.ok(Math.abs(next.panX - (-200)) < 1e-9);
+    assert.ok(Math.abs(next.panY - (-160)) < 1e-9);
+    const scale = base.scale * next.zoomFactor;
+    assert.ok(Math.abs(base.offsetX + next.panX + ((300 - (base.offsetX + 0)) / (base.scale * 1)) * scale - 300) < 1e-9);
+    assert.ok(Math.abs(base.offsetY + next.panY + ((200 - (base.offsetY + 0)) / (base.scale * 1)) * scale - 200) < 1e-9);
+  });
+
+  it('keeps the current pan when zoom does not change or gets clamped to the same limit', () => {
+    const base = { scale: 0.25, offsetX: 10, offsetY: 20 };
+    const unchanged = mg.zoomViewport(base, 2, 15, -25, 2, 200, 150, 0.5, 4);
+    assert.deepStrictEqual(toPlain(unchanged), { zoomFactor: 2, panX: 15, panY: -25 });
+    const limited = mg.zoomViewport(base, 2, 15, -25, 9, 200, 150, 0.5, 4);
+    assert.strictEqual(limited.zoomFactor, 4);
+    assert.notStrictEqual(limited.panX, 15);
+  });
+
+  it('clamps panning so the scene stays reachable inside the viewport', () => {
+    const max = mg.clampPan(9999, -9999, 400, 300, 800, 500, 24);
+    assert.deepStrictEqual(toPlain(max), { offsetX: 776, offsetY: -276 });
+    const min = mg.clampPan(-9999, 9999, 400, 300, 800, 500, 24);
+    assert.deepStrictEqual(toPlain(min), { offsetX: -376, offsetY: 476 });
+    const free = mg.clampPan(200, 100, 400, 300, 800, 500, 24);
+    assert.deepStrictEqual(toPlain(free), { offsetX: 200, offsetY: 100 });
+  });
+
+  it('keeps the clamp finite for empty scenes and tiny viewports', () => {
+    const empty = mg.clampPan(1000, 1000, 0, 0, 800, 500, 24);
+    assert.deepStrictEqual(toPlain(empty), { offsetX: 800, offsetY: 500 });
+    const tinyViewport = mg.clampPan(1000, -1000, 400, 300, 10, 10, 24);
+    assert.deepStrictEqual(toPlain(tinyViewport), { offsetX: 5, offsetY: -295 });
+  });
+});
+
+describe('MonitorGeometry - Layout Overlap Feedback', () => {
+  const base = { outputId: 'DP-1', name: 'DP-1', x: 0, y: 0, width: 1920, height: 1080, scale: 1, transform: 0 };
+
+  it('reports independent enabled outputs that overlap in the layout', () => {
+    const pairs = mg.findOverlaps([base, { ...base, outputId: 'DP-2', name: 'DP-2', x: 1000, y: 200 }]);
+    assert.deepStrictEqual(toPlain(pairs), [{ a: 'DP-1', b: 'DP-2', aName: 'DP-1', bName: 'DP-2' }]);
+  });
+
+  it('ignores edge-touching outputs, disabled outputs and mirrored duplicates', () => {
+    const outputs = [
+      base,
+      { ...base, outputId: 'DP-2', name: 'DP-2', x: 1920 },
+      { ...base, outputId: 'DP-3', name: 'DP-3', disabled: true },
+      { ...base, outputId: 'DP-4', name: 'DP-4', x: 10, active: false },
+      { ...base, outputId: 'DP-5', name: 'DP-5', x: 20, mirror: 'DP-1' }
+    ];
+    assert.deepStrictEqual(toPlain(mg.findOverlaps(outputs)), []);
+  });
+});
+
 describe('MonitorGeometry - Captured Logical Drag', () => {
   it('converts every pointer position from its captured origin and scale without accumulating deltas', () => {
     const start = { x: 1920, y: -100, mouseX: 500, mouseY: 200, scale: 0.2 };

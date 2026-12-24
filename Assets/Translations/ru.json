@@ -1359,7 +1359,7 @@
       "settings-enable-windows-search-description": "Поиск и фокусировка активных окон.",
       "settings-enable-windows-search-label": "Включить поиск окон",
       "settings-grid-view-description": "Показывать элементы в виде сетки вместо списка.",
-      "settings-icon-mode-description": "Использовать нативные системные иконки вместо иконок Tabler.",
+      "settings-icon-mode-description": "Использовать нативные системные иконки вместо иконок Hugeicons.",
       "settings-icon-mode-label": "Использовать нативные иконки",
       "settings-ignore-mouse-input-description": "Отключить взаимодействие с мышью и колесом прокрутки в лаунчере.",
       "settings-ignore-mouse-input-label": "Игнорировать ввод мыши",

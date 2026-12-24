@@ -43,7 +43,7 @@ CATALOG = [
     entry("shell.switcher", "Hydra", "Alternador de janelas", "Alt+Tab", "hydra", "windowSwitcher hold"),
     entry("shell.switcher.previous", "Hydra", "Alternador: anterior", "Alt+Shift+Tab", "hydra", "windowSwitcher holdPrevious"),
     entry("shell.clipboard", "Hydra", "Área de transferência", "Mod+V", "hydra", "launcher clipboard"),
-    entry("shell.settings", "Hydra", "Configurações", "Mod+Comma", "hydra", "settings toggle"),
+    entry("shell.settings", "Hydra", "Configurações", "Mod+comma", "hydra", "settings toggle"),
     entry("shell.control", "Hydra", "Central de controle", "Mod+S", "hydra", "controlCenter toggle"),
     entry("shell.notifications", "Hydra", "Notificações", "Mod+N", "hydra", "notifications toggleHistory"),
     entry("shell.calendar", "Hydra", "Calendário", "Mod+C", "hydra", "calendar toggle"),
@@ -96,19 +96,101 @@ for name, chord, target, function, repeat in (
 ):
     CATALOG.append(entry("media." + name, "Mídia", name.replace("_", " ").title(), chord, "hydra", target + " " + function, locked=True, repeat=repeat))
 
-XF86_KEYS = {row["chord"].lower(): row["chord"] for row in CATALOG if row["chord"].startswith("XF86")}
+XF86_MAP = {
+    "xf86audioraisevolume": "XF86AudioRaiseVolume",
+    "xf86audiolowervolume": "XF86AudioLowerVolume",
+    "xf86audiomute": "XF86AudioMute",
+    "xf86monbrightnessup": "XF86MonBrightnessUp",
+    "xf86monbrightnessdown": "XF86MonBrightnessDown",
+    "xf86audioplay": "XF86AudioPlay",
+    "xf86audiopause": "XF86AudioPause",
+    "xf86audionext": "XF86AudioNext",
+    "xf86audioprev": "XF86AudioPrev",
+    "xf86audiostop": "XF86AudioStop",
+    "xf86audiorecord": "XF86AudioRecord",
+    "xf86audiorewind": "XF86AudioRewind",
+    "xf86audioforward": "XF86AudioForward",
+    "xf86audiomedia": "XF86AudioMedia",
+    "xf86audiomicmute": "XF86AudioMicMute",
+    "xf86kbdleds": "XF86KbdLeds",
+    "xf86kbdbrightnessup": "XF86KbdBrightnessUp",
+    "xf86kbdbrightnessdown": "XF86KbdBrightnessDown",
+    "xf86sleep": "XF86Sleep",
+    "xf86wakeup": "XF86WakeUp",
+    "xf86poweroff": "XF86PowerOff",
+    "xf86eject": "XF86Eject",
+    "xf86back": "XF86Back",
+    "xf86forward": "XF86Forward",
+    "xf86refresh": "XF86Refresh",
+    "xf86search": "XF86Search",
+    "xf86homepage": "XF86HomePage",
+    "xf86mail": "XF86Mail",
+    "xf86calculator": "XF86Calculator",
+    "xf86display": "XF86Display",
+    "xf86favorites": "XF86Favorites",
+    "xf86mycomputer": "XF86MyComputer",
+    "xf86www": "XF86WWW",
+}
 
-MODS = {"super": "Mod", "logo": "Mod", "win": "Mod", "mod": "Mod", "control": "Ctrl", "ctrl": "Ctrl", "alt": "Alt", "shift": "Shift"}
-KEYS = {"esc": "Escape", "escape": "Escape", "enter": "Return", "return": "Return", "space": "Space",
-        "comma": "Comma", "period": "Period", "print": "Print", "left": "Left", "right": "Right", "up": "Up", "down": "Down",
-        "tab": "Tab", "backspace": "BackSpace", "delete": "Delete", "home": "Home", "end": "End", "insert": "Insert",
-        "pageup": "Prior", "pagedown": "Next", "prior": "Prior", "next": "Next",
-        "wheelup": "WheelUp", "wheeldown": "WheelDown", "wheelleft": "WheelLeft", "wheelright": "WheelRight",
-        "mouseleft": "MouseLeft", "mouseright": "MouseRight", "mousemiddle": "MouseMiddle", "mouseback": "MouseBack", "mouseforward": "MouseForward"}
+MODS = {"super": "Mod", "logo": "Mod", "win": "Mod", "mod": "Mod", "meta": "Mod", "cmd": "Mod",
+        "control": "Ctrl", "ctrl": "Ctrl", "alt": "Alt", "shift": "Shift"}
+KEYS = {
+    "esc": "Escape", "escape": "Escape", "enter": "Return", "return": "Return", "space": "Space",
+    "tab": "Tab", "backspace": "BackSpace", "delete": "Delete", "del": "Delete", "home": "Home", "end": "End",
+    "insert": "Insert", "ins": "Insert", "pageup": "Prior", "pagedown": "Next", "prior": "Prior", "next": "Next",
+    "print": "Print", "capslock": "Caps_Lock", "caps_lock": "Caps_Lock", "numlock": "Num_Lock", "num_lock": "Num_Lock",
+    "iso_left_tab": "ISO_Left_Tab",
+    "left": "Left", "right": "Right", "up": "Up", "down": "Down",
+    "comma": "comma", "period": "period", "minus": "minus", "equal": "equal", "plus": "plus",
+    "bracketleft": "bracketleft", "bracketright": "bracketright", "backslash": "backslash",
+    "semicolon": "semicolon", "apostrophe": "apostrophe", "quote": "apostrophe", "grave": "grave",
+    "quoteleft": "grave", "slash": "slash",
+    ",": "comma", ".": "period", "-": "minus", "=": "equal", "[": "bracketleft", "]": "bracketright",
+    "\\": "backslash", ";": "semicolon", "'": "apostrophe", "`": "grave", "/": "slash",
+    "~": "dead_tilde", "´": "dead_acute", "^": "dead_circumflex",
+    "dead_acute": "dead_acute", "dead_tilde": "dead_tilde", "dead_circumflex": "dead_circumflex",
+    "dead_grave": "dead_grave", "dead_diaeresis": "dead_diaeresis",
+    "exclam": "exclam", "at": "at", "numbersign": "numbersign", "dollar": "dollar", "percent": "percent",
+    "asciicircum": "asciicircum", "ampersand": "ampersand", "asterisk": "asterisk",
+    "parenleft": "parenleft", "parenright": "parenright", "underscore": "underscore",
+    "braceleft": "braceleft", "braceright": "braceright", "bar": "bar", "colon": "colon",
+    "quotedbl": "quotedbl", "less": "less", "greater": "greater", "question": "question", "asciitilde": "asciitilde",
+    "!": "exclam", "@": "at", "#": "numbersign", "$": "dollar", "%": "percent", "&": "ampersand",
+    "*": "asterisk", "(": "parenleft", ")": "parenright", "_": "underscore", "{": "braceleft",
+    "}": "braceright", "|": "bar", ":": "colon", '"': "quotedbl", "<": "less", ">": "greater", "?": "question",
+    "ç": "Ccedilla", "ccedilla": "Ccedilla",
+    "á": "Aacute", "aacute": "Aacute", "à": "Agrave", "agrave": "Agrave",
+    "â": "Acircumflex", "acircumflex": "Acircumflex", "ã": "Atilde", "atilde": "Atilde",
+    "ä": "Adiaeresis", "adiaeresis": "Adiaeresis",
+    "é": "Eacute", "eacute": "Eacute", "è": "Egrave", "egrave": "Egrave",
+    "ê": "Ecircumflex", "ecircumflex": "Ecircumflex", "ë": "Ediaeresis", "ediaeresis": "Ediaeresis",
+    "í": "Iacute", "iacute": "Iacute", "ì": "Igrave", "igrave": "Igrave",
+    "ó": "Oacute", "oacute": "Oacute", "ò": "Ograve", "ograve": "Ograve",
+    "ô": "Ocircumflex", "ocircumflex": "Ocircumflex", "õ": "Otilde", "otilde": "Otilde",
+    "ö": "Odiaeresis", "odiaeresis": "Odiaeresis", "ú": "Uacute", "uacute": "Uacute",
+    "ù": "Ugrave", "ugrave": "Ugrave", "ü": "Udiaeresis", "udiaeresis": "Udiaeresis",
+    "ñ": "Ntilde", "ntilde": "Ntilde", "ß": "ssharp", "sharp": "ssharp",
+    "num0": "KP_0", "num1": "KP_1", "num2": "KP_2", "num3": "KP_3", "num4": "KP_4",
+    "num5": "KP_5", "num6": "KP_6", "num7": "KP_7", "num8": "KP_8", "num9": "KP_9",
+    "num/": "KP_Divide", "num*": "KP_Multiply", "num-": "KP_Subtract", "num+": "KP_Add",
+    "num.": "KP_Decimal", "numenter": "KP_Enter",
+    "kp_0": "KP_0", "kp_1": "KP_1", "kp_2": "KP_2", "kp_3": "KP_3", "kp_4": "KP_4",
+    "kp_5": "KP_5", "kp_6": "KP_6", "kp_7": "KP_7", "kp_8": "KP_8", "kp_9": "KP_9",
+    "kp_divide": "KP_Divide", "kp_multiply": "KP_Multiply", "kp_subtract": "KP_Subtract",
+    "kp_add": "KP_Add", "kp_decimal": "KP_Decimal", "kp_enter": "KP_Enter",
+    "mediaplay": "XF86AudioPlay", "mediapause": "XF86AudioPause", "medianext": "XF86AudioNext",
+    "mediaprev": "XF86AudioPrev", "mediastop": "XF86AudioStop",
+    "volumeup": "XF86AudioRaiseVolume", "volumedown": "XF86AudioLowerVolume", "volumemute": "XF86AudioMute",
+    "micmute": "XF86AudioMicMute",
+    "wheelup": "WheelUp", "wheeldown": "WheelDown", "wheelleft": "WheelLeft", "wheelright": "WheelRight",
+    "mouseleft": "MouseLeft", "mouseright": "MouseRight", "mousemiddle": "MouseMiddle",
+    "mouseback": "MouseBack", "mouseforward": "MouseForward",
+}
 
 
 def chord(value):
-    parts = [part.strip() for part in value.split("+")]
+    text = re.sub(r"(^|\+)num\+(?=$|\+)", r"\1KP_Add", str(value), flags=re.IGNORECASE)
+    parts = [part.strip() for part in text.split("+")]
     if not parts or any(not part for part in parts):
         raise ValueError("Atalho vazio ou incompleto: " + repr(value))
     mods = set()
@@ -117,12 +199,14 @@ def chord(value):
         lower = part.lower()
         if lower in MODS:
             mods.add(MODS[lower])
-        elif len(part) == 1 and part.isascii() and part.isalnum():
-            keys.append(part.upper())
+        elif len(lower) == 1 and lower.isascii() and lower.isalnum():
+            keys.append(lower.upper())
         elif re.fullmatch(r"f(?:[1-9]|1[0-9]|2[0-4])", lower):
             keys.append(lower.upper())
-        elif lower in KEYS or re.fullmatch(r"xf86[a-z0-9]+", lower):
-            keys.append(KEYS.get(lower, XF86_KEYS.get(lower, part)))
+        elif lower in KEYS:
+            keys.append(KEYS[lower])
+        elif re.fullmatch(r"xf86[a-z0-9]+", lower):
+            keys.append(XF86_MAP.get(lower, "XF86" + lower[4:]))
         else:
             raise ValueError("Tecla não suportada: " + part)
     if len(keys) != 1 or (keys[0].startswith(("Wheel", "Mouse")) and not mods):
@@ -339,6 +423,18 @@ STATE = CONFIG_DIR / "hydra" / "keybinds.json"
 INCLUDE = "hydra/keybinds.toml"
 
 
+def master_has_include(master):
+    try:
+        data = tomllib.loads(master)
+    except tomllib.TOMLDecodeError:
+        return False
+    includes = data.get("include", {})
+    if not isinstance(includes, dict):
+        return False
+    files = includes.get("files", [])
+    return isinstance(files, list) and all(isinstance(item, str) for item in files) and INCLUDE in files
+
+
 def with_include(master, included):
     """Add Hydra's include and autostart without changing unrelated TOML."""
     data = tomllib.loads(master)
@@ -414,19 +510,24 @@ def atomic(path, text):
         temp.unlink(missing_ok=True)
 
 
-def commit(state, edge_apps=None, expected_state=None, *, reload_config=True):
+def commit(state, edge_apps=None, expected_state=None, *, reload_config=True, immutable_master=False):
     generated = generate(state, edge_apps=edge_apps)
     if MASTER.is_symlink() or OWNED.is_symlink() or STATE.is_symlink():
         raise ValueError("Recusando substituir configuração Umbriel por link simbólico")
     OWNED.parent.mkdir(parents=True, exist_ok=True)
     with (OWNED.parent / ".config.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        _commit_locked(state, generated, expected_state, reload_config)
+        _commit_locked(state, generated, expected_state, reload_config, immutable_master)
 
 
-def _commit_locked(state, generated, expected_state, reload_config):
+def _commit_locked(state, generated, expected_state, reload_config, immutable_master=False):
     had_master = MASTER.exists()
     old_master = MASTER.read_text() if had_master else '[general]\nautostart = ["qs -c hydra-shell -d"]\n'
+    if immutable_master:
+        if not had_master or not master_has_include(old_master):
+            raise ValueError("Sincronização automática exige config.toml com include hydra/keybinds.toml")
+        if not STATE.exists():
+            raise ValueError("Sincronização automática exige estado de atalhos existente")
     old_owned = OWNED.read_text() if OWNED.exists() else None
     old_state = STATE.read_text() if STATE.exists() else None
     if expected_state is not None:
@@ -441,7 +542,7 @@ def _commit_locked(state, generated, expected_state, reload_config):
     final_master = old_master
     saved_state = json.dumps(state, ensure_ascii=False, indent=2) + "\n"
     try:
-        final_master = with_include(old_master, INCLUDE)
+        final_master = old_master if immutable_master else with_include(old_master, INCLUDE)
         from umbriel_config import settings_sources
         owners, sources = settings_sources(old_master, CONFIG_DIR, ('keybinds',), 'keybinds.toml')
         if owners:
@@ -462,7 +563,7 @@ def _commit_locked(state, generated, expected_state, reload_config):
         if (STATE.read_text() if STATE.exists() else None) != old_state:
             raise ValueError("keybinds.json mudou durante a validação; tente novamente")
         atomic(OWNED, generated)
-        if not had_master or final_master != old_master:
+        if not immutable_master and (not had_master or final_master != old_master):
             atomic(MASTER, final_master)
         atomic(STATE, saved_state)
         if reload_config:
@@ -475,7 +576,7 @@ def _commit_locked(state, generated, expected_state, reload_config):
                 OWNED.unlink()
             else:
                 atomic(OWNED, old_owned)
-        if MASTER.exists() and MASTER.read_text() == final_master and (not had_master or final_master != old_master):
+        if not immutable_master and MASTER.exists() and MASTER.read_text() == final_master and (not had_master or final_master != old_master):
             if had_master:
                 atomic(MASTER, old_master)
             else:
@@ -515,6 +616,10 @@ def main():
         edge_apps = json.loads(sys.argv[2]) if len(sys.argv) > 2 else None
         state = current_state()
         commit(state, edge_apps=edge_apps, expected_state=state)
+    elif command == "autosync":
+        edge_apps = json.loads(sys.argv[2]) if len(sys.argv) > 2 else None
+        state = current_state()
+        commit(state, edge_apps=edge_apps, expected_state=state, immutable_master=True)
     elif command == "state":
         from umbriel_config import settings_sources
         master = MASTER.read_text() if MASTER.exists() else ""

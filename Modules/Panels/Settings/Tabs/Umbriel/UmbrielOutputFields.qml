@@ -70,6 +70,7 @@ ColumnLayout {
       Layout.fillWidth: true
       descriptor: modelData
       outputName: root.outputName
+      outputValues: root.values
       explicitValue: root.valueFor(modelData.key)
       hasValue: root.hasValueFor(modelData.key)
       fallback: root.fallbackFor(modelData)

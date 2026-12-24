@@ -137,6 +137,15 @@ UMBRIEL_COMPONENT_PAGES = {
     "UmbrielGeneralCommandField": "UmbrielGeneralPage",
     "UmbrielGeneralEnvironment": "UmbrielGeneralPage",
     "UmbrielIncludesCard": "UmbrielGeneralPage",
+    "ShortcutActionPicker": "UmbrielKeybindsPage",
+    "ShortcutBehavior": "UmbrielKeybindsPage",
+    "ShortcutCapture": "UmbrielKeybindsPage",
+    "ShortcutEditor": "UmbrielKeybindsPage",
+    "ShortcutImportPreview": "UmbrielKeybindsPage",
+    "ShortcutListDiff": "UmbrielKeybindsPage",
+    "ShortcutListRow": "UmbrielKeybindsPage",
+    "ShortcutProfiles": "UmbrielKeybindsPage",
+    "ShortcutToolbar": "UmbrielKeybindsPage",
 }
 
 # Components hosted by a grouped settings page outside their own tab folder.

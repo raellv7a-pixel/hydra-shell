@@ -498,3 +498,193 @@ function ruleIssueCount(rule, index, rules, draft) {
   const conflicts = ruleInteractions(rule, index, rules).filter(item => item.shared.length > 0);
   return validation.length + conflicts.length;
 }
+
+// --- Explicit target creation, guided stages and live demonstration --------
+
+// Builds the first rule from an explicit target choice. Nothing is created by
+// the UI until the user confirms one of these targets. Untargeted ("any")
+// choices stay an explicit empty rule instead of mutating before the choice.
+function ruleFromTarget(target) {
+  const info = target && typeof target === "object" && !Array.isArray(target) ? target : {};
+  if (info.kind === "app") {
+    const appId = typeof info.appId === "string" ? info.appId.trim() : "";
+    if (appId !== "")
+      return { "match": { "app_id": exactPattern(appId) } };
+  } else if (info.kind === "title") {
+    const title = typeof info.title === "string" ? info.title.trim() : "";
+    if (title !== "")
+      return { "match": { "title": exactPattern(title) } };
+  } else if (info.kind === "output") {
+    const output = typeof info.output === "string" ? info.output.trim() : "";
+    if (output !== "")
+      return { "match": { "output": exactPattern(output) } };
+  }
+  return {};
+}
+
+// Identifies what a rule targets first so rows, headers and the demonstration
+// can show the chosen application instead of generic criteria text.
+function ruleTarget(rule) {
+  const match = rule && rule.match && typeof rule.match === "object" && !Array.isArray(rule.match) ? rule.match : null;
+  if (!match || Object.keys(match).length === 0)
+    return { "kind": "all", "appId": "", "text": "" };
+  if (hasOwn(match, "app_id")) {
+    const appId = decodedLiteral(match.app_id);
+    if (appId !== null)
+      return { "kind": "app", "appId": appId, "text": "" };
+    return { "kind": "custom-app", "appId": "", "text": "" };
+  }
+  if (hasOwn(match, "title")) {
+    const raw = firstString(match.title);
+    if (raw !== null) {
+      const exact = literalExact(raw);
+      if (exact !== null)
+        return { "kind": "title", "appId": "", "text": exact };
+      const contains = literalContains(raw);
+      if (contains !== null)
+        return { "kind": "title", "appId": "", "text": contains };
+    }
+    return { "kind": "custom", "appId": "", "text": "" };
+  }
+  if (hasOwn(match, "output")) {
+    const output = decodedLiteral(match.output);
+    if (output !== null)
+      return { "kind": "output", "appId": "", "text": output };
+    return { "kind": "custom", "appId": "", "text": "" };
+  }
+  if (hasOwn(match, "layout")) {
+    const layout = typeof match.layout === "string" ? match.layout : "";
+    if (layout !== "")
+      return { "kind": "layout", "appId": "", "text": layout };
+  }
+  return { "kind": "custom", "appId": "", "text": "" };
+}
+
+// Maps every guided control and schema field of a window rule to the stage
+// that shows it. Used when Settings search reveals a hidden stage.
+function stageForField(rawPath) {
+  let key = String(rawPath === undefined || rawPath === null ? "" : rawPath);
+  if (key.indexOf("window_rule[].") === 0)
+    key = key.slice("window_rule[].".length);
+  if (key === "match" || key.indexOf("match.") === 0)
+    return "condition";
+  if (/^(default_floating|default_maximize|default_fullscreen|opacity|blur|block_capture)$/.test(key))
+    return "behavior";
+  if (/^(default_output|default_workspace|default_scratchpad)$/.test(key))
+    return "destination";
+  if (/^(border_color_(focused|unfocused|outer)|border_width|outer_border_width|corner_radius|border_effect|border_effect_unfocused|window_effect|backdrop_effect)$/.test(key))
+    return "appearance";
+  return "advanced";
+}
+
+function stageForKey(labelKey) {
+  const key = String(labelKey === undefined || labelKey === null ? "" : labelKey);
+  if (key === "")
+    return "";
+  if (key.indexOf("window_rule[].") === 0)
+    return stageForField(key);
+  if (key.indexOf("studioRules.rule-criteria-") === 0 ||
+      key.indexOf("studioRules.target-") === 0 ||
+      key.indexOf("studioRules.rule-title-") === 0 ||
+      key.indexOf("studioRules.rule-layout-") === 0 ||
+      key.indexOf("studioRules.rule-condition-") === 0)
+    return "condition";
+  if (key.indexOf("studioRules.rule-action-output") === 0 ||
+      key.indexOf("studioRules.rule-action-workspace") === 0 ||
+      key.indexOf("studioRules.rule-action-scratchpad") === 0 ||
+      key.indexOf("studioRules.output-picker-") === 0 ||
+      key.indexOf("studioRules.rule-destination-") === 0)
+    return "destination";
+  if (key.indexOf("studioRules.rule-action-") === 0 ||
+      key.indexOf("studioRules.rule-actions-") === 0 ||
+      key.indexOf("studioRules.rule-preset-") === 0 ||
+      key.indexOf("studioRules.rule-behavior-") === 0)
+    return "behavior";
+  if (key.indexOf("studioRules.rule-advanced-") === 0)
+    return "advanced";
+  if (key.indexOf("panels.umbriel.studioReview.rule.") === 0) {
+    const leaf = key.slice("panels.umbriel.studioReview.rule.".length);
+    if (leaf === "field-opacity")
+      return "behavior";
+    if (/^(border-|outer-border|corner-radius|window-effect|backdrop-effect|effect-(custom|inherited|off|kind)|color-alpha|appearance-)/.test(leaf))
+      return "appearance";
+    if (/^(field-app-id|field-title|field-output|field-xdg-tag)$/.test(leaf))
+      return "condition";
+    if (/^(preview-|scope-|changes-|inherited-|precedence-|conflicts-|conflict-|overlap-|more-|validation-|issue-|state-|reset-global|action-)/.test(leaf))
+      return "review";
+  }
+  return "";
+}
+
+function inheritedEffect(draft, table) {
+  const effects = draft && draft.effects && typeof draft.effects === "object" ? draft.effects : null;
+  const value = effects ? effects[table] : undefined;
+  return typeof value === "string" && value !== "" && value !== "off" ? value : "";
+}
+
+// Normalizes the effective visual values used by the persistent, responsive
+// demonstration. It never writes to the draft and falls back to inherited
+// appearance values for missing or invalid fields.
+function ruleDemoState(rule, draft, previewState) {
+  const value = rule && typeof rule === "object" && !Array.isArray(rule) ? rule : {};
+  const focused = borderColorState(value, draft, "border_color_focused");
+  const unfocused = borderColorState(value, draft, "border_color_unfocused");
+  const outer = borderColorState(value, draft, "border_color_outer");
+  const width = borderNumberState(value, draft, "border_width");
+  const outerWidth = borderNumberState(value, draft, "outer_border_width");
+  const radius = borderNumberState(value, draft, "corner_radius");
+  const stateName = previewState === "unfocused" ? "unfocused" : "focused";
+  const activeColor = stateName === "unfocused" ? unfocused : focused;
+  let behavior = "tiled";
+  if (value.default_fullscreen === true)
+    behavior = "fullscreen";
+  else if (value.default_maximize === true)
+    behavior = "maximized";
+  else if (value.default_floating === true)
+    behavior = "floating";
+  const position = value.default_position && typeof value.default_position === "object" && !Array.isArray(value.default_position)
+    ? value.default_position : null;
+  const borderEffect = borderEffectState(value, "border_effect");
+  const inheritedBorderEffect = inheritedEffect(draft, "border");
+  const customUnfocused = hasOwn(value, "border_effect_unfocused") && typeof value.border_effect_unfocused === "boolean";
+  const globalUnfocused = !!(draft && draft.effects && draft.effects.border_unfocused === true);
+  const effectiveUnfocusedEffect = customUnfocused ? value.border_effect_unfocused === true : globalUnfocused;
+  let effect = "";
+  if (stateName === "focused") {
+    effect = borderEffect.custom ? (borderEffect.off ? "" : borderEffect.effective) : inheritedBorderEffect;
+  } else if (effectiveUnfocusedEffect) {
+    effect = borderEffect.custom ? (borderEffect.off ? "" : borderEffect.effective) : inheritedBorderEffect;
+  }
+  const rawOpacity = value.opacity;
+  const opacity = typeof rawOpacity === "number" && Number.isFinite(rawOpacity)
+    ? Math.max(0, Math.min(1, rawOpacity)) : 1;
+  const workspaceValue = value.default_workspace;
+  const workspace = typeof workspaceValue === "number" && Number.isFinite(workspaceValue)
+    ? workspaceValue
+    : (typeof workspaceValue === "string" && workspaceValue !== "" ? workspaceValue : "");
+  const scratchpad = typeof value.default_scratchpad === "string" ? value.default_scratchpad : "";
+  const output = typeof value.default_output === "string" ? value.default_output : "";
+  return {
+    "behavior": behavior,
+    "floating": behavior === "floating",
+    "maximized": behavior === "maximized",
+    "fullscreen": behavior === "fullscreen",
+    "centered": behavior === "floating" && !!position && position.anchor === "center",
+    "positioned": !!position && Object.keys(position).length > 0,
+    "opacity": opacity,
+    "blur": value.blur === true,
+    "blockCapture": value.block_capture === true,
+    "workspace": workspace,
+    "scratchpad": scratchpad,
+    "output": output,
+    "previewState": stateName,
+    "borderColor": activeColor.effective,
+    "borderColorValid": activeColor.valid,
+    "outerColor": outer.effective,
+    "outerWidth": outerWidth.effective,
+    "borderWidth": width.effective,
+    "radius": radius.effective,
+    "effect": effect,
+    "unfocusedEffect": effectiveUnfocusedEffect
+  };
+}

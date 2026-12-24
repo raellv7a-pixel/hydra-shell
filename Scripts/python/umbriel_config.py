@@ -5,6 +5,7 @@ import copy
 import fcntl
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -358,6 +359,10 @@ def commit(kind, content, *, reload=True, expected_revision=None):
 TRANSFORMS = ['normal', '90', '180', '270', 'flipped', 'flipped-90', 'flipped-180', 'flipped-270']
 
 
+def output_mode_text(output):
+    return f"{int(output['width'])}x{int(output['height'])}@{output['refresh']}"
+
+
 def output_config(outputs):
     lines = ['# Hydra-owned monitor arrangement. Other output options remain user-owned.']
     for output in outputs:
@@ -366,10 +371,194 @@ def output_config(outputs):
             transform = output['transform']
             if str(transform).isdigit():
                 transform = TRANSFORMS[int(transform)]
-            lines += ['mode = ' + json.dumps(f"{int(output['width'])}x{int(output['height'])}@{output['refresh']}"),
+            lines += ['mode = ' + json.dumps(output_mode_text(output)),
                       'position = ' + json.dumps([int(output['x']), int(output['y'])]),
                       'scale = ' + str(output['scale']), 'transform = ' + json.dumps(transform)]
     return '\n'.join(lines) + '\n'
+
+
+def _is_active_output(output):
+    return bool(output) and output.get('active', True) is not False and not output.get('disabled', False)
+
+
+def _normalized_transform(value):
+    if value is None:
+        return ''
+    text = str(value).strip().lower()
+    if text == '':
+        return ''
+    return {'normal': '0', '90': '1', '180': '2', '270': '3',
+            'flipped': '4', 'flipped-90': '5', 'flipped-180': '6', 'flipped-270': '7'}.get(text, text)
+
+
+def _finite_number(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def parse_active_outputs(raw):
+    if not isinstance(raw, list):
+        return None
+    parsed = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            return None
+        name = entry.get('name')
+        modes = entry.get('modes')
+        if not isinstance(name, str) or not name or not isinstance(modes, list):
+            return None
+        mode = next((mode for mode in modes if isinstance(mode, dict) and mode.get('current')), None)
+        if mode is None and entry.get('enabled') is False:
+            mode = next((mode for mode in modes if isinstance(mode, dict) and mode.get('preferred')), None)
+        position = entry.get('position')
+        transform = _normalized_transform(entry.get('transform'))
+        scale = _finite_number(entry.get('scale'))
+        refresh = _finite_number(mode.get('refresh_mhz')) if mode is not None else None
+        if mode is None or not isinstance(position, dict) or transform == '' or scale is None or refresh is None:
+            return None
+        parsed.append({
+            'outputId': name, 'name': name,
+            'active': entry.get('enabled') is True, 'disabled': entry.get('enabled') is False,
+            'width': mode.get('width'), 'height': mode.get('height'),
+            'refresh': refresh / 1000.0, 'scale': scale,
+            'x': position.get('x'), 'y': position.get('y'),
+            'transform': transform, 'mirror': entry.get('mirror') or ''
+        })
+    return parsed
+
+
+def outputs_match_request(requested, raw):
+    actual_all = parse_active_outputs(raw)
+    if actual_all is None:
+        return False
+    expected = [output for output in (requested or []) if _is_active_output(output)]
+    actual = [output for output in actual_all if _is_active_output(output)]
+    if len(expected) != len(actual):
+        return False
+    for wanted in expected:
+        wanted_id = wanted.get('outputId') or wanted.get('name')
+        found = next((output for output in actual if output['outputId'] == wanted_id), None)
+        if found is None:
+            return False
+        if wanted.get('mirror'):
+            if str(found.get('mirror') or '') != str(wanted.get('mirror')):
+                return False
+            continue
+        if found.get('mirror'):
+            return False
+        values = [_finite_number(value) for value in (
+            found['width'], found['height'], found['refresh'], found['scale'], found['x'], found['y'],
+            wanted.get('width'), wanted.get('height'), wanted.get('refresh'),
+            wanted.get('scale'), wanted.get('x'), wanted.get('y'))]
+        if any(value is None for value in values):
+            return False
+        if _normalized_transform(found['transform']) != _normalized_transform(wanted.get('transform')):
+            return False
+        if values[0] != values[6] or values[1] != values[7]:
+            return False
+        if abs(values[2] - values[8]) > 0.05 or abs(values[3] - values[9]) > 0.01:
+            return False
+        if abs(values[4] - values[10]) > 1 or abs(values[5] - values[11]) > 1:
+            return False
+    return True
+
+
+def toml_inline(value):
+    if isinstance(value, bool):
+        return 'true' if value else 'false'
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError('Valor numérico inválido na configuração de saída')
+        return repr(value)
+    if isinstance(value, str):
+        return json.dumps(value)
+    if isinstance(value, list):
+        return '[' + ', '.join(toml_inline(item) for item in value) + ']'
+    if isinstance(value, dict):
+        return '{ ' + ', '.join(json.dumps(str(key)) + ' = ' + toml_inline(item) for key, item in value.items()) + ' }'
+    raise ValueError('Valor não suportado na configuração de saída: ' + type(value).__name__)
+
+
+def outputs_ipc_table(outputs, current=None):
+    table = copy.deepcopy(current) if isinstance(current, dict) else {}
+    for output in outputs or []:
+        if not isinstance(output, dict):
+            raise ValueError('Saída inválida no layout')
+        name = output.get('name') or output.get('outputId')
+        if not name:
+            raise ValueError('Saída sem nome no layout')
+        name = str(name)
+        existing = table.get(name)
+        entry = copy.deepcopy(existing) if isinstance(existing, dict) else {}
+        active = _is_active_output(output)
+        entry['enabled'] = bool(active)
+        if active:
+            transform = output.get('transform')
+            if str(transform).isdigit():
+                index = int(transform)
+                if index < 0 or index >= len(TRANSFORMS):
+                    raise ValueError('Transformação Umbriel inválida: ' + name)
+                transform = TRANSFORMS[index]
+            if not isinstance(transform, str) or transform not in TRANSFORMS:
+                raise ValueError('Transformação Umbriel inválida: ' + name)
+            scale = output.get('scale')
+            if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not math.isfinite(float(scale)):
+                raise ValueError('Escala inválida para ' + name + ': ' + str(scale))
+            try:
+                mode = output_mode_text(output)
+                position = [int(output['x']), int(output['y'])]
+            except (KeyError, TypeError, ValueError) as error:
+                raise ValueError('Geometria incompleta para ' + name + ': ' + str(error)) from error
+            entry.update({'mode': mode, 'position': position, 'scale': scale, 'transform': transform})
+        table[name] = entry
+    return table
+
+
+def _command_reason(result):
+    return ((result.stderr or '') + (result.stdout or '')).strip()
+
+
+def apply_outputs_ipc(outputs):
+    current = {}
+    get_result = subprocess.run(['umbriel', 'config', 'get', 'output'], capture_output=True, text=True)
+    if get_result.returncode == 0:
+        current = json.loads(get_result.stdout)
+        if not isinstance(current, dict):
+            raise ValueError('Tabela de saídas inválida na IPC da Umbriel')
+    elif _command_reason(get_result) != 'error: unknown config key: output':
+        raise ValueError('Não foi possível consultar as saídas da Umbriel: ' + _command_reason(get_result))
+    table = outputs_ipc_table(outputs, current)
+    result = subprocess.run(['umbriel', 'config', 'set', 'output', toml_inline(table)], capture_output=True, text=True)
+    if result.returncode != 0:
+        reason = _command_reason(result) or ('umbriel config set exited with code ' + str(result.returncode))
+        if get_result.returncode != 0:
+            current_reason = _command_reason(get_result)
+            if current_reason:
+                reason += ' (config get output: ' + current_reason + ')'
+        raise ValueError('Não foi possível aplicar as saídas pela IPC da Umbriel: ' + reason)
+    return table
+
+
+def ensure_outputs_applied(outputs):
+    result = subprocess.run(['umbriel', 'outputs', '--json'], capture_output=True, text=True)
+    if result.returncode:
+        raise ValueError('Não foi possível verificar as saídas da Umbriel: ' + _command_reason(result))
+    raw = json.loads(result.stdout)
+    if outputs_match_request(outputs, raw):
+        return False
+    # Never override the active table on a failed read or after hotplug.
+    actual = parse_active_outputs(raw)
+    if not actual or {o['name'] for o in actual} != {o['name'] for o in outputs}:
+        raise ValueError('As saídas mudaram durante a aplicação do layout')
+    apply_outputs_ipc(outputs)
+    return True
 
 
 BLUR_NAMESPACES = [r'^hydra-(background|popupmenu|notifications|osd|toast|launcher-overlay)-.+$',
@@ -402,7 +591,8 @@ def main():
     parser.add_argument('--no-reload', action='store_true')
     args = parser.parse_args()
     if args.kind == 'outputs':
-        content = output_config(json.loads(args.value))
+        outputs = json.loads(args.value)
+        content = output_config(outputs)
     elif args.kind == 'visual':
         value = json.loads(args.value)
         content = visual_config(value['enabled'], value['outputs'])
@@ -416,6 +606,8 @@ def main():
                              + ': ative o template Umbriel em Configurações → Esquema de cores → Templates e regenere as cores')
         content = source.read_text()
     commit(args.kind, content, reload=not args.no_reload)
+    if args.kind == 'outputs' and not args.no_reload:
+        ensure_outputs_applied(outputs)
 
 
 if __name__ == '__main__':

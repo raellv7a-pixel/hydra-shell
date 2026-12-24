@@ -12,6 +12,7 @@ ColumnLayout {
 
   property var descriptor: ({})
   property string outputName: ""
+  property var outputValues: ({})
   property var explicitValue
   property bool hasValue: false
   property var fallback

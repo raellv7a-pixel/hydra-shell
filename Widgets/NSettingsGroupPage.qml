@@ -16,6 +16,7 @@ ColumnLayout {
   required property string pageKey
   property var groups: []
   property Component header: null
+  property Component footer: null
   property var scrollView: null
   property bool luminous: Luminous.inSettings(root)
   default property alias content: extras.data
@@ -309,6 +310,14 @@ ColumnLayout {
         }
       }
     }
+  }
+
+  Loader {
+    Layout.fillWidth: true
+    Layout.minimumWidth: 0
+    active: root.footer !== null
+    visible: active
+    sourceComponent: root.footer
   }
 
   // Popup, model and Component declarations in the owning page do not take layout space.

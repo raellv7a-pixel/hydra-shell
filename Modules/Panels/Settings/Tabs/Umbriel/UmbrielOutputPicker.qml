@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.Commons
 import qs.Services.Compositor
+import qs.Services.Hardware
 import qs.Widgets
 
 // Monitor selector shared by layout/workspace and window-rule builders.
@@ -42,6 +43,8 @@ ColumnLayout {
       }
       if (output.enabled === false)
         text += " (" + I18n.tr("studioRules.output-picker-disabled") + ")";
+      if (name === MonitorService.selectedOutputId)
+        text += " · " + I18n.tr("panels.display.overview-selected-badge");
       rows.push({
         key: name,
         name: text
@@ -85,6 +88,10 @@ ColumnLayout {
     model: root.options
     currentKey: root.value
     placeholder: root.emptyLabel
-    onSelected: key => root.picked(key)
+    onSelected: key => {
+      root.picked(key);
+      if (key !== "" && key !== MonitorService.selectedOutputId)
+        MonitorService.selectOutput(key);
+    }
   }
 }

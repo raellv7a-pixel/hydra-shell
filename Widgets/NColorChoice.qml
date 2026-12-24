@@ -74,7 +74,6 @@ RowLayout {
           icon: "check"
           pointSize: Math.max(Style.fontSizeXS, colorCircle.width * 0.4)
           color: (modelData.key === "none" && root.noneOnColor !== undefined) ? root.noneOnColor : HydraColor.resolveOnColorKey(modelData.key)
-          font.weight: Style.fontWeightBold
           visible: colorCircle.isSelected
         }
 

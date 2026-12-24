@@ -22,7 +22,7 @@ Variants {
     LockKey
   }
 
-  model: Quickshell.screens.filter(screen => (Settings.data.osd.monitors.includes(screen.name) || Settings.data.osd.monitors.length === 0) && Settings.data.osd.enabled)
+  model: Quickshell.screens.filter(screen => PanelService.visibleOnMonitors("osd", screen.name) && Settings.data.osd.enabled)
 
   delegate: Loader {
     id: root

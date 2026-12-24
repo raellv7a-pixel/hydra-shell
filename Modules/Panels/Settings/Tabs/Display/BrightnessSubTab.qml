@@ -12,11 +12,51 @@ ColumnLayout {
   spacing: Style.marginL
   Layout.fillWidth: true
 
+  readonly property var screens: Quickshell.screens || []
+  readonly property string selectedOutputId: MonitorService.selectedOutputId || ""
+  readonly property bool umbriel: CompositorService.isUmbriel
+
+  function selectOutput(name) {
+    const outputName = String(name === undefined || name === null ? "" : name).trim();
+    if (outputName === "" || !root.umbriel)
+      return;
+    if (MonitorService.selectedOutputId !== outputName)
+      MonitorService.selectOutput(outputName);
+  }
+
+  function unavailableMessage(monitor) {
+    if (!monitor)
+      return I18n.tr("panels.display.monitors-brightness-unavailable-generic");
+    if (monitor.method !== "internal" && !Settings.data.brightness.enableDdcSupport)
+      return I18n.tr("panels.display.monitors-brightness-unavailable-ddc-disabled");
+    return I18n.tr("panels.display.monitors-brightness-unavailable-generic");
+  }
+
+  NText {
+    Layout.fillWidth: true
+    text: I18n.tr("panels.display.brightness-guide-description")
+    pointSize: Style.fontSizeS
+    color: HydraColor.mOnSurfaceVariant
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
+  }
+
+  NText {
+    Layout.fillWidth: true
+    visible: root.screens.length === 0
+    text: I18n.tr("panels.display.brightness-empty")
+    pointSize: Style.fontSizeS
+    color: HydraColor.mOnSurfaceVariant
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
+  }
+
   ColumnLayout {
+    visible: root.screens.length > 0
     spacing: Style.marginL
 
     Repeater {
-      model: Quickshell.screens || []
+      model: root.screens
       delegate: NBox {
         Layout.fillWidth: true
         implicitHeight: Math.round(contentCol.implicitHeight + Style.margin2L)
@@ -95,34 +135,77 @@ ColumnLayout {
 
           RowLayout {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             Layout.alignment: Qt.AlignBottom
+            spacing: Style.marginM
 
-            NText {
-              text: modelData.name || "Unknown"
-              pointSize: Style.fontSizeL
-              font.weight: Style.fontWeightSemiBold
-              Layout.alignment: Qt.AlignBottom
+            ColumnLayout {
+              Layout.fillWidth: true
+              Layout.minimumWidth: 0
+              spacing: Style.marginXXS
+
+              NText {
+                Layout.fillWidth: true
+                text: modelData.name || I18n.tr("common.unknown")
+                pointSize: Style.fontSizeL
+                font.weight: Style.fontWeightSemiBold
+                color: HydraColor.mOnSurface
+                elide: Text.ElideRight
+              }
+
+              NText {
+                Layout.fillWidth: true
+                readonly property real compositorScale: {
+                  const info = CompositorService.displayScales[modelData.name];
+                  return (info && info.scale) ? info.scale : 1.0;
+                }
+                text: {
+                  I18n.tr("system.monitor-description", {
+                            "model": modelData.model && modelData.model !== "Unknown" ? modelData.model : I18n.tr("common.unknown"),
+                            "width": modelData.width * compositorScale,
+                            "height": modelData.height * compositorScale,
+                            "scale": compositorScale
+                          });
+                }
+                pointSize: Style.fontSizeS
+                color: HydraColor.mOnSurfaceVariant
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+              }
             }
 
-            NText {
-              Layout.fillWidth: true
-              readonly property real compositorScale: {
-                const info = CompositorService.displayScales[modelData.name];
-                return (info && info.scale) ? info.scale : 1.0;
+            RowLayout {
+              Layout.alignment: Qt.AlignTop
+              spacing: Style.marginXS
+              visible: root.umbriel
+
+              RowLayout {
+                visible: root.selectedOutputId === String(modelData.name || "")
+                spacing: Style.marginXS
+
+                NIcon {
+                  icon: "check"
+                  pointSize: Style.fontSizeS
+                  color: HydraColor.mPrimary
+                }
+
+                NText {
+                  text: I18n.tr("panels.display.brightness-selected-badge")
+                  pointSize: Style.fontSizeXS
+                  color: HydraColor.mPrimary
+                  font.weight: Style.fontWeightSemiBold
+                }
               }
-              text: {
-                I18n.tr("system.monitor-description", {
-                          "model": modelData.model,
-                          "width": modelData.width * compositorScale,
-                          "height": modelData.height * compositorScale,
-                          "scale": compositorScale
-                        });
+
+              NButton {
+                visible: root.selectedOutputId !== String(modelData.name || "")
+                outlined: true
+                text: I18n.tr("panels.display.brightness-select")
+                icon: "device-desktop"
+                fontSize: Style.fontSizeXS
+                iconSize: Style.fontSizeS
+                onClicked: root.selectOutput(modelData.name)
               }
-              pointSize: Style.fontSizeS
-              color: HydraColor.mOnSurfaceVariant
-              wrapMode: Text.WordWrap
-              horizontalAlignment: Text.AlignRight
-              Layout.alignment: Qt.AlignBottom
             }
           }
 
@@ -149,12 +232,14 @@ ColumnLayout {
                 stepSize: 0.01
                 enabled: brightnessMonitor ? brightnessMonitor.brightnessControlAvailable : false
                 onMoved: value => {
+                           root.selectOutput(modelData.name);
                            if (brightnessMonitor && brightnessMonitor.brightnessControlAvailable) {
                              localBrightness = value;
                              debounceTimer.restart();
                            }
                          }
                 onPressedChanged: (pressed, value) => {
+                                    root.selectOutput(modelData.name);
                                     localBrightnessChanging = pressed;
                                     if (brightnessMonitor && brightnessMonitor.brightnessControlAvailable) {
                                       if (pressed) {
@@ -190,12 +275,33 @@ ColumnLayout {
             }
 
             NText {
-              visible: brightnessMonitor && !brightnessMonitor.brightnessControlAvailable && !(brightnessMonitor.method === "internal" && brightnessMonitor.initInProgress)
-              text: !Settings.data.brightness.enableDdcSupport ? I18n.tr("panels.display.monitors-brightness-unavailable-ddc-disabled") : I18n.tr("panels.display.monitors-brightness-unavailable-generic")
+              visible: brightnessMonitor && brightnessMonitor.brightnessControlAvailable === false && !brightnessMonitor.initInProgress
+              text: root.unavailableMessage(brightnessMonitor)
               pointSize: Style.fontSizeXS
               color: HydraColor.mOnSurfaceVariant
               Layout.fillWidth: true
               wrapMode: Text.WordWrap
+              elide: Text.ElideNone
+            }
+
+            NText {
+              visible: brightnessMonitor && brightnessMonitor.initInProgress
+              text: I18n.tr("panels.display.brightness-detecting")
+              pointSize: Style.fontSizeXS
+              color: HydraColor.mOnSurfaceVariant
+              Layout.fillWidth: true
+              wrapMode: Text.WordWrap
+              elide: Text.ElideNone
+            }
+
+            NText {
+              visible: brightnessMonitor === undefined || brightnessMonitor === null
+              text: I18n.tr("panels.display.monitors-brightness-unavailable-generic")
+              pointSize: Style.fontSizeXS
+              color: HydraColor.mOnSurfaceVariant
+              Layout.fillWidth: true
+              wrapMode: Text.WordWrap
+              elide: Text.ElideNone
             }
 
             NComboBox {
@@ -205,12 +311,23 @@ ColumnLayout {
               description: I18n.tr("panels.display.monitors-backlight-device-description")
               model: backlightDeviceOptions
               currentKey: BrightnessService.getMappedBacklightDevice(modelData.name) || ""
-              onSelected: key => BrightnessService.setMappedBacklightDevice(modelData.name, key)
+              onSelected: key => {
+                root.selectOutput(modelData.name);
+                BrightnessService.setMappedBacklightDevice(modelData.name, key);
+              }
             }
           }
         }
       }
     }
+
+  }
+
+  NSettingsSection {
+    Layout.fillWidth: true
+    title: I18n.tr("panels.display.brightness-section-general")
+    description: I18n.tr("panels.display.brightness-section-general-description")
+    icon: "adjustments"
 
     NSpinBox {
       Layout.fillWidth: true

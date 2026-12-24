@@ -7,17 +7,15 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.Commons
 import qs.Services.System
+import qs.Services.UI
 import qs.Widgets
 
 // Simple notification popup - displays multiple notifications
 Variants {
 
   model: {
-    const screens = Quickshell.screens.filter(screen => Settings.data.notifications.monitors.includes(screen.name));
-    // Empty list can mean two things :
-    // - No (visible) notification display activated in settings
-    // - One or more (not visible) displays are activated but unplugged
-    // In both cases we fallback to show notification on all screens
+    // Empty selection shows on all screens; an all-unplugged selection falls back too.
+    const screens = Quickshell.screens.filter(screen => PanelService.visibleOnMonitors("notifications", screen.name));
     return screens.length === 0 ? Quickshell.screens : screens;
   }
 
@@ -622,7 +620,7 @@ Variants {
                     Layout.preferredHeight: Math.round(40 * Style.uiScaleRatio)
                     Layout.alignment: Qt.AlignVCenter
                     radius: Math.min(Style.radiusL, Layout.preferredWidth / 2)
-                    imagePath: model.originalImage || ""
+                    imagePath: model.originalImage || model.appIcon || ""
                     borderColor: "transparent"
                     borderWidth: 0
                     fallbackIcon: "bell"
@@ -769,7 +767,7 @@ Variants {
                   Layout.preferredHeight: Math.round(24 * Style.uiScaleRatio)
                   Layout.alignment: Qt.AlignVCenter
                   radius: Style.radiusXS
-                  imagePath: model.originalImage || ""
+                  imagePath: model.originalImage || model.appIcon || ""
                   borderColor: "transparent"
                   borderWidth: 0
                   fallbackIcon: "bell"

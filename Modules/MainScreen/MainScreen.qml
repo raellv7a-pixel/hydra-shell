@@ -120,13 +120,8 @@ PanelWindow {
     if (!BarService.effectivelyVisible)
       return false;
 
-    // Check screen-specific configuration
-    var monitors = Settings.data.bar.monitors || [];
-    var screenName = screen?.name || "";
-
-    // If no monitors specified, show on all screens
-    // If monitors specified, only show if this screen is in the list
-    return monitors.length === 0 || monitors.includes(screenName);
+    // Empty list shows on all screens; an all-disconnected selection falls back too.
+    return PanelService.visibleOnMonitors("bar", screen?.name || "");
   }
 
   // Make everything click-through except bar

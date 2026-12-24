@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Commons
 import qs.Services.Compositor
+import qs.Services.UI
 import qs.Widgets
 import "UmbrielRulePatterns.js" as Patterns
 import "UmbrielAppearance.js" as Appearance
@@ -45,6 +46,16 @@ UmbrielStudioPage {
     return count;
   }
   property int editingIndex: -1
+  property bool chooserOpen: false
+  property var recentTargets: []
+
+  readonly property string highlightKey: root._highlightKey || ""
+  readonly property string highlightPath: {
+    if (root.highlightKey === "")
+      return "";
+    const info = SettingsSearchService.studioTargetForKey(root.highlightKey);
+    return info && info.path ? String(info.path) : "";
+  }
 
   function fullList() {
     return store.draft && Array.isArray(store.draft.window_rule) ? store.draft.window_rule.slice() : [];
@@ -91,11 +102,73 @@ UmbrielStudioPage {
       root.editingIndex = index;
   }
 
-  function addRule() {
+  function openChooser() {
+    if (!root.ready || root.owned)
+      return;
+    root.chooserOpen = true;
+    Qt.callLater(() => root.revealChooser());
+  }
+
+  function revealChooser() {
+    if (!root.chooserOpen || !root.scrollView || !root.scrollView.contentItem || !chooserLoader.item)
+      return;
+    const content = root.scrollView.contentItem;
+    const top = chooserLoader.mapToItem(content, 0, 0).y;
+    const margin = Style.marginM;
+    const current = content.contentY;
+    const viewport = root.scrollView.height;
+    if (top < current + margin || top > current + viewport - margin * 2)
+      content.contentY = root.scrollView.clampScrollY(Math.max(0, top - margin));
+  }
+
+  function closeChooser() {
+    root.chooserOpen = false;
+  }
+
+  function rememberTarget(target) {
+    if (!target || target.kind !== "app")
+      return;
+    const appId = String(target.appId || "");
+    if (!appId)
+      return;
+    const next = [{
+      "kind": "app",
+      "appId": appId,
+      "desktopId": String(target.desktopId || ""),
+      "label": String(target.label || appId),
+      "iconName": String(target.iconName || "")
+    }];
+    for (const item of (root.recentTargets || [])) {
+      if (item && item.appId && item.appId !== appId && next.length < 4)
+        next.push(item);
+    }
+    root.recentTargets = next;
+  }
+
+  function receiveTargetPick(appId, label, desktopId) {
+    if (!appId)
+      return;
+    root.rememberTarget({
+      "kind": "app",
+      "appId": appId,
+      "desktopId": desktopId,
+      "label": label || appId,
+      "iconName": ""
+    });
+  }
+
+  function createRuleFromTarget(target) {
+    if (!root.ready || root.owned)
+      return;
+    const created = Patterns.normalizeRule(Patterns.ruleFromTarget(target));
     const list = root.fullList();
-    list.push({});
+    list.push(created);
     root.store.set("window_rule", list);
+    root.chooserOpen = false;
     root.editingIndex = list.length - 1;
+    if (target && target.kind === "app")
+      root.rememberTarget(target);
+    Qt.callLater(() => root.revealRule(root.editingIndex));
   }
 
   function revealRule(index) {
@@ -116,7 +189,7 @@ UmbrielStudioPage {
 
   NSettingsSection {
     title: I18n.tr("studioRules.rules-title")
-    description: I18n.tr("studioRules.rules-description")
+    description: root.rows.length && root.editingIndex < 0 && !root.chooserOpen ? I18n.tr("studioRules.rules-description") : ""
     icon: "window"
     enabled: root.ready && !root.owned
 
@@ -132,7 +205,7 @@ UmbrielStudioPage {
 
     NText {
       Layout.fillWidth: true
-      visible: root.rows.length === 0
+      visible: root.rows.length === 0 && !root.chooserOpen
       text: I18n.tr("studioRules.rules-empty")
       pointSize: Style.fontSizeS
       color: HydraColor.mOnSurfaceVariant
@@ -142,7 +215,7 @@ UmbrielStudioPage {
 
     NText {
       Layout.fillWidth: true
-      visible: root.rows.length > 0 && root.reviewCount > 0
+      visible: root.editingIndex < 0 && root.rows.length > 0 && root.reviewCount > 0
       text: I18n.tr("panels.umbriel.studioReview.rule.page-issues", {
                       "count": String(root.reviewCount)
                     })
@@ -158,10 +231,13 @@ UmbrielStudioPage {
       delegate: UmbrielRuleEditor {
         required property int index
         Layout.fillWidth: true
+        viewport: root.scrollView.contentItem
         allRules: root.visibleRules
         draft: root.previewDraft
         rule: root.rows[index] ? root.rows[index].rule : ({})
         entryIndex: index
+        highlightKey: root.highlightKey
+        highlightPath: root.highlightPath
         first: index === 0
         last: index === root.rows.length - 1
         expanded: root.rows[index] !== undefined && root.editingIndex === root.rows[index].index
@@ -181,6 +257,7 @@ UmbrielStudioPage {
           if (root.store && typeof root.store.openPage === "function")
             root.store.openPage("scratchpads");
         }
+        onTargetPicked: (appId, label, desktopId) => root.receiveTargetPick(appId, label, desktopId)
         onChanged: updated => {
           if (root.rows[index])
             root.replaceRule(root.rows[index].index, updated);
@@ -196,11 +273,34 @@ UmbrielStudioPage {
       }
     }
 
+    Loader {
+      id: chooserLoader
+      Layout.fillWidth: true
+      Layout.minimumWidth: 0
+      active: root.chooserOpen
+      visible: active
+      asynchronous: true
+      onLoaded: if (root.chooserOpen)
+                  Qt.callLater(root.revealChooser)
+      sourceComponent: ColumnLayout {
+        width: chooserLoader.width
+        spacing: Style.marginM
+
+        UmbrielRuleTargetChooser {
+          Layout.fillWidth: true
+          recentTargets: root.recentTargets
+          onChosen: target => root.createRuleFromTarget(target)
+          onCancelled: root.closeChooser()
+        }
+      }
+    }
+
     NButton {
       Layout.fillWidth: true
       icon: "plus"
       text: I18n.tr("studioRules.rules-add")
-      onClicked: root.addRule()
+      enabled: root.ready && !root.owned && !root.chooserOpen
+      onClicked: root.openChooser()
     }
 
     NText {

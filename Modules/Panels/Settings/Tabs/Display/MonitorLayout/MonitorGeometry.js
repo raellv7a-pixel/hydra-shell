@@ -119,6 +119,87 @@ function fitViewport(bounds, width, height, padding, minimumScale, maximumScale,
   };
 }
 
+function clampZoom(zoom, minZoom, maxZoom) {
+  var minimum = Number(minZoom);
+  var maximum = Number(maxZoom);
+  if (!isFinite(minimum) || minimum <= 0)
+    minimum = 0.5;
+  if (!isFinite(maximum) || maximum <= minimum)
+    maximum = Math.max(minimum, 4.0);
+  var value = Number(zoom);
+  if (!isFinite(value) || value <= 0)
+    value = 1.0;
+  return Math.max(minimum, Math.min(maximum, value));
+}
+
+// Zoom while keeping the layout point under the anchor fixed on screen.
+function zoomViewport(baseView, zoomFactor, panX, panY, nextZoom, anchorX, anchorY, minZoom, maxZoom) {
+  var baseScale = Number(baseView && baseView.scale);
+  if (!isFinite(baseScale) || baseScale <= 0)
+    baseScale = 0.0001;
+  var baseX = Number(baseView && baseView.offsetX) || 0;
+  var baseY = Number(baseView && baseView.offsetY) || 0;
+  var currentZoom = clampZoom(zoomFactor, minZoom, maxZoom);
+  var targetZoom = clampZoom(nextZoom, minZoom, maxZoom);
+  var currentPanX = Number(panX) || 0;
+  var currentPanY = Number(panY) || 0;
+  if (Math.abs(targetZoom - currentZoom) < 1e-9) {
+    return { zoomFactor: currentZoom, panX: currentPanX, panY: currentPanY };
+  }
+  var currentScale = baseScale * currentZoom;
+  var targetScale = baseScale * targetZoom;
+  var currentOffsetX = baseX + currentPanX;
+  var currentOffsetY = baseY + currentPanY;
+  var anchorPointX = Number(anchorX);
+  var anchorPointY = Number(anchorY);
+  if (!isFinite(anchorPointX))
+    anchorPointX = currentOffsetX;
+  if (!isFinite(anchorPointY))
+    anchorPointY = currentOffsetY;
+  var layoutX = (anchorPointX - currentOffsetX) / currentScale;
+  var layoutY = (anchorPointY - currentOffsetY) / currentScale;
+  var nextOffsetX = anchorPointX - layoutX * targetScale;
+  var nextOffsetY = anchorPointY - layoutY * targetScale;
+  return {
+    zoomFactor: targetZoom,
+    panX: nextOffsetX - baseX,
+    panY: nextOffsetY - baseY
+  };
+}
+
+// Keep at least `margin` pixels of the scaled scene reachable on each axis.
+function clampPan(offsetX, offsetY, sceneWidth, sceneHeight, viewportWidth, viewportHeight, margin) {
+  var w = Math.max(0, Number(sceneWidth) || 0);
+  var h = Math.max(0, Number(sceneHeight) || 0);
+  var vw = Math.max(0, Number(viewportWidth) || 0);
+  var vh = Math.max(0, Number(viewportHeight) || 0);
+  var requestedMargin = Number(margin);
+  if (!isFinite(requestedMargin) || requestedMargin < 0)
+    requestedMargin = 0;
+  var marginX = Math.min(requestedMargin, w / 2, vw / 2);
+  var marginY = Math.min(requestedMargin, h / 2, vh / 2);
+  var minX = marginX - w;
+  var maxX = vw - marginX;
+  var minY = marginY - h;
+  var maxY = vh - marginY;
+  if (minX > maxX) {
+    minX = maxX = (vw - w) / 2;
+  }
+  if (minY > maxY) {
+    minY = maxY = (vh - h) / 2;
+  }
+  var x = Number(offsetX);
+  var y = Number(offsetY);
+  if (!isFinite(x))
+    x = minX;
+  if (!isFinite(y))
+    y = minY;
+  return {
+    offsetX: Math.max(minX, Math.min(maxX, x)),
+    offsetY: Math.max(minY, Math.min(maxY, y))
+  };
+}
+
 function dragPosition(start, mouseX, mouseY) {
   return {
     x: Math.round(start.x + (mouseX - start.mouseX) / start.scale),
@@ -145,6 +226,38 @@ function rectanglesOverlap(r1, r2) {
          (r1.x + r1.width) > r2.x &&
          r1.y < (r2.y + r2.height) &&
          (r1.y + r1.height) > r2.y;
+}
+
+// Enabled independent outputs that occupy the same layout area. Mirrored
+// outputs intentionally share content, so they are reported separately.
+function findOverlaps(outputs) {
+  var pairs = [];
+  if (!outputs || outputs.length < 2)
+    return pairs;
+  var active = [];
+  for (var i = 0; i < outputs.length; i++) {
+    var output = outputs[i];
+    if (!output || output.active === false || output.disabled || output.mirror)
+      continue;
+    active.push(output);
+  }
+  for (var a = 0; a < active.length; a++) {
+    var first = active[a];
+    var firstRect = getRect(first);
+    for (var b = a + 1; b < active.length; b++) {
+      var second = active[b];
+      var secondRect = getRect(second);
+      if (rectanglesOverlap(firstRect, secondRect)) {
+        pairs.push({
+                     a: first.outputId || first.name || "",
+                     b: second.outputId || second.name || "",
+                     aName: first.name || first.outputId || "",
+                     bName: second.name || second.outputId || ""
+                   });
+      }
+    }
+  }
+  return pairs;
 }
 
 function touches(r1, r2, tolerance) {
@@ -532,7 +645,11 @@ if (typeof module !== "undefined" && module.exports) {
     getRect: getRect,
     computeSceneBounds: computeSceneBounds,
     fitViewport: fitViewport,
+    clampZoom: clampZoom,
+    zoomViewport: zoomViewport,
+    clampPan: clampPan,
     dragPosition: dragPosition,
+    findOverlaps: findOverlaps,
     outputAtPoint: outputAtPoint,
     rectanglesOverlap: rectanglesOverlap,
     touches: touches,

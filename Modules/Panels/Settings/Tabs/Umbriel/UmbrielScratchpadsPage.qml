@@ -8,6 +8,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "Studio.js" as Studio
 import "UmbrielPadLogic.js" as PadLogic
+import "ScratchpadShortcutBridge.js" as ShortcutBridge
 import qs.Commons
 import qs.Services.Compositor
 import qs.Services.UI
@@ -21,7 +22,19 @@ UmbrielStudioPage {
   readonly property var rules: Array.isArray(root.draft.window_rule) ? root.draft.window_rule : []
   readonly property var keybinds: root.draft.keybinds && typeof root.draft.keybinds === "object" && !Array.isArray(root.draft.keybinds)
                                   ? root.draft.keybinds : ({})
-  readonly property var diagnostics: PadLogic.analyzePads(root.draft)
+  readonly property bool profileEditable: typeof ShortcutStudioStore !== "undefined"
+                                          && ShortcutStudioStore.loaded === true
+                                          && ShortcutStudioStore.editable === true
+                                          && Array.isArray(ShortcutStudioStore.rows)
+  readonly property var profileRows: root.profileEditable ? ShortcutStudioStore.rows : []
+  readonly property bool profileBusy: root.profileEditable && ShortcutStudioStore.busy === true
+  readonly property var diagnostics: PadLogic.analyzePads(root.profileEditable
+    ? ({
+        "scratchpad": root.pads,
+        "window_rule": root.rules,
+        "keybinds": ShortcutBridge.rowsToKeybinds(root.profileRows)
+      })
+    : root.draft)
   readonly property var emptyDiagnostics: ({
     "index": -1,
     "name": "",
@@ -70,7 +83,7 @@ UmbrielStudioPage {
 
   readonly property bool padsOwned: root.store.isOwned("scratchpad") || root.store.ownerOf("scratchpad") !== ""
   readonly property bool rulesOwned: root.store.isOwned("window_rule") || root.store.ownerOf("window_rule") !== ""
-  readonly property bool bindsOwned: root.store.isOwned("keybinds")
+  readonly property bool bindsOwned: root.store.isOwned("keybinds") && !root.profileEditable
   readonly property bool liveAvailable: root.store.loaded && !root.store.busy && !root.store.dirty && root.store.error === ""
 
   property bool actionBusy: false
@@ -82,7 +95,8 @@ UmbrielStudioPage {
 
   readonly property bool padsEditable: root.store.loaded && !root.store.busy && !root.padsOwned && !root.actionBusy
   readonly property bool rulesEditable: root.store.loaded && !root.store.busy && !root.rulesOwned && !root.actionBusy
-  readonly property bool bindsEditable: root.store.loaded && !root.store.busy && !root.bindsOwned && !root.actionBusy
+  readonly property bool bindsEditable: root.store.loaded && !root.store.busy && !root.actionBusy
+                                        && (root.profileEditable ? !root.profileBusy : !root.bindsOwned)
 
   property int expandedIndex: -1
   property bool createOpen: false
@@ -200,6 +214,92 @@ UmbrielStudioPage {
       "invalid-app": "studioPads.error-invalid-app"
     };
     return I18n.tr(keys[code] || "studioPads.error-generic");
+  }
+
+  // --- Shortcuts Studio editable profile bridge ----------------------------
+
+  function profilePadInUse(padName) {
+    if (!root.profileEditable || !padName)
+      return false;
+    return ShortcutBridge.hasPadReference(root.profileRows, padName);
+  }
+
+  function profileInUseMessage(padName) {
+    return StudioText.t(
+      "Scratchpad \"" + padName + "\" is used by a shortcut in the editable profile. Review or remove that shortcut in Global Shortcuts before renaming or removing the scratchpad.",
+      "O scratchpad \"" + padName + "\" é usado por um atalho do perfil editável. Revise ou remova esse atalho em Atalhos Globais antes de renomear ou remover o scratchpad."
+    );
+  }
+
+  function profileShortcutLabel(kind, padName) {
+    if (kind === "toggle")
+      return StudioText.t("Show scratchpad: ", "Mostrar scratchpad: ") + padName;
+    return StudioText.t("Move window to scratchpad: ", "Mover janela para scratchpad: ") + padName;
+  }
+
+  function profileConflictOwner(row, fallback) {
+    if (row && typeof row.label === "string" && row.label.trim() !== "")
+      return row.label;
+    if (row && typeof row.action === "string" && row.action !== "")
+      return root.describeAction(row.action);
+    return String((row && row.chord) || fallback || "");
+  }
+
+  function assignProfileShortcut(index, kind, chord) {
+    const area = "shortcut-" + kind;
+    const diag = root.diagnostics[index] || root.emptyDiagnostics;
+    const pad = root.pads[index] || ({});
+    const name = String(pad.name ?? "");
+    if (!name || diag.duplicateName) {
+      root.setNotice(index, area, I18n.tr("studioPads.error-duplicate-name-shortcut"), true);
+      return;
+    }
+    const result = ShortcutBridge.assignShortcut(root.profileRows, name, kind, chord,
+                                                 root.profileShortcutLabel(kind, name));
+    if (!result.ok) {
+      if (result.error === "conflict") {
+        const conflict = result.conflict || ({});
+        root.setNotice(index, area, I18n.tr("studioPads.shortcut-conflict", {
+                                              "chord": String(chord || ""),
+                                              "owner": root.profileConflictOwner(conflict, chord)
+                                            }), true);
+      } else {
+        root.setNotice(index, area, I18n.tr("studioPads.error-invalid-chord"), true);
+      }
+      return;
+    }
+    ShortcutStudioStore.setRows(result.rows);
+    const failure = String(ShortcutStudioStore.error || "");
+    if (failure !== "") {
+      root.setNotice(index, area, failure, true);
+      return;
+    }
+    root.setNotice(index, area, I18n.tr("studioPads.shortcut-assigned", {
+                                          "chord": result.chord
+                                        }), false);
+  }
+
+  function clearProfileShortcut(index, kind) {
+    const area = "shortcut-" + kind;
+    const diag = root.diagnostics[index] || root.emptyDiagnostics;
+    const pad = root.pads[index] || ({});
+    const name = String(pad.name ?? "");
+    if (!name || diag.duplicateName) {
+      root.setNotice(index, area, I18n.tr("studioPads.error-duplicate-name-shortcut"), true);
+      return;
+    }
+    const result = ShortcutBridge.clearShortcut(root.profileRows, name, kind);
+    if (result.removed <= 0) {
+      root.setNotice(index, area, I18n.tr("studioPads.shortcut-none"), false);
+      return;
+    }
+    ShortcutStudioStore.setRows(result.rows);
+    const failure = String(ShortcutStudioStore.error || "");
+    if (failure !== "") {
+      root.setNotice(index, area, failure, true);
+      return;
+    }
+    root.setNotice(index, area, I18n.tr("studioPads.shortcut-cleared"), false);
   }
 
   function openRules() {
@@ -335,6 +435,12 @@ UmbrielStudioPage {
   function renamePad(index, rawName) {
     if (!root.padsEditable)
       return { "ok": false, "error": "owned-pads" };
+    const existingPad = root.pads[index] || ({});
+    const oldPadName = String(existingPad.name ?? "");
+    if (root.profileEditable && oldPadName !== "" && String(rawName ?? "").trim() !== oldPadName
+        && root.profilePadInUse(oldPadName)) {
+      return { "ok": false, "error": "profile-shortcut", "message": root.profileInUseMessage(oldPadName) };
+    }
     const result = PadLogic.renamePad(root.draft, index, rawName);
     if (!result.ok)
       return result;
@@ -344,7 +450,7 @@ UmbrielStudioPage {
       return { "ok": false, "error": "owned-name", "message": root.errorText("owned-name") };
     if (result.changedRules && (root.rulesOwned || root.store.ownerOf("window_rule") !== ""))
       return { "ok": false, "error": "owned-rules" };
-    if (result.changedKeybinds) {
+    if (!root.profileEditable && result.changedKeybinds) {
       const dedicated = PadLogic.dedicatedBindingsForPad(root.keybinds, result.oldName);
       for (let i = 0; i < dedicated.length; i++) {
         if (PadLogic.ownedChordConflict(root.store.ownedKeybinds, dedicated[i].chord) !== "")
@@ -357,7 +463,7 @@ UmbrielStudioPage {
     const changes = [{ "path": "scratchpad", "value": root.padsValue(result.pads) }];
     if (result.changedRules)
       changes.push({ "path": "window_rule", "value": root.rulesValue(result.rules) });
-    if (result.changedKeybinds)
+    if (!root.profileEditable && result.changedKeybinds)
       changes.push({ "path": "keybinds", "value": root.keybindsValue(result.keybinds) });
     const applied = root.applyChanges(changes);
     if (!applied.ok)
@@ -369,7 +475,7 @@ UmbrielStudioPage {
       pieces.push(I18n.tr("studioPads.rename-rules-updated", {
                             "count": String(result.updatedRules)
                           }));
-    if (result.updatedKeybinds > 0)
+    if (!root.profileEditable && result.updatedKeybinds > 0)
       pieces.push(I18n.tr("studioPads.rename-shortcuts-updated", {
                             "count": String(result.updatedKeybinds)
                           }));
@@ -379,11 +485,12 @@ UmbrielStudioPage {
                           });
     if (pieces.length > 0)
       message += " " + pieces.join(" ");
-    const ambiguousCount = result.ambiguousRules.length + result.ambiguousKeybinds.length;
+    const ambiguousKeybindsCount = root.profileEditable ? 0 : result.ambiguousKeybinds.length;
+    const ambiguousCount = result.ambiguousRules.length + ambiguousKeybindsCount;
     if (ambiguousCount > 0)
       message += " " + I18n.tr("studioPads.ambiguous-left", {
                                  "rules": String(result.ambiguousRules.length),
-                                 "shortcuts": String(result.ambiguousKeybinds.length)
+                                 "shortcuts": String(ambiguousKeybindsCount)
                                });
     root.setNotice(index, "rename", message, ambiguousCount > 0);
     return result;
@@ -392,6 +499,13 @@ UmbrielStudioPage {
   function deletePad(index) {
     if (!root.padsEditable) {
       root.pageNotice = root.errorText("owned-pads");
+      root.pageNoticeError = true;
+      return;
+    }
+    const existingPad = root.pads[index] || ({});
+    const oldPadName = String(existingPad.name ?? "");
+    if (root.profileEditable && oldPadName !== "" && root.profilePadInUse(oldPadName)) {
+      root.pageNotice = root.profileInUseMessage(oldPadName);
       root.pageNoticeError = true;
       return;
     }
@@ -411,7 +525,7 @@ UmbrielStudioPage {
       root.pageNoticeError = true;
       return;
     }
-    if (result.changedKeybinds) {
+    if (!root.profileEditable && result.changedKeybinds) {
       const dedicated = PadLogic.dedicatedBindingsForPad(root.keybinds, result.oldName);
       for (let i = 0; i < dedicated.length; i++) {
         if (PadLogic.ownedChordConflict(root.store.ownedKeybinds, dedicated[i].chord) !== "") {
@@ -430,7 +544,7 @@ UmbrielStudioPage {
     const changes = [{ "path": "scratchpad", "value": root.padsValue(result.pads) }];
     if (result.changedRules)
       changes.push({ "path": "window_rule", "value": root.rulesValue(result.rules) });
-    if (result.changedKeybinds)
+    if (!root.profileEditable && result.changedKeybinds)
       changes.push({ "path": "keybinds", "value": root.keybindsValue(result.keybinds) });
     const applied = root.applyChanges(changes);
     if (!applied.ok) {
@@ -448,16 +562,18 @@ UmbrielStudioPage {
     let message = I18n.tr("studioPads.deleted", {
                             "pad": result.oldName
                           });
-    if (result.removedRules > 0 || result.removedKeybinds > 0)
+    const removedKeybinds = root.profileEditable ? 0 : result.removedKeybinds;
+    if (result.removedRules > 0 || removedKeybinds > 0)
       message += " " + I18n.tr("studioPads.delete-cleaned", {
                                  "rules": String(result.removedRules),
-                                 "shortcuts": String(result.removedKeybinds)
+                                 "shortcuts": String(removedKeybinds)
                                });
-    const ambiguousCount = result.ambiguousRules.length + result.ambiguousKeybinds.length;
+    const ambiguousKeybindsCount = root.profileEditable ? 0 : result.ambiguousKeybinds.length;
+    const ambiguousCount = result.ambiguousRules.length + ambiguousKeybindsCount;
     if (ambiguousCount > 0)
       message += " " + I18n.tr("studioPads.ambiguous-left", {
                                  "rules": String(result.ambiguousRules.length),
-                                 "shortcuts": String(result.ambiguousKeybinds.length)
+                                 "shortcuts": String(ambiguousKeybindsCount)
                                });
     root.pageNotice = message;
     root.pageNoticeError = ambiguousCount > 0;
@@ -633,7 +749,14 @@ UmbrielStudioPage {
   function assignShortcut(index, kind, chord) {
     const area = "shortcut-" + kind;
     if (!root.bindsEditable) {
-      root.setNotice(index, area, I18n.tr("studioPads.error-owned-keybinds"), true);
+      root.setNotice(index, area, root.profileEditable
+                                    ? StudioText.t("The shortcuts draft is busy. Try again in a moment.",
+                                                   "O rascunho de atalhos está ocupado. Tente novamente em instantes.")
+                                    : I18n.tr("studioPads.error-owned-keybinds"), true);
+      return;
+    }
+    if (root.profileEditable) {
+      root.assignProfileShortcut(index, kind, chord);
       return;
     }
     const diag = root.diagnostics[index] || root.emptyDiagnostics;
@@ -690,7 +813,14 @@ UmbrielStudioPage {
   function clearShortcut(index, kind) {
     const area = "shortcut-" + kind;
     if (!root.bindsEditable) {
-      root.setNotice(index, area, I18n.tr("studioPads.error-owned-keybinds"), true);
+      root.setNotice(index, area, root.profileEditable
+                                    ? StudioText.t("The shortcuts draft is busy. Try again in a moment.",
+                                                   "O rascunho de atalhos está ocupado. Tente novamente em instantes.")
+                                    : I18n.tr("studioPads.error-owned-keybinds"), true);
+      return;
+    }
+    if (root.profileEditable) {
+      root.clearProfileShortcut(index, kind);
       return;
     }
     const diag = root.diagnostics[index] || root.emptyDiagnostics;
@@ -983,6 +1113,17 @@ UmbrielStudioPage {
     text: I18n.tr("studioPads.pads-owned-note")
     pointSize: Style.fontSizeS
     color: HydraColor.mError
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
+  }
+
+  NText {
+    visible: root.profileEditable
+    Layout.fillWidth: true
+    text: StudioText.t("Shortcut changes stay in the Shortcuts Studio draft; review them in Global Shortcuts.",
+                       "Alterações de atalhos ficam no rascunho do Shortcuts Studio; revise em Atalhos Globais.")
+    pointSize: Style.fontSizeS
+    color: HydraColor.mTertiary
     wrapMode: Text.WordWrap
     elide: Text.ElideNone
   }

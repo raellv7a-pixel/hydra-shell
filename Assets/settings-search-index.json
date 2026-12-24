@@ -1111,7 +1111,18 @@
     "widget": "NComboBox",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 0,
+    "subTab": 5,
+    "group": "brightness",
+    "subTabLabel": "common.brightness",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.brightness-section-general",
+    "descriptionKey": "panels.display.brightness-section-general-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 5,
     "group": "brightness",
     "subTabLabel": "common.brightness",
     "sectionLabel": "settings.sidebar.media"
@@ -1122,7 +1133,7 @@
     "widget": "NSpinBox",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 0,
+    "subTab": 5,
     "group": "brightness",
     "subTabLabel": "common.brightness",
     "sectionLabel": "settings.sidebar.media"
@@ -1133,7 +1144,7 @@
     "widget": "NToggle",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 0,
+    "subTab": 5,
     "group": "brightness",
     "subTabLabel": "common.brightness",
     "sectionLabel": "settings.sidebar.media"
@@ -1144,9 +1155,108 @@
     "widget": "NToggle",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 0,
+    "subTab": 5,
     "group": "brightness",
     "subTabLabel": "common.brightness",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.overview-selected-title",
+    "descriptionKey": "panels.display.overview-selected-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 0,
+    "group": "overview",
+    "subTabLabel": "panels.display.overview-title",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.overview-outputs-title",
+    "descriptionKey": "panels.display.overview-outputs-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 0,
+    "group": "overview",
+    "subTabLabel": "panels.display.overview-title",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.overview-spaces-title",
+    "descriptionKey": "panels.display.overview-spaces-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 0,
+    "group": "overview",
+    "subTabLabel": "panels.display.overview-title",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.profiles-layout-title",
+    "descriptionKey": "panels.display.profiles-layout-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 2,
+    "group": "profiles",
+    "subTabLabel": "panels.display.profiles-title",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.profiles-layout-select-label",
+    "descriptionKey": "panels.display.profiles-layout-select-description",
+    "widget": "NComboBox",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 2,
+    "group": "profiles",
+    "subTabLabel": "panels.display.profiles-title",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.profiles-layout-name-label",
+    "descriptionKey": "panels.display.profiles-layout-save-description",
+    "widget": "NTextInput",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 2,
+    "group": "profiles",
+    "subTabLabel": "panels.display.profiles-title",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.presets-title",
+    "descriptionKey": "panels.display.presets-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 2,
+    "group": "profiles",
+    "subTabLabel": "panels.display.profiles-title",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.presets-select-label",
+    "descriptionKey": "panels.display.presets-select-description",
+    "widget": "NComboBox",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 2,
+    "group": "profiles",
+    "subTabLabel": "panels.display.profiles-title",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.presets-name-label",
+    "descriptionKey": "panels.display.presets-save-description",
+    "widget": "NTextInput",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 2,
+    "group": "profiles",
+    "subTabLabel": "panels.display.profiles-title",
     "sectionLabel": "settings.sidebar.media"
   },
   {
@@ -1155,7 +1265,7 @@
     "widget": "NToggle",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 2,
+    "subTab": 1,
     "group": "layout",
     "subTabLabel": "panels.display.monitor-layout-group",
     "sectionLabel": "settings.sidebar.media"
@@ -1166,7 +1276,7 @@
     "widget": "NComboBox",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 2,
+    "subTab": 1,
     "group": "layout",
     "subTabLabel": "panels.display.monitor-layout-group",
     "sectionLabel": "settings.sidebar.media"
@@ -1177,7 +1287,7 @@
     "widget": "NComboBox",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 2,
+    "subTab": 1,
     "group": "layout",
     "subTabLabel": "panels.display.monitor-layout-group",
     "sectionLabel": "settings.sidebar.media"
@@ -1188,7 +1298,7 @@
     "widget": "NComboBox",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 2,
+    "subTab": 1,
     "group": "layout",
     "subTabLabel": "panels.display.monitor-layout-group",
     "sectionLabel": "settings.sidebar.media"
@@ -1199,29 +1309,7 @@
     "widget": "NComboBox",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 2,
-    "group": "layout",
-    "subTabLabel": "panels.display.monitor-layout-group",
-    "sectionLabel": "settings.sidebar.media"
-  },
-  {
-    "labelKey": "panels.display.monitor-layout-x-label",
-    "descriptionKey": null,
-    "widget": "NValueSlider",
-    "tab": 30,
-    "tabLabel": "panels.display.title",
-    "subTab": 2,
-    "group": "layout",
-    "subTabLabel": "panels.display.monitor-layout-group",
-    "sectionLabel": "settings.sidebar.media"
-  },
-  {
-    "labelKey": "panels.display.monitor-layout-y-label",
-    "descriptionKey": null,
-    "widget": "NValueSlider",
-    "tab": 30,
-    "tabLabel": "panels.display.title",
-    "subTab": 2,
+    "subTab": 1,
     "group": "layout",
     "subTabLabel": "panels.display.monitor-layout-group",
     "sectionLabel": "settings.sidebar.media"
@@ -1232,7 +1320,18 @@
     "widget": "NToggle",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 1,
+    "subTab": 6,
+    "group": "night-light",
+    "subTabLabel": "common.night-light",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.night-light-temperature-label",
+    "descriptionKey": "panels.display.night-light-temperature-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 6,
     "group": "night-light",
     "subTabLabel": "common.night-light",
     "sectionLabel": "settings.sidebar.media"
@@ -1243,7 +1342,7 @@
     "widget": "NLabel",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 1,
+    "subTab": 6,
     "group": "night-light",
     "subTabLabel": "common.night-light",
     "sectionLabel": "settings.sidebar.media"
@@ -1254,7 +1353,7 @@
     "widget": "NLabel",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 1,
+    "subTab": 6,
     "group": "night-light",
     "subTabLabel": "common.night-light",
     "sectionLabel": "settings.sidebar.media"
@@ -1265,7 +1364,7 @@
     "widget": "NToggle",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 1,
+    "subTab": 6,
     "group": "night-light",
     "subTabLabel": "common.night-light",
     "sectionLabel": "settings.sidebar.media"
@@ -1276,9 +1375,42 @@
     "widget": "NToggle",
     "tab": 30,
     "tabLabel": "panels.display.title",
-    "subTab": 1,
+    "subTab": 6,
     "group": "night-light",
     "subTabLabel": "common.night-light",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.routing-summary-title",
+    "descriptionKey": "panels.display.routing-summary-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 4,
+    "group": "routing",
+    "subTabLabel": "panels.display.routing-title",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.routing-multi-title",
+    "descriptionKey": "panels.display.routing-multi-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 4,
+    "group": "routing",
+    "subTabLabel": "panels.display.routing-title",
+    "sectionLabel": "settings.sidebar.media"
+  },
+  {
+    "labelKey": "panels.display.routing-single-title",
+    "descriptionKey": "panels.display.routing-single-description",
+    "widget": "NSettingsSection",
+    "tab": 30,
+    "tabLabel": "panels.display.title",
+    "subTab": 4,
+    "group": "routing",
+    "subTabLabel": "panels.display.routing-title",
     "sectionLabel": "settings.sidebar.media"
   },
   {
@@ -3222,6 +3354,18 @@
     "sectionLabel": "panels.system.title"
   },
   {
+    "labelKey": "panels.umbriel.keybind-search",
+    "descriptionKey": null,
+    "widget": "UmbrielSearchField",
+    "tab": 22,
+    "tabLabel": "settings.sidebar.global",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.shortcuts",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
     "labelKey": "studioConsent.capture-title",
     "descriptionKey": "studioConsent.capture-desc",
     "widget": "NSettingsSection",
@@ -4578,162 +4722,6 @@
     ]
   },
   {
-    "labelKey": "panels.umbriel.keybind-search",
-    "descriptionKey": null,
-    "widget": "UmbrielSearchField",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.keybind-description-label",
-    "descriptionKey": null,
-    "widget": "NTextInput",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.keybind-chord-label",
-    "descriptionKey": null,
-    "widget": "NTextInput",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.keybind-type-label",
-    "descriptionKey": null,
-    "widget": "NComboBox",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.keybind-hydra-function-label",
-    "descriptionKey": null,
-    "widget": "NComboBox",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.keybind-command-label",
-    "descriptionKey": null,
-    "widget": "NTextInput",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.keybind-release-submap.release-label",
-    "descriptionKey": null,
-    "widget": "UmbrielActionPicker",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.keybind-release-submap.binding-submap-label",
-    "descriptionKey": "panels.umbriel.keybind-release-submap.binding-submap-description",
-    "widget": "NTextInput",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.keybind-repeat-label",
-    "descriptionKey": null,
-    "widget": "NCheckbox",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.keybind-locked-label",
-    "descriptionKey": null,
-    "widget": "NCheckbox",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.keybind-inhibited-label",
-    "descriptionKey": null,
-    "widget": "NCheckbox",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.keybind-cooldown-label",
-    "descriptionKey": null,
-    "widget": "NTextInput",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "panels.umbriel.keybind-form.label",
-    "descriptionKey": "panels.umbriel.keybind-form.description",
-    "widget": "NToggle",
-    "tab": 22,
-    "tabLabel": "settings.sidebar.global",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.shortcuts",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
     "labelKey": "settings.sidebar.custom",
     "descriptionKey": null,
     "widget": "",
@@ -5516,42 +5504,6 @@
     ]
   },
   {
-    "labelKey": "studioRules.rule-action-output-label",
-    "descriptionKey": "studioRules.rule-action-output-description",
-    "widget": "UmbrielOutputPicker",
-    "tab": 16,
-    "tabLabel": "studio.tab-rules",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.windows",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "studioRules.rule-action-workspace-label",
-    "descriptionKey": "studioRules.rule-action-workspace-description",
-    "widget": "NComboBox",
-    "tab": 16,
-    "tabLabel": "studio.tab-rules",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.windows",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
-    "labelKey": "studioRules.rule-action-scratchpad-label",
-    "descriptionKey": "studioRules.rule-action-scratchpad-description",
-    "widget": "NComboBox",
-    "tab": 16,
-    "tabLabel": "studio.tab-rules",
-    "subTab": null,
-    "sectionLabel": "settings.sidebar.windows",
-    "visibleWhen": [
-      "CompositorService.isUmbriel"
-    ]
-  },
-  {
     "labelKey": "studioRules.rule-action-opacity-toggle",
     "descriptionKey": "studioRules.rule-action-opacity-toggle-description",
     "widget": "NToggle",
@@ -5591,6 +5543,42 @@
     "labelKey": "studioRules.rule-action-block-capture",
     "descriptionKey": "studioRules.rule-action-block-capture-description",
     "widget": "NToggle",
+    "tab": 16,
+    "tabLabel": "studio.tab-rules",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.windows",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioRules.rule-action-output-label",
+    "descriptionKey": "studioRules.rule-action-output-description",
+    "widget": "UmbrielOutputPicker",
+    "tab": 16,
+    "tabLabel": "studio.tab-rules",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.windows",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioRules.rule-action-workspace-label",
+    "descriptionKey": "studioRules.rule-action-workspace-description",
+    "widget": "NComboBox",
+    "tab": 16,
+    "tabLabel": "studio.tab-rules",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.windows",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioRules.rule-action-scratchpad-label",
+    "descriptionKey": "studioRules.rule-action-scratchpad-description",
+    "widget": "NComboBox",
     "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,
@@ -5709,7 +5697,7 @@
   },
   {
     "labelKey": "studioRules.rules-title",
-    "descriptionKey": "studioRules.rules-description",
+    "descriptionKey": null,
     "widget": "NSettingsSection",
     "tab": 16,
     "tabLabel": "studio.tab-rules",
@@ -5855,6 +5843,18 @@
     "labelKey": "studioRules.target-search-label",
     "descriptionKey": null,
     "widget": "UmbrielSearchField",
+    "tab": 16,
+    "tabLabel": "studio.tab-rules",
+    "subTab": null,
+    "sectionLabel": "settings.sidebar.windows",
+    "visibleWhen": [
+      "CompositorService.isUmbriel"
+    ]
+  },
+  {
+    "labelKey": "studioRules.target-manual-label",
+    "descriptionKey": null,
+    "widget": "NTextInput",
     "tab": 16,
     "tabLabel": "studio.tab-rules",
     "subTab": null,

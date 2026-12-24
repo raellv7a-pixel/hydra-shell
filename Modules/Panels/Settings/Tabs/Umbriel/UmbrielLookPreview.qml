@@ -217,40 +217,9 @@ NSettingsSection {
       Accessible.role: Accessible.Grouping
       Accessible.name: I18n.tr("studioLook.previewLabel")
 
-      Rectangle {
-        readonly property real diameter: Math.max(0, Math.min(stage.width * 0.34, stage.height * 0.82))
-
-        x: Math.round(stage.width * 0.06)
-        y: Math.round(stage.height * 0.08)
-        width: diameter
-        height: diameter
-        radius: diameter / 2
-        color: HydraColor.blend(HydraColor.mSurfaceContainerLow, HydraColor.mPrimaryContainer, 0.72)
-        Accessible.ignored: true
-      }
-
-      Rectangle {
-        readonly property real diameter: Math.max(0, Math.min(stage.width * 0.3, stage.height * 0.68))
-
-        x: Math.round(stage.width - width - stage.width * 0.07)
-        y: Math.round(stage.height - height - stage.height * 0.09)
-        width: diameter
-        height: diameter
-        radius: diameter / 2
-        color: HydraColor.blend(HydraColor.mSurfaceContainerLow, HydraColor.mSecondaryContainer, 0.8)
-        Accessible.ignored: true
-      }
-
-      Rectangle {
-        readonly property real diameter: Math.max(0, Math.min(stage.width * 0.2, stage.height * 0.42))
-
-        x: Math.round(stage.width * 0.42)
-        y: Math.round(stage.height * 0.12)
-        width: diameter
-        height: diameter
-        radius: diameter / 2
-        color: HydraColor.blend(HydraColor.mSurfaceContainerLow, HydraColor.mTertiaryContainer, 0.7)
-        Accessible.ignored: true
+      NGravityStarsBackground {
+        anchors.fill: parent
+        cornerRadius: stage.radius
       }
 
       UmbrielLookWindow {

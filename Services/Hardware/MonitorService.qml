@@ -61,6 +61,71 @@ Singleton {
     // Verify full geometry, scales and modes before asking the user to keep the layout.
     return MonitorGeometry.layoutsMatch(expected, actual);
   }
+  function triggerReason(text, code) {
+    var lines = String(text || "").trim().split("\n");
+    var reason = "";
+    for (var i = lines.length - 1; i >= 0; i--) {
+      var line = lines[i].trim();
+      if (line !== "") {
+        reason = line;
+        break;
+      }
+    }
+    if (reason.indexOf("ValueError: ") === 0)
+      reason = reason.substring("ValueError: ".length);
+    if (reason.length > 180)
+      reason = reason.substring(0, 177) + "…";
+    return reason !== "" ? reason : I18n.tr("panels.umbriel.output-studio.toast-process-exit", { "code": String(code) });
+  }
+  function mismatchFieldLabel(field) {
+    var keys = {
+      "mode": "verify-field-mode",
+      "scale": "verify-field-scale",
+      "position": "verify-field-position",
+      "transform": "verify-field-transform",
+      "mirror": "verify-field-mirror"
+    };
+    var key = keys[field];
+    return key ? I18n.tr("panels.umbriel.output-studio." + key) : String(field);
+  }
+  function mismatchDetails(expected, actual) {
+    return root.activeBackend().mismatchDetails(expected, actual) || [];
+  }
+  function mismatchToastBody(details, rollbackCheck) {
+    if (!details || details.length === 0)
+      return "";
+    var detail = details[0];
+    var body = "";
+    if (detail.field === "missing")
+      body = I18n.tr("panels.umbriel.output-studio." + (rollbackCheck ? "toast-rollback-verify-missing" : "toast-apply-incomplete-missing"), { "output": detail.output });
+    else if (detail.field === "extra")
+      body = I18n.tr("panels.umbriel.output-studio." + (rollbackCheck ? "toast-rollback-verify-extra" : "toast-apply-incomplete-extra"), { "output": detail.output });
+    else
+      body = I18n.tr("panels.umbriel.output-studio." + (rollbackCheck ? "toast-rollback-verify-detail" : "toast-apply-incomplete-detail"), {
+        "output": detail.output,
+        "field": root.mismatchFieldLabel(detail.field),
+        "expected": String(detail.expected),
+        "actual": String(detail.actual)
+      });
+    if (details.length > 1)
+      body += I18n.tr("panels.umbriel.output-studio.toast-verify-more", { "count": String(details.length - 1) });
+    return body;
+  }
+  function verificationBody(code, res, errorText, details, rollbackCheck) {
+    var prefix = rollbackCheck ? "panels.umbriel.output-studio.toast-rollback-verify-" : "panels.umbriel.output-studio.toast-apply-incomplete-";
+    if (code !== 0) {
+      return I18n.tr(prefix + "fetch-failed", {
+        "code": String(code),
+        "reason": root.triggerReason(errorText, code)
+      });
+    }
+    if (!res || !res.outputs) {
+      var parseReason = (res && res.error) ? String(res.error) : I18n.tr("panels.umbriel.output-studio.toast-snapshot-parse-failed");
+      return I18n.tr(prefix + "parse-failed", { "reason": parseReason });
+    }
+    var body = root.mismatchToastBody(details, rollbackCheck);
+    return body !== "" ? body : I18n.tr(prefix + (rollbackCheck ? "failed-body" : "body"));
+  }
   function startApply(outputs, tx) {
     var activeCount = outputs.filter(function (output) {
       return output && output.active !== false && !output.disabled;
@@ -122,6 +187,7 @@ Singleton {
     id: snapshotProc
     property int activeTx: 0
     stdout: StdioCollector {}
+    stderr: StdioCollector { id: snapshotError }
     onExited: code => {
       if (activeTx !== root.transactionId || root.transactionState !== "preparing") {
         Logger.w("MonitorService", "Ignoring stale pre-apply snapshot callback for tx " + activeTx);
@@ -129,17 +195,28 @@ Singleton {
       }
       if (code !== 0) {
         root.transactionState = "idle";
-        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-error-title"), I18n.tr("panels.umbriel.output-studio.toast-snapshot-failed"));
+        var snapshotReason = root.triggerReason(snapshotError.text, code);
+        Logger.e("MonitorService", "Snapshot capture failed with exit code " + code + ": " + snapshotReason);
+        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-error-title"), I18n.tr("panels.umbriel.output-studio.toast-snapshot-failed-detail", {
+          "code": String(code),
+          "reason": snapshotReason
+        }));
         return;
       }
 
       var res = root.activeBackend().parseOutputs(snapshotProc.stdout.text);
       if (!res || !res.outputs) {
         root.transactionState = "idle";
-        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-error-title"), I18n.tr("panels.umbriel.output-studio.toast-snapshot-parse-failed"));
+        var snapshotParseReason = (res && res.error) ? String(res.error) : I18n.tr("panels.umbriel.output-studio.toast-snapshot-parse-failed");
+        Logger.e("MonitorService", "Snapshot parse failed: " + snapshotParseReason);
+        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-error-title"), I18n.tr("panels.umbriel.output-studio.toast-snapshot-parse-failed-detail", {
+          "reason": snapshotParseReason
+        }));
         return;
       }
       if (!root.outputsMatch(root.originalOutputs, res.outputs)) {
+        var changedDetails = root.mismatchDetails(root.originalOutputs, res.outputs);
+        Logger.w("MonitorService", "Display state changed before apply: " + JSON.stringify(changedDetails));
         root.replaceOutputs(res.outputs);
         root.transactionState = "idle";
         ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-layout-changed-title"), I18n.tr("panels.umbriel.output-studio.toast-layout-changed-body"));
@@ -154,6 +231,7 @@ Singleton {
   Process {
     id: applyProc
     property int activeTx: 0
+    stderr: StdioCollector { id: applyError }
     onExited: code => {
       if (activeTx !== root.transactionId) {
         Logger.w("MonitorService", "Ignoring stale apply callback for tx " + activeTx);
@@ -170,8 +248,11 @@ Singleton {
                           command: cmd
                         });
       } else {
-        Logger.e("MonitorService", "Apply process failed with exit code " + code + ". Rolling back.");
-        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-apply-failed-title"), I18n.tr("panels.umbriel.output-studio.toast-apply-failed-body"));
+        var applyReason = root.triggerReason(applyError.text, code);
+        Logger.e("MonitorService", "Apply process failed with exit code " + code + ": " + applyReason + ". Rolling back.");
+        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-apply-failed-title"), I18n.tr("panels.umbriel.output-studio.toast-apply-failed-detail", {
+          "reason": applyReason
+        }));
         root.rollback();
       }
     }
@@ -181,6 +262,7 @@ Singleton {
     id: verifyProc
     property int activeTx: 0
     stdout: StdioCollector {}
+    stderr: StdioCollector { id: verifyError }
     onExited: code => {
       if (activeTx !== root.transactionId) {
         Logger.w("MonitorService", "Ignoring stale verify callback for tx " + activeTx);
@@ -205,16 +287,21 @@ Singleton {
         return;
       }
 
+      var details = (res && res.outputs) ? root.mismatchDetails(expected, res.outputs) : [];
+      var failureBody = root.verificationBody(code, res, verifyError.text, details, isRollbackCheck);
+      var failureDetail = code !== 0 ? "exit=" + code + " stderr=" + verifyError.text.trim()
+                          : (!res || !res.outputs ? "parse=" + (res && res.error ? res.error : "empty response")
+                             : "details=" + JSON.stringify(details));
       if (isRollbackCheck) {
         root.verifyingRollback = false;
         root.transactionState = "rollback_failed";
-        Logger.e("MonitorService", "Rollback verification failed. Snapshot retained.");
-        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-rollback-failed-title"), I18n.tr("panels.umbriel.output-studio.toast-rollback-verify-failed-body"));
+        Logger.e("MonitorService", "Rollback verification failed. Snapshot retained. " + failureDetail);
+        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-rollback-failed-title"), failureBody);
         return;
       }
 
-      Logger.e("MonitorService", "Output verification failed. Triggering rollback.");
-      ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-apply-incomplete-title"), I18n.tr("panels.umbriel.output-studio.toast-apply-incomplete-body"));
+      Logger.e("MonitorService", "Output verification failed. Triggering rollback. " + failureDetail);
+      ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-apply-incomplete-title"), failureBody);
       root.rollback();
     }
   }
@@ -222,6 +309,7 @@ Singleton {
   Process {
     id: rollbackProc
     property int activeTx: 0
+    stderr: StdioCollector { id: rollbackError }
     onExited: code => {
       if (activeTx !== root.transactionId) {
         Logger.w("MonitorService", "Ignoring stale rollback callback for tx " + activeTx);
@@ -240,8 +328,11 @@ Singleton {
       } else {
         root.verifyingRollback = false;
         root.transactionState = "rollback_failed";
-        Logger.e("MonitorService", "Rollback execution failed with exit code " + code + ". Snapshot retained.");
-        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-rollback-failed-title"), I18n.tr("panels.umbriel.output-studio.toast-rollback-exec-failed-body"));
+        var rollbackReason = root.triggerReason(rollbackError.text, code);
+        Logger.e("MonitorService", "Rollback execution failed with exit code " + code + ": " + rollbackReason + ". Snapshot retained.");
+        ToastService.showError(I18n.tr("panels.umbriel.output-studio.toast-rollback-failed-title"), I18n.tr("panels.umbriel.output-studio.toast-rollback-exec-failed-detail", {
+          "reason": rollbackReason
+        }));
       }
     }
   }
