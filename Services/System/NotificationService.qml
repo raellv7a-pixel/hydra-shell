@@ -27,13 +27,83 @@ Singleton {
   // Volatile property that doesn't persist to settings (similar to hydraPerformanceMode)
   property bool doNotDisturb: false
 
+  // Expanded app groups for the grouped control center dashboard.
+  // Null prototype so arbitrary app keys ("constructor", "__proto__", ...)
+  // never collide with Object.prototype. Replaced as a whole object so
+  // bindings and list sync observe changes.
+  property var expandedAppKeys: Object.create(null)
+
+  function normalizeAppKey(appName) {
+    const value = String(appName || "").trim().toLowerCase();
+    return value !== "" ? value : "unknown";
+  }
+
+  function notificationAppKey(entry) {
+    if (!entry)
+      return "unknown";
+    const desktopEntry = String(entry.desktopEntry || "").trim();
+    const appKey = String(entry.appKey || "").trim();
+    const appName = String(entry.appName || "").trim();
+    return normalizeAppKey(desktopEntry !== "" ? desktopEntry : (appKey !== "" ? appKey : appName));
+  }
+
+  function isNotificationAppExpanded(appKey) {
+    const key = String(appKey || "");
+    const current = root.expandedAppKeys;
+    if (key === "" || !current)
+      return false;
+    return Object.prototype.hasOwnProperty.call(current, key) && Boolean(current[key]);
+  }
+
+  function setNotificationAppExpanded(appKey, expanded) {
+    const key = String(appKey || "");
+    if (key === "")
+      return;
+    const current = root.expandedAppKeys;
+    if (root.isNotificationAppExpanded(key) === Boolean(expanded))
+      return;
+    const next = Object.create(null);
+    if (current) {
+      for (const existingKey in current) {
+        if (existingKey !== key && Object.prototype.hasOwnProperty.call(current, existingKey))
+          next[existingKey] = current[existingKey];
+      }
+    }
+    if (expanded)
+      next[key] = true;
+    root.expandedAppKeys = next;
+  }
+
+  function toggleNotificationAppExpanded(appKey) {
+    root.setNotificationAppExpanded(appKey, !root.isNotificationAppExpanded(appKey));
+  }
+
+  // Android SystemUI GroupExpansionManagerImpl equivalent: folding a group
+  // when its last remaining child leaves, never on replacement/update.
+  function clearAppExpansionIfEmpty(appKey) {
+    const key = String(appKey || "");
+    if (key === "")
+      return;
+    for (let i = 0; i < historyModel.count; i++) {
+      const entry = historyModel.get(i);
+      if (entry && notificationAppKey(entry) === key)
+        return;
+    }
+    setNotificationAppExpanded(key, false);
+  }
+
   // Models
   property ListModel popupModel: ListModel {}
   property ListModel historyModel: ListModel {}
+  signal historyEntryUpdated()
 
   // Internal state
   property var popupState: ({}) // Maps internal ID to {notification, watcher, cachedActions, metadata}
   property var quickshellIdToInternalId: ({})
+  property var imageRequestTokens: ({})
+  property var quietImageHolds: ({})
+  property var pendingHistoryData: ({})
+  property int historyGeneration: 0
 
   // Rate limiting for notification sounds (minimum 100ms between sounds)
   property var lastSoundTime: 0
@@ -75,7 +145,7 @@ Singleton {
         updateNotificationFromObject(targetDataId);
       }
       function onImageChanged() {
-        updateNotificationFromObject(targetDataId);
+        updateNotificationFromObject(targetDataId, true);
       }
       function onActionsChanged() {
         updateNotificationFromObject(targetDataId);
@@ -138,38 +208,55 @@ Singleton {
   // Main handler
   function handleNotification(notification) {
     const quickshellId = notification.id;
-    const data = createData(notification);
+    const mappedInternalId = quickshellIdToInternalId[quickshellId] || "";
+    if (mappedInternalId !== "" && !hasNotificationEntry(mappedInternalId))
+      return;
 
+    const existingInternalId = mappedInternalId;
+    const data = createData(notification, existingInternalId || null);
     const ruleAction = NotificationRulesService.evaluate(data.appName, data.summary, data.body);
     if (ruleAction === "block")
       return;
-    if (ruleAction === "hide") {
-      trySaveToHistory(data, notification);
-      return;
+
+    const quiet = ruleAction === "hide" || root.doNotDisturb || PowerProfileService.hydraPerformanceMode;
+    let hasActivePopup = false;
+    let hasHistoryTarget = false;
+
+    if (existingInternalId !== "") {
+      if (updateHistoryEntry(data))
+        hasHistoryTarget = true;
+      if (findPopupIndex(existingInternalId) >= 0) {
+        updatePopup(existingInternalId, notification, data);
+        hasActivePopup = true;
+      }
+    } else {
+      quickshellIdToInternalId[quickshellId] = data.id;
+      hasHistoryTarget = trySaveToHistory(data, notification);
+      if (!quiet) {
+        const duplicateId = findDuplicateNotification(data);
+        if (duplicateId)
+          removePopup(duplicateId);
+
+        addPopup(quickshellId, notification, data);
+        hasActivePopup = true;
+        if (ruleAction !== "mute")
+          playNotificationSound(data.urgency, data.appName);
+      }
     }
 
-    trySaveToHistory(data, notification);
-
-    if (root.doNotDisturb || PowerProfileService.hydraPerformanceMode)
+    if (!hasActivePopup && !hasHistoryTarget)
       return;
 
-    // Check if this is a replacement notification
-    const existingInternalId = quickshellIdToInternalId[quickshellId];
-    if (existingInternalId && popupState[existingInternalId]) {
-      updatePopup(existingInternalId, notification, data);
-      return;
-    }
+    const holdNotification = hasActivePopup ? null : notification;
+    queueImage(extractNotificationImage(notification), data.id, holdNotification);
+  }
 
-    // Check for duplicate content
-    const duplicateId = findDuplicateNotification(data);
-    if (duplicateId) {
-      removePopup(duplicateId);
-    }
-
-    // Add new notification
-    addPopup(quickshellId, notification, data);
-    if (ruleAction !== "mute")
-      playNotificationSound(data.urgency, data.appName);
+  function hasNotificationEntry(internalId) {
+    if (findPopupIndex(internalId) >= 0)
+      return true;
+    if (findHistoryIndex(internalId) >= 0)
+      return true;
+    return Boolean(pendingHistoryData[internalId]);
   }
 
   function playNotificationSound(urgency, appName) {
@@ -266,15 +353,7 @@ Singleton {
     return defaultSoundFile;
   }
 
-  function updatePopup(internalId, notification, data) {
-    const index = findPopupIndex(internalId);
-    if (index < 0)
-      return;
-    const existing = popupModel.get(index);
-    const oldTimestamp = existing.timestamp;
-    const oldProgress = existing.progress;
-
-    // Update properties (keeping original timestamp and progress)
+  function applyPopupData(index, data) {
     popupModel.setProperty(index, "summary", data.summary);
     popupModel.setProperty(index, "summaryMarkdown", data.summaryMarkdown);
     popupModel.setProperty(index, "body", data.body);
@@ -282,40 +361,113 @@ Singleton {
     popupModel.setProperty(index, "appName", data.appName);
     popupModel.setProperty(index, "urgency", data.urgency);
     popupModel.setProperty(index, "expireTimeout", data.expireTimeout);
+    popupModel.setProperty(index, "appKey", data.appKey);
+    popupModel.setProperty(index, "desktopEntry", data.desktopEntry);
+    popupModel.setProperty(index, "appIcon", data.appIcon);
+    popupModel.setProperty(index, "avatarImage", data.avatarImage);
     popupModel.setProperty(index, "originalImage", data.originalImage);
     popupModel.setProperty(index, "cachedImage", data.cachedImage);
     popupModel.setProperty(index, "actionsJson", data.actionsJson);
-    popupModel.setProperty(index, "timestamp", oldTimestamp);
-    popupModel.setProperty(index, "progress", oldProgress);
+  }
 
-    // Update stored notification object
-    const notifData = popupState[internalId];
-    notifData.notification = notification;
+  function applyHistoryData(index, data) {
+    historyModel.setProperty(index, "summary", data.summary);
+    historyModel.setProperty(index, "summaryMarkdown", data.summaryMarkdown);
+    historyModel.setProperty(index, "body", data.body);
+    historyModel.setProperty(index, "bodyMarkdown", data.bodyMarkdown);
+    historyModel.setProperty(index, "appName", data.appName);
+    historyModel.setProperty(index, "appKey", data.appKey);
+    historyModel.setProperty(index, "desktopEntry", data.desktopEntry);
+    historyModel.setProperty(index, "appIcon", data.appIcon);
+    historyModel.setProperty(index, "avatarImage", data.avatarImage);
+    historyModel.setProperty(index, "urgency", data.urgency);
+    historyModel.setProperty(index, "originalImage", data.originalImage);
+    historyModel.setProperty(index, "cachedImage", data.cachedImage);
+    historyModel.setProperty(index, "actionsJson", data.actionsJson);
+    historyModel.setProperty(index, "originalId", data.originalId);
+  }
 
-    // Deep copy actions to preserve them even if QML object clears list
-    var safeActions = [];
-    if (notification.actions) {
+  function applyHistoryFields(target, data) {
+    target.summary = data.summary;
+    target.summaryMarkdown = data.summaryMarkdown;
+    target.body = data.body;
+    target.bodyMarkdown = data.bodyMarkdown;
+    target.appName = data.appName;
+    target.appKey = data.appKey;
+    target.desktopEntry = data.desktopEntry;
+    target.appIcon = data.appIcon;
+    target.avatarImage = data.avatarImage;
+    target.urgency = data.urgency;
+    target.originalImage = data.originalImage;
+    target.cachedImage = data.cachedImage;
+    target.actionsJson = data.actionsJson;
+    target.originalId = data.originalId;
+  }
+
+  function snapshotActions(notification) {
+    var actions = [];
+    if (notification && notification.actions) {
       for (var i = 0; i < notification.actions.length; i++) {
-        safeActions.push({
-                           "identifier": notification.actions[i].identifier,
-                           "actionObject": notification.actions[i]
-                         });
+        actions.push({
+                       "identifier": notification.actions[i].identifier,
+                       "actionObject": notification.actions[i]
+                     });
       }
     }
-    notifData.cachedActions = safeActions;
-    notifData.metadata.originalId = data.originalId;
+    return actions;
+  }
 
-    notification.tracked = true;
+  function updatePopup(internalId, notification, data) {
+    const notifData = popupState[internalId];
+    if (!notifData || notifData.dismissed)
+      return;
+
+    if (notifData.data && notifData.data.timestamp)
+      data.timestamp = notifData.data.timestamp;
+
+    const index = findPopupIndex(internalId);
+    if (index >= 0)
+      applyPopupData(index, data);
+
+    notifData.data = data;
+
+    if (notifData.notification && notifData.onClosed) {
+      try {
+        notifData.notification.closed.disconnect(notifData.onClosed);
+      } catch (e) {}
+    }
 
     function onClosed() {
+      const current = popupState[internalId];
+      if (!current || current.notification !== notification)
+        return;
       dismissPopup(internalId);
     }
-    notification.closed.connect(onClosed);
-    notifData.onClosed = onClosed;
 
-    // Update metadata
+    if (notifData.watcher) {
+      notifData.watcher.targetNotification = notification;
+      notifData.watcher.targetDataId = internalId;
+    } else {
+      notifData.watcher = notificationWatcherComponent.createObject(root, {
+        "targetNotification": notification,
+        "targetDataId": internalId
+      });
+    }
+
+    notifData.notification = notification;
+    notifData.cachedActions = snapshotActions(notification);
+    notifData.onClosed = onClosed;
+    notification.closed.connect(onClosed);
+    notification.tracked = true;
+
+    notifData.metadata.originalId = data.originalId;
     notifData.metadata.urgency = data.urgency;
     notifData.metadata.duration = calculateDuration(data);
+    notifData.metadata.timestamp = Date.now();
+    if (notifData.metadata.paused)
+      notifData.metadata.pauseTime = Date.now();
+    if (index >= 0)
+      popupModel.setProperty(index, "progress", 1.0);
   }
 
   function addPopup(quickshellId, notification, data) {
@@ -328,26 +480,14 @@ Singleton {
                                                                 "targetDataId": data.id
                                                               });
 
-    // Deep copy actions
-    var safeActions = [];
-    if (notification.actions) {
-      for (var i = 0; i < notification.actions.length; i++) {
-        safeActions.push({
-                           "identifier": notification.actions[i].identifier,
-                           "actionObject": notification.actions[i]
-                         });
-      }
-    }
-
-    // Store notification data
-    popupState[data.id] = {
+    const state = {
       "notification": notification,
       "watcher": watcher,
-      "cachedActions": safeActions // Cache actions
-                       ,
+      "cachedActions": snapshotActions(notification),
+      "data": data,
+      "dismissed": false,
       "metadata": {
-        "originalId": data.originalId // Store original ID
-                      ,
+        "originalId": data.originalId,
         "timestamp": data.timestamp.getTime(),
         "duration": calculateDuration(data),
         "urgency": data.urgency,
@@ -355,28 +495,41 @@ Singleton {
         "pauseTime": 0
       }
     };
+    popupState[data.id] = state;
 
     notification.tracked = true;
 
     function onClosed() {
+      const current = popupState[data.id];
+      if (!current || current.notification !== notification)
+        return;
       dismissPopup(data.id);
     }
     notification.closed.connect(onClosed);
-    popupState[data.id].onClosed = onClosed;
+    state.onClosed = onClosed;
 
     // Defer list insertion to prevent re-entrant QML incubation crash.
     // Direct insert triggers Repeater.modelUpdated synchronously, which
     // incubates delegates whose signal handlers can re-enter the V4 engine
     // and crash in QV4::Object::insertMember.
     Qt.callLater(() => {
-                   popupModel.insert(0, data);
+                   if (popupState[data.id] !== state || state.dismissed)
+                     return;
+                   const entry = state.data || data;
+                   if (findPopupIndex(entry.id) >= 0)
+                     return;
+                   popupModel.insert(0, entry);
 
                    // Remove overflow
                    while (popupModel.count > maxPopups) {
                      const last = popupModel.get(popupModel.count - 1);
+                     const lastId = last ? last.id : "";
+                     const lastState = popupState[lastId];
                      // Overflow only removes from ACTIVE view, but keeps it for history
-                     popupState[last.id]?.notification?.dismiss(); // Visually dismiss
+                     lastState?.notification?.dismiss(); // Visually dismiss
                      popupModel.remove(popupModel.count - 1);
+                     if (lastState)
+                       lastState.dismissed = true;
                      // DO NOT call cleanupNotification here, we want to keep it for history actions
                    }
                  });
@@ -408,18 +561,108 @@ Singleton {
     return durations[data.urgency];
   }
 
-  function createData(n) {
+  function isRemoteImageSource(value) {
+    const lower = String(value || "").trim().toLowerCase();
+    return lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("ftp://") || lower.startsWith("//");
+  }
+
+  function safeImageSource(value) {
+    if (value === undefined || value === null)
+      return "";
+    const source = String(value).trim();
+    if (source === "" || source.length > 8 * 1024 * 1024)
+      return "";
+    const lower = source.toLowerCase();
+    if (lower.startsWith("image://qsimage/") || lower.startsWith("data:image/")) {
+      if (source.indexOf("..") >= 0 || source.indexOf("\u0000") >= 0)
+        return "";
+      if (source.indexOf("%") >= 0) {
+        try {
+          if (decodeURIComponent(source).indexOf("..") >= 0)
+            return "";
+        } catch (e) {
+          return "";
+        }
+      }
+      return source;
+    }
+    if (isRemoteImageSource(source) || lower.startsWith("qrc:") || lower.startsWith("resource:"))
+      return "";
+    let path = source;
+    if (lower.startsWith("file://")) {
+      path = source.substring(7);
+    } else if (source.indexOf("://") >= 0) {
+      return "";
+    }
+    if (path.indexOf("%") >= 0) {
+      try {
+        path = decodeURIComponent(path);
+      } catch (e) {
+        return "";
+      }
+    }
+    if (!path.startsWith("/") || path.indexOf("..") >= 0 || path.indexOf("\u0000") >= 0)
+      return "";
+    let dir = String(ImageCacheService.notificationsDir || "");
+    if (dir !== "" && !dir.endsWith("/"))
+      dir += "/";
+    if (dir === "" || !path.startsWith(dir) || path.length <= dir.length)
+      return "";
+    return source;
+  }
+
+  function isSafeAvatarSource(value) {
+    return safeImageSource(value) !== "";
+  }
+
+  function extractNotificationImage(n) {
+    const candidates = [];
+    if (n && n.image !== undefined && n.image !== null) {
+      const imageValue = String(n.image).trim();
+      // Quickshell wraps bare image-path hints as theme icons. Keep the
+      // original hint for validated temporary-file caching instead.
+      if (imageValue !== "" && !imageValue.startsWith("image://icon/"))
+        candidates.push(imageValue);
+    }
+    const hints = n ? n.hints : null;
+    if (hints && typeof hints === "object") {
+      const keys = ["image-path", "image_path", "image-data", "image_data"];
+      for (let i = 0; i < keys.length; i++) {
+        const hint = hints[keys[i]];
+        if (typeof hint === "string" && hint.trim() !== "")
+          candidates.push(hint);
+      }
+    }
+    for (let i = 0; i < candidates.length; i++) {
+      const candidate = String(candidates[i] || "").trim();
+      if (candidate !== "" && !isRemoteImageSource(candidate))
+        return candidate;
+    }
+    return "";
+  }
+
+  function resolveAppLabel(n) {
+    const rawName = n ? String(n.appName || "").trim() : "";
+    if (rawName !== "")
+      return rawName;
+    return getAppName(n ? String(n.desktopEntry || "").trim() : "");
+  }
+
+  function createData(n, existingId) {
     const time = new Date();
-    const id = Checksum.sha256(JSON.stringify({
+    const id = existingId || Checksum.sha256(JSON.stringify({
                                                 "summary": n.summary,
                                                 "body": n.body,
                                                 "app": n.appName,
                                                 "time": time.getTime()
                                               }));
 
-    const image = n.image || getIcon(n.appIcon);
-    const imageId = generateImageId(n, image);
-    queueImage(image, n.appName || "", n.summary || "", id);
+    const desktopEntry = String(n.desktopEntry || "").trim();
+    const appName = resolveAppLabel(n);
+    const appKey = normalizeAppKey(desktopEntry !== "" ? desktopEntry : appName);
+    const appIcon = getIcon(n.appIcon);
+    const payloadImage = extractNotificationImage(n);
+    const senderImage = safeImageSource(payloadImage);
 
     return {
       "id": id,
@@ -427,13 +670,17 @@ Singleton {
       "summaryMarkdown": processNotificationMarkdown(n.summary || ""),
       "body": processNotificationText(n.body || ""),
       "bodyMarkdown": processNotificationMarkdown(n.body || ""),
-      "appName": getAppName(n.appName || n.desktopEntry || ""),
+      "appName": appName,
+      "appKey": appKey,
+      "desktopEntry": desktopEntry,
+      "appIcon": appIcon,
+      "avatarImage": senderImage,
       "urgency": n.urgency < 0 || n.urgency > 2 ? 1 : n.urgency,
       "expireTimeout": n.expireTimeout,
       "timestamp": time,
       "progress": 1.0,
-      "originalImage": image,
-      "cachedImage": image  // Start with original, update when cached
+      "originalImage": senderImage,
+      "cachedImage": senderImage // Start with sender payload only, never the app icon
                      ,
       "originalId": n.originalId || n.id || 0 // Ensure originalId is passed through
                     ,
@@ -453,31 +700,44 @@ Singleton {
     return -1;
   }
 
-  function updateNotificationFromObject(internalId) {
+  function updateNotificationFromObject(internalId, imageChanged) {
     const notifData = popupState[internalId];
-    if (!notifData)
+    if (!notifData || notifData.dismissed)
       return;
+    const notification = notifData.notification;
+    if (!notification)
+      return;
+    const data = createData(notification, internalId);
+    if (notifData.data && notifData.data.timestamp)
+      data.timestamp = notifData.data.timestamp;
+
     const index = findPopupIndex(internalId);
-    if (index < 0)
-      return;
-    const data = createData(notifData.notification);
-    const existing = popupModel.get(index);
+    if (!imageChanged) {
+      const existing = index >= 0 ? popupModel.get(index) : notifData.data;
+      if (existing) {
+        data.avatarImage = existing.avatarImage;
+        data.originalImage = existing.originalImage;
+        data.cachedImage = existing.cachedImage;
+      }
+    }
 
-    // Update properties (keeping timestamp and progress)
-    popupModel.setProperty(index, "summary", data.summary);
-    popupModel.setProperty(index, "summaryMarkdown", data.summaryMarkdown);
-    popupModel.setProperty(index, "body", data.body);
-    popupModel.setProperty(index, "bodyMarkdown", data.bodyMarkdown);
-    popupModel.setProperty(index, "appName", data.appName);
-    popupModel.setProperty(index, "urgency", data.urgency);
-    popupModel.setProperty(index, "expireTimeout", data.expireTimeout);
-    popupModel.setProperty(index, "originalImage", data.originalImage);
-    popupModel.setProperty(index, "cachedImage", data.cachedImage);
-    popupModel.setProperty(index, "actionsJson", data.actionsJson);
+    notifData.data = data;
+    if (index >= 0)
+      applyPopupData(index, data);
 
-    // Update metadata
+    notifData.cachedActions = snapshotActions(notification);
     notifData.metadata.urgency = data.urgency;
     notifData.metadata.duration = calculateDuration(data);
+    notifData.metadata.timestamp = Date.now();
+    if (notifData.metadata.paused)
+      notifData.metadata.pauseTime = Date.now();
+    if (index >= 0)
+      popupModel.setProperty(index, "progress", 1.0);
+
+    updateHistoryEntry(data);
+
+    if (imageChanged)
+      queueImage(extractNotificationImage(notification), internalId, null);
   }
 
   function removePopup(id) {
@@ -491,8 +751,22 @@ Singleton {
   function cleanupNotification(id) {
     const notifData = popupState[id];
     if (notifData) {
+      if (notifData.notification && notifData.onClosed) {
+        try {
+          notifData.notification.closed.disconnect(notifData.onClosed);
+        } catch (e) {}
+      }
       notifData.watcher?.destroy();
       delete popupState[id];
+    }
+
+    delete imageRequestTokens[id];
+    const hold = quietImageHolds[id];
+    if (hold) {
+      delete quietImageHolds[id];
+      try {
+        hold.notification.tracked = false;
+      } catch (e) {}
     }
 
     // Clean up quickshell ID mapping
@@ -519,7 +793,7 @@ Singleton {
     for (var i = 0; i < popupModel.count; i++) {
       const notif = popupModel.get(i);
       const notifData = popupState[notif.id];
-      if (!notifData)
+      if (!notifData || notifData.dismissed)
         continue;
       const meta = notifData.metadata;
       if (meta.duration === -1 || meta.paused)
@@ -534,80 +808,244 @@ Singleton {
       }
     }
 
-    if (toRemove.length > 0) {
+    if (toRemove.length > 0 && findPopupIndex(toRemove[0]) >= 0) {
       animateAndRemove(toRemove[0]);
     }
   }
 
   // Image handling
-  function queueImage(path, appName, summary, notificationId) {
-    if (!path || !notificationId)
+  function acquireQuietImageHold(notificationId, notification, token) {
+    if (!notification)
+      return;
+    const existing = quietImageHolds[notificationId];
+    if (existing && existing.notification && existing.notification !== notification) {
+      try {
+        existing.notification.tracked = false;
+      } catch (e) {}
+    }
+    quietImageHolds[notificationId] = {
+      "notification": notification,
+      "token": token
+    };
+    try {
+      notification.tracked = true;
+    } catch (e) {}
+  }
+
+  function releaseQuietImageHold(notificationId, notification, token) {
+    const hold = quietImageHolds[notificationId];
+    if (!hold || hold.notification !== notification || hold.token !== token)
+      return;
+    delete quietImageHolds[notificationId];
+    try {
+      notification.tracked = false;
+    } catch (e) {}
+  }
+
+  function queueImage(path, notificationId, holdNotification) {
+    // Replacing an image with no image must invalidate the earlier request too.
+    const token = (imageRequestTokens[notificationId] || 0) + 1;
+    imageRequestTokens[notificationId] = token;
+    if (!path)
       return;
 
-    // Cache image:// URIs and temporary file paths (e.g. /tmp/ from Chromium)
-    const filePath = path.startsWith("file://") ? path.substring(7) : path;
-    const isImageUri = path.startsWith("image://");
-    const isTempFile = (path.startsWith("/") || path.startsWith("file://")) && filePath.startsWith("/tmp/");
+    const source = String(path).trim();
+    if (source === "" || isRemoteImageSource(source))
+      return;
+
+    // Cache image:// provider URIs and temporary file paths (e.g. /tmp/ from Chromium)
+    const lower = source.toLowerCase();
+    const isImageUri = lower.startsWith("image://qsimage/");
+    let filePath = source;
+    if (lower.startsWith("file://"))
+      filePath = source.substring(7);
+    else if (source.indexOf("://") >= 0 && !isImageUri)
+      return;
+
+    if (filePath.indexOf("%") >= 0) {
+      try {
+        filePath = decodeURIComponent(filePath);
+      } catch (e) {
+        return;
+      }
+    }
+    if (filePath.indexOf("..") >= 0 || filePath.indexOf("\u0000") >= 0 || filePath.indexOf("\\") >= 0 || filePath.indexOf("\n") >= 0 || filePath.indexOf("\r") >= 0)
+      return;
+    const isTempFile = filePath.startsWith("/tmp/") && filePath.length > 5;
 
     if (!isImageUri && !isTempFile)
       return;
 
-    ImageCacheService.getNotificationIcon(path, appName, summary, function (cachedPath, success) {
-      if (success && cachedPath) {
-        updateImagePath(notificationId, "file://" + cachedPath);
-      }
-    });
+    if (holdNotification)
+      acquireQuietImageHold(notificationId, holdNotification, token);
+
+    try {
+      ImageCacheService.getNotificationIcon(source, notificationId + ":" + token, function (cachedPath, success) {
+        const current = imageRequestTokens[notificationId] === token;
+        if (current && success && cachedPath) {
+          const cachedSource = String(cachedPath).startsWith("file://") ? String(cachedPath) : "file://" + String(cachedPath);
+          updateImagePath(notificationId, cachedSource);
+        }
+        if (holdNotification)
+          releaseQuietImageHold(notificationId, holdNotification, token);
+      });
+    } catch (e) {
+      Logger.e("NotificationService", "Failed to request notification image:", e);
+      if (holdNotification)
+        releaseQuietImageHold(notificationId, holdNotification, token);
+    }
   }
 
   function updateImagePath(notificationId, path) {
-    updateModel(popupModel, notificationId, "cachedImage", path);
-    updateModel(historyModel, notificationId, "cachedImage", path);
-    saveHistory();
+    const source = safeImageSource(path);
+    if (source === "")
+      return;
+    const fields = ["cachedImage", "originalImage", "avatarImage"];
+    let historyModelUpdated = false;
+    for (let i = 0; i < fields.length; i++) {
+      const field = fields[i];
+      if (!updateModel(popupModel, notificationId, field, source)) {
+        const popupData = popupState[notificationId]?.data;
+        if (popupData)
+          popupData[field] = source;
+      }
+      if (updateModel(historyModel, notificationId, field, source)) {
+        historyModelUpdated = true;
+      } else {
+        const pending = pendingHistoryData[notificationId];
+        if (pending)
+          pending[field] = source;
+      }
+    }
+    if (historyModelUpdated)
+      saveHistory();
   }
 
   function updateModel(model, notificationId, prop, value) {
     for (var i = 0; i < model.count; i++) {
       if (model.get(i).id === notificationId) {
         model.setProperty(i, prop, value);
-        break;
+        if (model === historyModel)
+          root.historyEntryUpdated();
+        return true;
       }
     }
+    return false;
+  }
+
+  function findHistoryIndex(notificationId) {
+    for (var i = 0; i < historyModel.count; i++) {
+      if (historyModel.get(i).id === notificationId)
+        return i;
+    }
+    return -1;
+  }
+
+  function updateHistoryEntry(data) {
+    const index = findHistoryIndex(data.id);
+    if (index >= 0) {
+      applyHistoryData(index, data);
+      root.historyEntryUpdated();
+      saveHistory();
+      return true;
+    }
+    const pending = pendingHistoryData[data.id];
+    if (pending) {
+      applyHistoryFields(pending, data);
+      return true;
+    }
+    return false;
   }
 
   // History management
-  function trySaveToHistory(data, notification) {
-    if (notification.transient)
-      return;
+  function shouldSaveToHistory(data, notification) {
+    if (notification && notification.transient)
+      return false;
     const s = Settings.data.notifications?.saveToHistory;
-    if (s) {
-      let ok = true;
-      if (data.urgency === 0)
-        ok = s.low !== false;
-      else if (data.urgency === 1)
-        ok = s.normal !== false;
-      else if (data.urgency === 2)
-        ok = s.critical !== false;
-      if (ok)
-        addToHistory(data);
-    } else {
-      addToHistory(data);
+    if (!s)
+      return true;
+    if (data.urgency === 0)
+      return s.low !== false;
+    if (data.urgency === 1)
+      return s.normal !== false;
+    if (data.urgency === 2)
+      return s.critical !== false;
+    return true;
+  }
+
+  function trySaveToHistory(data, notification) {
+    if (!shouldSaveToHistory(data, notification))
+      return false;
+    addToHistory(data);
+    return true;
+  }
+
+  function cachedImagePath(cachedImage) {
+    const source = safeImageSource(cachedImage);
+    if (source === "" || source.startsWith("image://") || source.startsWith("data:"))
+      return "";
+    let path = source.toLowerCase().startsWith("file://") ? source.substring(7) : source;
+    if (path.indexOf("%") >= 0) {
+      try {
+        path = decodeURIComponent(path);
+      } catch (e) {
+        return "";
+      }
     }
+    let dir = String(ImageCacheService.notificationsDir || "");
+    if (dir !== "" && !dir.endsWith("/"))
+      dir += "/";
+    if (dir === "" || !path.startsWith(dir) || path.length <= dir.length || path.indexOf("..") >= 0)
+      return "";
+    return path;
+  }
+
+  function deleteCachedImageIfUnused(cachedImage) {
+    const cachedPath = cachedImagePath(cachedImage);
+    if (cachedPath === "")
+      return;
+    for (let i = 0; i < historyModel.count; i++) {
+      const other = historyModel.get(i);
+      if (other && cachedImagePath(other.cachedImage) === cachedPath)
+        return;
+    }
+    for (let i = 0; i < popupModel.count; i++) {
+      const other = popupModel.get(i);
+      if (other && cachedImagePath(other.cachedImage) === cachedPath)
+        return;
+    }
+    Quickshell.execDetached(["rm", "-f", cachedPath]);
   }
 
   function addToHistory(data) {
+    const id = data.id;
+    pendingHistoryData[id] = data;
+    const generation = historyGeneration;
     // Defer list insertion to prevent re-entrant QML incubation crash.
     // See addPopup for full explanation.
     Qt.callLater(() => {
-                   historyModel.insert(0, data);
+                   if (generation !== historyGeneration)
+                     return;
+                   const pending = pendingHistoryData[id];
+                   if (!pending)
+                     return;
+                   delete pendingHistoryData[id];
+                   const existingIndex = findHistoryIndex(id);
+                   if (existingIndex >= 0) {
+                     applyHistoryData(existingIndex, pending);
+                     root.historyEntryUpdated();
+                   } else {
+                     historyModel.insert(0, pending);
+                   }
 
                    while (historyModel.count > maxHistory) {
                      const old = historyModel.get(historyModel.count - 1);
-                     // Only delete cached images that are in our cache directory
-                     const cachedPath = old.cachedImage ? old.cachedImage.replace(/^file:\/\//, "") : "";
-                     if (cachedPath && cachedPath.startsWith(ImageCacheService.notificationsDir)) {
-                       Quickshell.execDetached(["rm", "-f", cachedPath]);
-                     }
+                     const oldCachedImage = old ? String(old.cachedImage || "") : "";
+                     const oldAppKey = old ? notificationAppKey(old) : "";
                      historyModel.remove(historyModel.count - 1);
+                     deleteCachedImageIfUnused(oldCachedImage);
+                     if (oldAppKey !== "")
+                       clearAppExpansionIfEmpty(oldAppKey);
                    }
                    saveHistory();
                  });
@@ -662,22 +1100,34 @@ Singleton {
       for (const item of adapter.notifications || []) {
         const time = new Date(item.timestamp);
 
-        // Use the cached image if it exists and starts with file://, otherwise use originalImage
-        let cachedImage = item.cachedImage || "";
-        if (!cachedImage || (!cachedImage.startsWith("file://") && !cachedImage.startsWith("/"))) {
-          cachedImage = item.originalImage || "";
-        }
+        // Keep the cached sender image when it is a validated local source;
+        // never fall back to the app icon or an arbitrary path.
+        const originalImage = safeImageSource(item.originalImage);
+        const cachedCandidate = safeImageSource(item.cachedImage);
+        const cachedImage = cachedCandidate !== "" ? cachedCandidate : originalImage;
+        const avatarCandidate = safeImageSource(item.avatarImage);
+        const avatarImage = avatarCandidate !== "" ? avatarCandidate : cachedImage;
 
+        const desktopEntry = String(item.desktopEntry || "").trim();
+        const appName = String(item.appName || "");
         historyModel.append({
                               "id": item.id || "",
                               "summary": item.summary || "",
                               "summaryMarkdown": processNotificationMarkdown(item.summary || ""),
                               "body": item.body || "",
                               "bodyMarkdown": processNotificationMarkdown(item.body || ""),
-                              "appName": item.appName || "",
+                              "appName": appName,
+                              "appKey": notificationAppKey({
+                                                             "desktopEntry": desktopEntry,
+                                                             "appKey": item.appKey || "",
+                                                             "appName": appName
+                                                           }),
+                              "desktopEntry": desktopEntry,
+                              "appIcon": getIcon(String(item.appIcon || "")),
+                              "avatarImage": avatarImage,
                               "urgency": item.urgency < 0 || item.urgency > 2 ? 1 : item.urgency,
                               "timestamp": time,
-                              "originalImage": item.originalImage || "",
+                              "originalImage": originalImage,
                               "cachedImage": cachedImage,
                               "actionsJson": item.actionsJson || "[]",
                               "originalId": item.originalId || 0
@@ -766,13 +1216,46 @@ Singleton {
   }
 
   function getIcon(icon) {
-    if (!icon)
+    const value = icon === undefined || icon === null ? "" : String(icon).trim();
+    if (value === "")
       return "";
-    if (icon.startsWith("/") || icon.startsWith("file://"))
-      return icon;
-    if (!ThemeIcons.iconExists(icon))
+    const lower = value.toLowerCase();
+    if (lower.startsWith("image://qsimage/") || lower.startsWith("image://icon/") || lower.startsWith("data:image/")) {
+      if (value.indexOf("..") >= 0 || value.indexOf("\u0000") >= 0)
+        return "";
+      if (value.indexOf("%") >= 0) {
+        try {
+          if (decodeURIComponent(value).indexOf("..") >= 0)
+            return "";
+        } catch (e) {
+          return "";
+        }
+      }
+      return value;
+    }
+    if (value.startsWith("/") || lower.startsWith("file://")) {
+      let path = lower.startsWith("file://") ? value.substring(7) : value;
+      if (path.indexOf("%") >= 0) {
+        try {
+          path = decodeURIComponent(path);
+        } catch (e) {
+          return "";
+        }
+      }
+      if (path.indexOf("..") >= 0 || path.indexOf("\u0000") >= 0)
+        return "";
+      const roots = ["/usr/share/icons/", "/usr/share/pixmaps/", "/usr/local/share/icons/", "/usr/local/share/pixmaps/", ImageCacheService.notificationsDir];
+      for (let i = 0; i < roots.length; i++) {
+        if (path.startsWith(roots[i]) && path.length > roots[i].length)
+          return value;
+      }
       return "";
-    return ThemeIcons.iconFromName(icon);
+    }
+    if (isRemoteImageSource(value))
+      return "";
+    if (!ThemeIcons.iconExists(value))
+      return "";
+    return ThemeIcons.iconFromName(value);
   }
 
   function escapeHtml(text) {
@@ -868,17 +1351,6 @@ Singleton {
     return sanitizeMarkdown(text);
   }
 
-  function generateImageId(notification, image) {
-    if (image && image.startsWith("image://")) {
-      if (image.startsWith("image://qsimage/")) {
-        const key = (notification.appName || "") + "|" + (notification.summary || "");
-        return Checksum.sha256(key);
-      }
-      return Checksum.sha256(image);
-    }
-    return "";
-  }
-
   function pauseTimeout(id) {
     const notifData = popupState[id];
     if (notifData && !notifData.metadata.paused) {
@@ -902,6 +1374,9 @@ Singleton {
     if (index >= 0) {
       popupModel.remove(index);
     }
+    const state = popupState[id];
+    if (state)
+      state.dismissed = true;
   }
 
   function dismissOldestPopup() {
@@ -1053,15 +1528,16 @@ Singleton {
   }
 
   function removeFromHistory(notificationId) {
+    if (pendingHistoryData[notificationId])
+      delete pendingHistoryData[notificationId];
     for (var i = 0; i < historyModel.count; i++) {
       const notif = historyModel.get(i);
       if (notif.id === notificationId) {
-        // Only delete cached images that are in our cache directory
-        const cachedPath = notif.cachedImage ? notif.cachedImage.replace(/^file:\/\//, "") : "";
-        if (cachedPath && cachedPath.startsWith(ImageCacheService.notificationsDir)) {
-          Quickshell.execDetached(["rm", "-f", cachedPath]);
-        }
+        const appKey = notificationAppKey(notif);
+        const cachedImage = String(notif.cachedImage || "");
         historyModel.remove(i);
+        deleteCachedImageIfUnused(cachedImage);
+        clearAppExpansionIfEmpty(appKey);
         saveHistory();
         return true;
       }
@@ -1072,12 +1548,12 @@ Singleton {
   function removeOldestHistory() {
     if (historyModel.count > 0) {
       const oldest = historyModel.get(historyModel.count - 1);
-      // Only delete cached images that are in our cache directory
-      const cachedPath = oldest.cachedImage ? oldest.cachedImage.replace(/^file:\/\//, "") : "";
-      if (cachedPath && cachedPath.startsWith(ImageCacheService.notificationsDir)) {
-        Quickshell.execDetached(["rm", "-f", cachedPath]);
-      }
+      const appKey = oldest ? notificationAppKey(oldest) : "";
+      const cachedImage = oldest ? String(oldest.cachedImage || "") : "";
       historyModel.remove(historyModel.count - 1);
+      deleteCachedImageIfUnused(cachedImage);
+      if (appKey !== "")
+        clearAppExpansionIfEmpty(appKey);
       saveHistory();
       return true;
     }
@@ -1091,7 +1567,19 @@ Singleton {
       Logger.e("Notifications", "Failed to clear cache directory:", e);
     }
 
+    historyGeneration++;
+    pendingHistoryData = ({});
+    for (const id in quietImageHolds) {
+      const hold = quietImageHolds[id];
+      if (hold && hold.notification) {
+        try {
+          hold.notification.tracked = false;
+        } catch (e) {}
+      }
+    }
+    quietImageHolds = ({});
     historyModel.clear();
+    expandedAppKeys = Object.create(null);
     saveHistory();
   }
 
@@ -1104,6 +1592,10 @@ Singleton {
                    "summary": entry.summary,
                    "body": entry.body,
                    "appName": entry.appName,
+                   "appKey": notificationAppKey(entry),
+                   "desktopEntry": entry.desktopEntry || "",
+                   "appIcon": entry.appIcon || "",
+                   "avatarImage": entry.avatarImage || "",
                    "urgency": entry.urgency,
                    "timestamp": entry.timestamp instanceof Date ? entry.timestamp.getTime() : entry.timestamp,
                    "originalImage": entry.originalImage,

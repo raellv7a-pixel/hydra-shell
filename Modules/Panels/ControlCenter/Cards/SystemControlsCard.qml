@@ -12,6 +12,8 @@ DashboardCard {
   styleRoot: true
   detailTransition: true
   detailTransitionDirection: "left"
+
+
   ColumnLayout {
     anchors.fill: parent
     anchors.margins: Style.marginL
@@ -45,10 +47,12 @@ DashboardCard {
       valueText: Math.round(AudioService.volume * 100) + "%"
       value: AudioService.volume
       reactiveEffect: panelRoot.audioSliderEffect
-      reactiveActive: panelRoot.musicActive
-      reactiveLevel: panelRoot.musicActive ? panelRoot.spectrumAverage() : 0
+      reactiveActive: panelRoot.sliderSpectrumDemand && panelRoot.motion.activity > 0
+      reactiveLevel: reactiveActive ? panelRoot.spectrumAverage() : 0
       reactiveValues: SpectrumService.values
       reactiveOverflow: true
+      motion: panelRoot.motion
+      options: panelRoot.motionOptions
       enabled: AudioService.sink !== null || AudioService.wpctlAvailable
       onMoved: value => AudioService.setVolume(value)
     }
@@ -59,10 +63,10 @@ DashboardCard {
       labelText: panelRoot.tr("microphone")
       valueText: Math.round(AudioService.inputVolume * 100) + "%"
       value: AudioService.inputVolume
-      reactiveEffect: panelRoot.microphoneSliderEffect
-      reactiveActive: panelRoot.microphoneSignalActive
-      reactiveLevel: panelRoot.microphoneSignalLevel
-      reactiveValues: panelRoot.microphoneSpectrumValues
+      // Input capture is opt-in and limited to the audio detail view.
+      reactiveEffect: "none"
+      motion: null
+      options: panelRoot.motionOptions
       enabled: AudioService.hasInput || AudioService.wpctlAvailable
       onMoved: value => AudioService.setInputVolume(value)
     }
@@ -73,6 +77,10 @@ DashboardCard {
       labelText: panelRoot.tr("brightness")
       valueText: Math.round(panelRoot.currentBrightness() * 100) + "%"
       value: panelRoot.currentBrightness()
+      reactiveEffect: "none"
+      reactiveActive: false
+      motion: null
+      options: panelRoot.motionOptions
       enabled: BrightnessService.monitors.length > 0
       onMoved: value => BrightnessService.setBrightness(value)
     }

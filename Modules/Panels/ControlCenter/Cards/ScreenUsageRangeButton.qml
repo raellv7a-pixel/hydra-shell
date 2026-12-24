@@ -15,12 +15,15 @@ NButton {
   fontSize: Style.fontSizeXS
   fontWeight: selected ? Style.fontWeightBold : Style.fontWeightMedium
   buttonRadius: Style.radiusS
-  backgroundColor: selected ? HydraColor.mPrimary : Style.materialFill(HydraColor.mSurfaceContainerHigh)
+  backgroundColor: selected ? HydraColor.mPrimary : Luminous.surface
   textColor: selected ? HydraColor.mOnPrimary : HydraColor.mOnSurfaceVariant
+  hoverColor: selected ? HydraColor.mPrimary : Luminous.hover
   textHoverColor: textColor
   activeFocusOnTab: true
   implicitHeight: Math.max(Math.round(32 * panelRoot.panelUnit), fontSize * 2 + Style.marginS)
   Accessible.role: Accessible.RadioButton
+  Accessible.name: labelText
   Accessible.checked: selected
+  Accessible.onPressAction: panelRoot.screenUsageRangeDays = days
   onClicked: panelRoot.screenUsageRangeDays = days
 }

@@ -9,29 +9,48 @@ import qs.Services.UI
 Singleton {
   id: root
 
-  // TODO Remove in may 2026
-  Component.onCompleted: {
-    _setBandsCount();
-  }
-
   // Register a component that needs audio data, call this when a visualizer becomes active.
   // Pass a unique identifier (e.g., "lockscreen", "controlcenter:screen1", "plugin:fancy-audiovisualizer")
   function registerComponent(componentId) {
-    root._registeredComponents[componentId] = true;
-    root._registeredComponents = Object.assign({}, root._registeredComponents);
+    if (!componentId || root._registeredComponents[componentId] === true)
+      return;
+    const next = Object.assign({}, root._registeredComponents);
+    next[componentId] = true;
+    root._registeredComponents = next;
     Logger.d("Spectrum", "Component registered:", componentId, "- total:", root._registeredCount);
   }
 
   // Unregister a component when it no longer needs audio data.
   function unregisterComponent(componentId) {
-    delete root._registeredComponents[componentId];
-    root._registeredComponents = Object.assign({}, root._registeredComponents);
+    if (!componentId || root._registeredComponents[componentId] !== true)
+      return;
+    const next = Object.assign({}, root._registeredComponents);
+    delete next[componentId];
+    root._registeredComponents = next;
     Logger.d("Spectrum", "Component unregistered:", componentId, "- total:", root._registeredCount);
   }
 
   // Check if a component is registered
   function isRegistered(componentId) {
     return root._registeredComponents[componentId] === true;
+  }
+
+  function _clearValues() {
+    const count = Settings.data && Settings.data.audio ? (Settings.data.audio.spectrumMirrored ? 32 : 64) : 32;
+    if (!root.values || root.values.length !== count)
+      root.values = new Array(count).fill(0);
+    else {
+      let nonzero = false;
+      for (let i = 0; i < count; i++) {
+        if (Number(root.values[i] || 0) !== 0) {
+          nonzero = true;
+          break;
+        }
+      }
+      if (nonzero)
+        root.values = new Array(count).fill(0);
+    }
+    root.isIdle = true;
   }
 
   // Component registration - any component needing audio data registers here
@@ -42,12 +61,25 @@ Singleton {
   property var values: []
   property bool isIdle: true
 
+  // Follow PipeWire late startup and default-sink replacement. The binding is
+  // re-evaluated when ready or defaultAudioSink changes, and PwAudioSpectrum
+  // rebuilds its stream whenever the target node changes.
+  readonly property var sinkNode: Pipewire.ready ? Pipewire.defaultAudioSink : null
+  readonly property bool _sinkReady: root.sinkNode !== null && root.sinkNode !== undefined
+  readonly property bool spectrumActive: root._shouldRun && root._sinkReady
+
+  onSinkNodeChanged: root._clearValues()
+
+  onSpectrumActiveChanged: {
+    if (!root.spectrumActive)
+      root._clearValues();
+  }
+
   PwAudioSpectrum {
     id: spectrum
-    node: Pipewire.defaultAudioSink
-    enabled: root._shouldRun
-    // TODO Uncomment this in may 2026
-    // bandCount: Settings.data.audio.spectrumMirrored ? 32 : 64
+    node: root.sinkNode
+    enabled: root.spectrumActive
+    bandCount: Settings.data.audio.spectrumMirrored ? 32 : 64
     frameRate: Settings.data.audio.spectrumFrameRate
     lowerCutoff: 50
     upperCutoff: 12000
@@ -55,27 +87,18 @@ Singleton {
     smoothing: true
 
     onValuesChanged: {
+      if (!root.spectrumActive) {
+        root._clearValues();
+        return;
+      }
       root.values = spectrum.values;
+      root.isIdle = spectrum.idle;
     }
 
     onIdleChanged: {
-      root.isIdle = spectrum.idle;
-    }
-  }
-
-  // TODO Remove in may 2026 - temporary until noctalia-qs is fully propagated
-  Connections {
-    target: Settings.data.audio
-    function onSpectrumMirroredChanged() {
-      _setBandsCount();
-    }
-  }
-  function _setBandsCount() {
-    const bandCount = Settings.data.audio.spectrumMirrored ? 32 : 64;
-    if (spectrum.bandCount !== undefined) {
-      spectrum.bandCount = bandCount;
-    } else if (spectrum.barCount !== undefined) {
-      spectrum.barCount = bandCount;
+      root.isIdle = !root.spectrumActive || spectrum.idle;
+      if (!root.spectrumActive)
+        root._clearValues();
     }
   }
 }

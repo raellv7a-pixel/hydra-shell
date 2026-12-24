@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Commons
 import qs.Widgets
+
 RowLayout {
   id: resourceLine
 
@@ -13,24 +14,27 @@ RowLayout {
   spacing: Style.marginS
 
   NIcon {
-    icon: iconName
+    icon: resourceLine.iconName
     pointSize: Style.fontSizeM
     color: HydraColor.mPrimary
   }
 
   NText {
     Layout.fillWidth: true
-    text: labelText
+    Layout.minimumWidth: 0
+    text: resourceLine.labelText
     color: HydraColor.mOnSurfaceVariant
     pointSize: Style.fontSizeS
     elide: Text.ElideRight
   }
 
   NText {
-    text: valueText
+    Layout.maximumWidth: Math.round(160 * Style.uiScaleRatio)
+    text: resourceLine.valueText
     color: HydraColor.mOnSurface
     pointSize: Style.fontSizeS
     font.family: Settings.data.ui.fontFixed
     horizontalAlignment: Text.AlignRight
+    elide: Text.ElideRight
   }
 }

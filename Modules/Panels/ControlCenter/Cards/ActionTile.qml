@@ -17,39 +17,59 @@ DashboardCard {
   property var hoverTooltip: null
   property string hoverTooltipDirection: "right"
   property bool active: false
+  property bool checkable: false
   signal triggered
   signal secondaryTriggered
 
+  readonly property bool focused: activeFocus && enabled
+  readonly property color surfaceColor: active ? panelRoot.m3PrimaryContainer : panelRoot.componentColor(styleKey, "buttonBackground", Luminous.surface)
+  readonly property color accentColor: panelRoot.componentAccent(styleKey)
+  readonly property color inkColor: active ? panelRoot.componentColor(styleKey, "text", HydraColor.mOnPrimaryContainer) : panelRoot.componentText(styleKey, true)
+  readonly property color mutedInkColor: active ? panelRoot.componentColor(styleKey, "subtext", Qt.alpha(HydraColor.mOnPrimaryContainer, 0.78)) : panelRoot.componentText(styleKey, false)
+
   Layout.fillWidth: true
   Layout.preferredHeight: Math.round(64 * panelRoot.panelUnit)
-  color: active ? panelRoot.m3PrimaryContainer : panelRoot.componentColor(styleKey, "buttonBackground", hoverHandler.hovered ? panelRoot.m3SurfaceContainerHighest : panelRoot.m3SurfaceContainerHigh)
+  color: "transparent"
+  border.color: "transparent"
+  border.width: 0
   radius: Style.iRadiusL
-  border.color: activeFocus ? panelRoot.componentAccent(styleKey) : "transparent"
-  border.width: activeFocus ? Style.borderM : 0
+  opacity: enabled ? 1 : 0.55
   transform: NMotionScale {
     surface: actionTile
-    pressed: actionTap.pressed
-    targetScale: pressed ? 0.975 : (hoverHandler.hovered || actionTile.activeFocus ? 1.012 : 1)
+    pressed: actionTap.pressed && actionTile.enabled
+    targetScale: actionTap.pressed && actionTile.enabled ? 0.975 : ((hoverHandler.hovered && actionTile.enabled) || actionTile.focused ? 1.012 : 1)
     duration: Style.animationFast
-    instant: panelRoot.dashboardPerformanceMode
+    instant: !actionTile.motionActive
   }
-  activeFocusOnTab: true
-  Accessible.role: Accessible.Button
+  activeFocusOnTab: enabled
+  Accessible.role: checkable ? Accessible.CheckBox : Accessible.Button
   Accessible.name: labelText
   Accessible.description: detailText
+  Accessible.checked: checkable && active
+  Accessible.onPressAction: if (actionTile.enabled)
+                              actionTile.triggered()
 
-  Behavior on color {
-    ColorAnimation {
-      duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationNormal
-      easing.type: Easing.OutCubic
-    }
+  NStateLayer {
+    anchors.fill: parent
+    radius: actionTile.radius
+    Accessible.ignored: true
+    baseColor: actionTile.surfaceColor
+    stateColor: actionTile.active ? actionTile.inkColor : actionTile.accentColor
+    hovering: actionTile.enabled && hoverHandler.hovered
+    pressed: actionTile.enabled && actionTap.pressed
+    focusVisible: actionTile.focused
+    focusColor: actionTile.accentColor
   }
 
-  Behavior on border.color {
-    ColorAnimation {
-      duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationNormal
-      easing.type: Easing.OutCubic
-    }
+  Rectangle {
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: Math.max(2, Math.round(3 * panelRoot.panelUnit))
+    height: Math.round(parent.height * 0.5)
+    radius: width / 2
+    color: actionTile.accentColor
+    visible: actionTile.active
+    Accessible.ignored: true
   }
 
   HoverHandler {
@@ -65,22 +85,27 @@ DashboardCard {
 
   ColumnLayout {
     anchors.fill: parent
-    anchors.margins: Style.marginM
-    spacing: Style.marginXS
+    anchors.leftMargin: Style.marginS
+    anchors.rightMargin: Style.marginS
+    anchors.topMargin: Style.marginXXS
+    anchors.bottomMargin: Style.marginXXS
+    spacing: Style.marginXXXS
 
     RowLayout {
       Layout.fillWidth: true
       spacing: Style.marginS
 
       NIcon {
-        icon: iconName
-        color: active ? HydraColor.mOnPrimaryContainer : panelRoot.componentText(actionTile.styleKey, false)
+        Layout.alignment: Qt.AlignVCenter
+        icon: actionTile.iconName
+        color: actionTile.active ? HydraColor.mOnPrimaryContainer : panelRoot.componentText(actionTile.styleKey, false)
         pointSize: Style.fontSizeXL
-        scale: active && !Style.minimalMotion ? 1.08 : 1
+        scale: actionTile.active && !Style.minimalMotion ? 1.08 : 1
 
         Behavior on scale {
+          enabled: actionTile.motionActive
           ScaleAnimator {
-            duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationFast
+            duration: Style.animationFast
             easing.type: Style.feedbackCurve
             easing.overshoot: Style.feedbackOvershoot()
           }
@@ -89,38 +114,43 @@ DashboardCard {
 
       NText {
         Layout.fillWidth: true
-        text: labelText
-        color: active ? panelRoot.componentColor(actionTile.styleKey, "text", HydraColor.mOnPrimaryContainer) : panelRoot.componentText(actionTile.styleKey, true)
+        Layout.minimumWidth: 0
+        text: actionTile.labelText
+        color: actionTile.inkColor
         pointSize: Style.fontSizeS
         font.weight: Style.fontWeightSemiBold
-        elide: Text.ElideRight
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+        horizontalAlignment: Text.AlignLeft
+        Accessible.ignored: true
       }
     }
 
     RowLayout {
       Layout.fillWidth: true
-      opacity: 1
-      enabled: true
-      spacing: Style.marginS
+      spacing: Style.marginXS
 
       NText {
         Layout.fillWidth: true
-        text: detailText
+        Layout.minimumWidth: 0
+        text: actionTile.detailText
         pointSize: Style.fontSizeXS
-        color: active ? panelRoot.componentColor(actionTile.styleKey, "subtext", Qt.alpha(HydraColor.mOnPrimaryContainer, 0.78)) : panelRoot.componentText(actionTile.styleKey, false)
+        color: actionTile.mutedInkColor
         elide: Text.ElideRight
+        horizontalAlignment: Text.AlignLeft
+        Accessible.ignored: true
       }
 
       NIconButton {
         id: secBtn
-        visible: secondaryIcon !== ""
-        icon: secondaryIcon
-        baseSize: Math.round(24 * panelRoot.panelUnit)
-        tooltipText: secondaryTooltip
+        visible: actionTile.secondaryIcon !== ""
+        icon: actionTile.secondaryIcon
+        baseSize: Math.round(22 * actionTile.panelRoot.panelUnit)
+        tooltipText: actionTile.secondaryTooltip
         colorBg: "transparent"
-        colorBgHover: panelRoot.componentColor(actionTile.styleKey, "buttonBackground", HydraColor.mSurfaceContainerHighest)
-        colorFg: active ? HydraColor.mOnPrimaryContainer : panelRoot.componentText(actionTile.styleKey, false)
-        colorFgHover: panelRoot.componentColor(actionTile.styleKey, "buttonText", HydraColor.mOnSurface)
+        colorBgHover: actionTile.active ? Qt.alpha(HydraColor.mOnPrimaryContainer, 0.14) : Luminous.hover
+        colorFg: actionTile.active ? HydraColor.mOnPrimaryContainer : actionTile.mutedInkColor
+        colorFgHover: actionTile.active ? HydraColor.mOnPrimaryContainer : actionTile.inkColor
         colorBorder: "transparent"
         colorBorderHover: "transparent"
         onClicked: actionTile.secondaryTriggered()
@@ -130,16 +160,27 @@ DashboardCard {
 
   TapHandler {
     id: actionTap
+    enabled: actionTile.enabled
     onTapped: eventPoint => {
                 if (secBtn.visible) {
-                  const pt = secBtn.mapFromItem(actionTile, eventPoint.position);
+                  const pt = secBtn.mapToItem(actionTile, eventPoint.position);
                   if (pt.x >= 0 && pt.x <= secBtn.width && pt.y >= 0 && pt.y <= secBtn.height)
-                  return;
+                    return;
                 }
-                parent.triggered();
+                actionTile.triggered();
               }
   }
 
-  Keys.onReturnPressed: actionTile.triggered()
-  Keys.onSpacePressed: actionTile.triggered()
+  Keys.onReturnPressed: event => {
+    if (!event.isAutoRepeat && actionTile.enabled)
+      actionTile.triggered();
+  }
+  Keys.onEnterPressed: event => {
+    if (!event.isAutoRepeat && actionTile.enabled)
+      actionTile.triggered();
+  }
+  Keys.onSpacePressed: event => {
+    if (!event.isAutoRepeat && actionTile.enabled)
+      actionTile.triggered();
+  }
 }

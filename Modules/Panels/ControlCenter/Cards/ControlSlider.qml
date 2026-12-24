@@ -19,11 +19,29 @@ ColumnLayout {
   property real reactiveLevel: 0
   property var reactiveValues: []
   property bool reactiveOverflow: false
+  property var motion: panelRoot.motion
+  property var options: panelRoot.motionOptions
+  property color coverColor: "transparent"
   signal moved(real value)
+
+  readonly property bool motionAllowed: panelRoot.motionAllowed !== undefined ? panelRoot.motionAllowed === true : Luminous.motion
+  readonly property bool rowActive: sliderItem.hoveredByPointer || sliderItem.activeFocus || rowHover.hovered
 
   Layout.fillWidth: true
   spacing: Style.marginS
   opacity: enabled ? 1 : 0.45
+
+  Behavior on opacity {
+    NumberAnimation {
+      duration: controlSlider.motionAllowed ? Style.animationFast : 0
+      easing.type: Easing.OutCubic
+    }
+  }
+
+  HoverHandler {
+    id: rowHover
+    blocking: false
+  }
 
   RowLayout {
     Layout.fillWidth: true
@@ -32,7 +50,14 @@ ColumnLayout {
     NIcon {
       icon: iconName
       pointSize: Style.fontSizeL
-      color: HydraColor.mPrimary
+      color: controlSlider.rowActive ? HydraColor.blend(HydraColor.mPrimary, HydraColor.mTertiary, 0.32) : HydraColor.mPrimary
+
+      Behavior on color {
+        ColorAnimation {
+          duration: controlSlider.motionAllowed ? Style.animationFast : 0
+          easing.type: Easing.OutCubic
+        }
+      }
     }
 
     NText {
@@ -44,12 +69,20 @@ ColumnLayout {
 
     NText {
       text: valueText
-      color: HydraColor.mOnSurfaceVariant
+      color: controlSlider.rowActive ? HydraColor.mOnSurface : HydraColor.mOnSurfaceVariant
       font.family: Settings.data.ui.fontFixed
+
+      Behavior on color {
+        ColorAnimation {
+          duration: controlSlider.motionAllowed ? Style.animationFast : 0
+          easing.type: Easing.OutCubic
+        }
+      }
     }
   }
 
   ReactiveSlider {
+    id: sliderItem
     panelRoot: controlSlider.panelRoot
     Layout.fillWidth: true
     from: 0
@@ -61,6 +94,10 @@ ColumnLayout {
     effectLevel: controlSlider.reactiveLevel
     effectValues: controlSlider.reactiveValues
     overflowEffects: controlSlider.reactiveOverflow
+    motion: controlSlider.motion
+    options: controlSlider.options
+    coverColor: controlSlider.coverColor
+    Accessible.name: controlSlider.labelText
     onMoved: controlSlider.moved(value)
   }
 }

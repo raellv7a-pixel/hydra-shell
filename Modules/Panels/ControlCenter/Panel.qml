@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Widgets
 import "Cards"
+import "MotionStudio.js" as MotionStudio
 import qs.Commons
 import qs.Modules.Panels.Settings
 import qs.Services.Compositor
@@ -76,8 +77,12 @@ Item {
   readonly property bool dashboardPerformanceMode: (followHydraPerformanceMode && PowerProfileService.hydraPerformanceMode) || (powerSaverPerformanceMode && PowerProfileService.available && PowerProfileService.profile === 0)
   readonly property bool musicActive: MediaService.currentPlayer !== null && MediaService.isPlaying
   readonly property string panelSpectrumComponentId: "panel:controlcenter:" + (activeScreen?.name ?? "unknown")
+  readonly property var motionOptions: MotionStudio.normalize(root.readMotionOptions())
+  readonly property bool motionAllowed: root.visible && Luminous.motion && !root.dashboardPerformanceMode
+  readonly property var motion: luminousMotion
   readonly property bool needsMediaSpectrum: activeDetailView === "media" || (mediaVisualizerEffect !== "" && mediaVisualizerEffect !== "none")
-  readonly property bool needsPanelSpectrum: !dashboardPerformanceMode && musicActive && needsMediaSpectrum
+  readonly property bool sliderSpectrumDemand: root.audioControlsVisible && !AudioService.muted && root.audioSliderEffect !== "" && root.audioSliderEffect !== "none"
+  readonly property bool needsPanelSpectrum: root.motionAllowed && ((root.musicActive && root.needsMediaSpectrum) || root.sliderSpectrumDemand)
   readonly property real maxPanelWidth: Math.max(760, (activeScreen?.width ?? 1280) - Style.marginXL * 4)
   readonly property real maxPanelHeight: Math.max(560, (activeScreen?.height ?? 760) - Style.marginXL * 4)
   readonly property real requestedPanelWidth: panelBaseWidth * Style.uiScaleRatio * localScale
@@ -138,7 +143,7 @@ Item {
   property real localGpuUsage: -1
   property string localGpuName: ""
   property int screenUsageRangeDays: 1
-  property real sliderEffectPhase: 0
+  readonly property real sliderEffectPhase: root.motion ? root.motion.phase : 0
   property var microphoneSpectrumValues: []
   property bool microphoneSpectrumIdle: true
   property real microphoneSignalLevel: 0
@@ -150,6 +155,8 @@ Item {
   readonly property bool audioDetailActive: activeDetailView === "audio"
   readonly property bool screenUsageDetailActive: activeDetailView === "screenUsage"
   readonly property bool microphoneSignalActive: AudioService.hasInput && !AudioService.inputMuted && !microphoneSpectrumIdle && microphoneSignalLevel > 0.035
+  readonly property bool microphoneSpectrumEnabled: cfg.microphoneVisualizerEnabled && root.audioDetailActive && root.audioControlsVisible && root.motionAllowed && root.microphoneSliderEffect !== "none" && AudioService.hasInput && !AudioService.inputMuted
+  readonly property bool borderPhaseDemand: root.motionAllowed && ((root.profileCoverBorder && root.profileBorderAnimationActive()) || root.anyComponentBorderAnimationActive())
 
   anchors.fill: parent
 
@@ -181,6 +188,13 @@ Item {
 
   function tr(key) {
     return I18n.tr("panels.dashboard." + key);
+  }
+
+  function readMotionOptions() {
+    const center = Settings.data ? Settings.data.controlCenter : null;
+    if (!center)
+      return null;
+    return center.motionOptions !== undefined ? center.motionOptions : null;
   }
 
   function updateAvatar(path) {
@@ -681,11 +695,6 @@ Item {
     return root.localGpuUsage >= 0 ? root.clamp(root.localGpuUsage, 0, 100) : -1;
   }
 
-  function gpuUsageRatio() {
-    const usage = root.gpuUsagePercent();
-    return usage >= 0 ? usage / 100 : 0;
-  }
-
   function gpuUsageText() {
     const usage = root.gpuUsagePercent();
     return usage >= 0 ? root.percentText(usage) : "--";
@@ -891,7 +900,7 @@ Item {
   }
 
   function spectrumAverage() {
-    return root.spectrumSignal(SpectrumService.values);
+    return root.motion ? root.motion.energy : root.spectrumSignal(SpectrumService.values);
   }
 
   function parseEasyEffectsPresets(text) {
@@ -1008,29 +1017,43 @@ Item {
     }
   }
 
-  Timer {
-    interval: 50
-    running: !root.dashboardPerformanceMode && (root.musicActive || root.microphoneSignalActive || (root.profileCoverBorder && root.profileBorderAnimationActive()) || root.anyComponentBorderAnimationActive())
-    repeat: true
-    onTriggered: root.sliderEffectPhase += 0.16
+  LuminousMotion {
+    id: luminousMotion
+    values: SpectrumService.values
+    options: root.motionOptions
+    enabledForAudio: root.needsPanelSpectrum
+    active: root.motionAllowed
+    phaseRequested: root.borderPhaseDemand
   }
 
   PwAudioSpectrum {
     id: microphoneSpectrum
-    node: Pipewire.defaultAudioSource
-    enabled: root.audioDetailActive && AudioService.hasInput && !AudioService.inputMuted
+    node: Pipewire.ready ? Pipewire.defaultAudioSource : null
+    enabled: root.microphoneSpectrumEnabled
     frameRate: Settings.data.audio.spectrumFrameRate
     lowerCutoff: 80
     upperCutoff: 8000
     noiseReduction: 0.84
     smoothing: true
 
+    onEnabledChanged: {
+      if (!enabled) {
+        root.microphoneSpectrumValues = [];
+        root.microphoneSpectrumIdle = true;
+        root.microphoneSignalLevel = 0;
+      }
+    }
+
     onValuesChanged: {
+      if (!enabled)
+        return;
       root.microphoneSpectrumValues = microphoneSpectrum.values;
       root.microphoneSignalLevel = microphoneSpectrum.idle ? 0 : root.spectrumSignal(microphoneSpectrum.values);
     }
 
     onIdleChanged: {
+      if (!enabled)
+        return;
       root.microphoneSpectrumIdle = microphoneSpectrum.idle;
       if (microphoneSpectrum.idle)
         root.microphoneSignalLevel = 0;

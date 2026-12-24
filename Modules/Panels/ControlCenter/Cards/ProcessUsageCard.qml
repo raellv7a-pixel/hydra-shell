@@ -11,7 +11,31 @@ DashboardCard {
   styleKey: "performance"
   color: panelRoot.m3SurfaceContainerHigh
   radius: Style.radiusS
+  property bool hasSample: false
   readonly property real highestValue: processModel.count > 0 ? Math.max(0.01, Number(processModel.get(0).usage[panelRoot.processUsageMetric] || 0)) : 1
+  readonly property int currentMetricIndex: panelRoot.processUsageMetric === "ram" ? 1 : (panelRoot.processUsageMetric === "gpu" ? 2 : 0)
+  readonly property var metricTabs: [
+    {
+      "key": "cpu",
+      "label": panelRoot.tr("cpu"),
+      "icon": "cpu"
+    },
+    {
+      "key": "ram",
+      "label": panelRoot.tr("ram"),
+      "icon": "device-desktop-analytics"
+    },
+    {
+      "key": "gpu",
+      "label": panelRoot.tr("gpu"),
+      "icon": "device-desktop"
+    }
+  ]
+
+  function selectMetric(index) {
+    panelRoot.processUsageMetric = index === 1 ? "ram" : (index === 2 ? "gpu" : "cpu");
+  }
+
 
   function refreshModel() {
     const rows = panelRoot.rankedProcessUsageRows();
@@ -38,11 +62,15 @@ DashboardCard {
       processModel.remove(processModel.count - 1);
   }
 
-  Component.onCompleted: refreshModel()
+  Component.onCompleted: {
+    hasSample = panelRoot.processUsageRows && panelRoot.processUsageRows.length > 0;
+    refreshModel();
+  }
 
   Connections {
     target: panelRoot
     function onProcessUsageRowsChanged() {
+      processUsageCard.hasSample = true;
       processUsageCard.refreshModel();
     }
     function onProcessUsageMetricChanged() {
@@ -66,20 +94,25 @@ DashboardCard {
 
       ColumnLayout {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         spacing: 0
 
         NText {
+          Layout.fillWidth: true
           text: panelRoot.tr("applicationUsage")
           color: HydraColor.mOnSurface
           font.weight: Style.fontWeightSemiBold
+          elide: Text.ElideNone
         }
 
         NText {
           Layout.fillWidth: true
+          Layout.minimumWidth: 0
           text: panelRoot.tr("applicationUsageSubtitle")
           color: HydraColor.mOnSurfaceVariant
           pointSize: Style.fontSizeXS
-          elide: Text.ElideRight
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
         }
       }
 
@@ -90,37 +123,12 @@ DashboardCard {
       }
     }
 
-    NTabBar {
-      id: processMetricTabs
-      Layout.fillWidth: true
-      tabHeight: Math.round(30 * panelRoot.panelUnit)
-      distributeEvenly: true
-      currentIndex: panelRoot.processUsageMetric === "ram" ? 1 : (panelRoot.processUsageMetric === "gpu" ? 2 : 0)
-      onCurrentIndexChanged: panelRoot.processUsageMetric = currentIndex === 1 ? "ram" : (currentIndex === 2 ? "gpu" : "cpu")
-
-      NTabButton {
-        text: panelRoot.tr("cpu")
-        icon: "cpu"
-        pointSize: Style.fontSizeXS
-        tabIndex: 0
-        checked: processMetricTabs.currentIndex === 0
-      }
-
-      NTabButton {
-        text: panelRoot.tr("ram")
-        icon: "device-desktop-analytics"
-        pointSize: Style.fontSizeXS
-        tabIndex: 1
-        checked: processMetricTabs.currentIndex === 1
-      }
-
-      NTabButton {
-        text: panelRoot.tr("gpu")
-        icon: "device-desktop"
-        pointSize: Style.fontSizeXS
-        tabIndex: 2
-        checked: processMetricTabs.currentIndex === 2
-      }
+    DashboardTabs {
+      Layout.preferredHeight: Math.round(30 * panelRoot.panelUnit)
+      entries: processUsageCard.metricTabs
+      currentIndex: processUsageCard.currentMetricIndex
+      motionActive: processUsageCard.motionActive
+      onActivated: index => processUsageCard.selectMetric(index)
     }
 
     ListView {
@@ -142,29 +150,9 @@ DashboardCard {
         width: ListView.view.width
         height: Math.max(Math.round(44 * panelRoot.panelUnit), (ListView.view.height - Math.max(0, processModel.count - 1) * processList.spacing) / Math.max(1, processModel.count))
         radius: Style.radiusS
-        color: processHover.hovered ? panelRoot.m3PrimaryContainer : panelRoot.m3SurfaceContainerHighest
-        scale: processHover.hovered ? 1.008 : 1
-        transformOrigin: Item.Center
+        color: panelRoot.m3SurfaceContainerHighest
         readonly property real metricValue: Number(usage[panelRoot.processUsageMetric] || 0)
         readonly property real metricRatio: panelRoot.clamp(metricValue / processUsageCard.highestValue, 0, 1)
-
-        Behavior on color {
-          ColorAnimation {
-            duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationFast
-            easing.type: Easing.OutCubic
-          }
-        }
-
-        Behavior on scale {
-          ScaleAnimator {
-            duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationFast
-            easing.type: Easing.OutCubic
-          }
-        }
-
-        HoverHandler {
-          id: processHover
-        }
 
         RowLayout {
           anchors.fill: parent
@@ -187,6 +175,7 @@ DashboardCard {
 
           ColumnLayout {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             spacing: Style.marginXXS
 
             RowLayout {
@@ -195,6 +184,7 @@ DashboardCard {
 
               NText {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 text: processRow.usage.displayName
                 color: HydraColor.mOnSurface
                 pointSize: Style.fontSizeS
@@ -228,8 +218,9 @@ DashboardCard {
                 color: HydraColor.mPrimary
 
                 Behavior on width {
+                  enabled: processUsageCard.motionActive
                   NumberAnimation {
-                    duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationNormal
+                    duration: Style.animationNormal
                     easing.type: Easing.OutCubic
                   }
                 }
@@ -242,36 +233,36 @@ DashboardCard {
       displaced: Transition {
         NumberAnimation {
           properties: "y"
-          duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationNormal
+          duration: processUsageCard.motionActive ? Style.animationNormal : 0
           easing.type: Easing.OutCubic
         }
       }
     }
 
-    RowLayout {
+    Item {
       visible: processModel.count === 0
       Layout.fillWidth: true
       Layout.fillHeight: true
-      spacing: Style.marginS
 
-      Item {
-        Layout.fillWidth: true
-      }
+      RowLayout {
+        anchors.centerIn: parent
+        spacing: Style.marginS
 
-      NIcon {
-        icon: panelRoot.processUsageMetric === "gpu" ? "device-desktop-off" : "hourglass-empty"
-        pointSize: Style.fontSizeL
-        color: HydraColor.mOnSurfaceVariant
-      }
+        NIcon {
+          icon: "hourglass-empty"
+          pointSize: Style.fontSizeL
+          color: HydraColor.mOnSurfaceVariant
+        }
 
-      NText {
-        text: panelRoot.processUsageMetric === "gpu" ? panelRoot.tr("noGpuProcesses") : panelRoot.tr("noActiveProcesses")
-        color: HydraColor.mOnSurfaceVariant
-        pointSize: Style.fontSizeS
-      }
-
-      Item {
-        Layout.fillWidth: true
+        NText {
+          Layout.maximumWidth: Math.round(210 * panelRoot.panelUnit)
+          text: processUsageCard.hasSample ? (panelRoot.processUsageMetric === "gpu" ? panelRoot.tr("noGpuProcesses") : panelRoot.tr("noActiveProcesses")) : panelRoot.tr("processCollecting")
+          color: HydraColor.mOnSurfaceVariant
+          pointSize: Style.fontSizeS
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+          horizontalAlignment: Text.AlignHCenter
+        }
       }
     }
   }

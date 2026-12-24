@@ -13,6 +13,16 @@ DashboardCard {
   detailTransitionDirection: "right"
   clip: true
 
+  // Microphone analysis stays local to this card: it never reads the shared
+  // music motion or spectrum, and only runs while the input is live.
+  LuminousMotion {
+    id: microphoneMotion
+    values: panelRoot.microphoneSpectrumValues
+    options: panelRoot.motionOptions
+    enabledForAudio: panelRoot.microphoneSignalActive
+    active: panelRoot.microphoneSpectrumEnabled
+  }
+
   PwObjectTracker {
     objects: AudioService.appStreams
   }
@@ -69,10 +79,12 @@ DashboardCard {
           valueText: Math.round(AudioService.volume * 100) + "%"
           value: AudioService.volume
           reactiveEffect: panelRoot.audioSliderEffect
-          reactiveActive: panelRoot.musicActive
-          reactiveLevel: panelRoot.musicActive ? panelRoot.spectrumAverage() : 0
+          reactiveActive: panelRoot.sliderSpectrumDemand && panelRoot.motion.activity > 0
+          reactiveLevel: reactiveActive ? panelRoot.spectrumAverage() : 0
           reactiveValues: SpectrumService.values
           reactiveOverflow: true
+          motion: panelRoot.motion
+          options: panelRoot.motionOptions
           enabled: AudioService.sink !== null || AudioService.wpctlAvailable
           onMoved: value => AudioService.setVolume(value)
         }
@@ -87,6 +99,8 @@ DashboardCard {
           reactiveActive: panelRoot.microphoneSignalActive
           reactiveLevel: panelRoot.microphoneSignalLevel
           reactiveValues: panelRoot.microphoneSpectrumValues
+          motion: microphoneMotion
+          options: panelRoot.motionOptions
           enabled: AudioService.hasInput || AudioService.wpctlAvailable
           onMoved: value => AudioService.setInputVolume(value)
         }
@@ -104,6 +118,7 @@ DashboardCard {
         valueText: panelRoot.nodeLabel(AudioService.sink)
         iconName: AudioService.muted ? "volume-off" : "volume"
         muted: AudioService.muted
+        reactive: true
         devices: panelRoot.audioDeviceOptions(AudioService.sinks)
         currentDeviceKey: panelRoot.nodeKey(AudioService.sink)
         onToggleMuted: AudioService.setOutputMuted(!AudioService.muted)

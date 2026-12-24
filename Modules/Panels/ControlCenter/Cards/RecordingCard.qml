@@ -11,6 +11,8 @@ DashboardCard {
   clip: true
   readonly property string recordState: ScreenToolkitService.recordState
   readonly property bool recordBusy: recordState === "selecting" || recordState === "recording" || recordState === "converting"
+  readonly property bool stateError: recordState === "error"
+  readonly property bool stateDone: recordState === "done"
   readonly property string recordTime: {
     const seconds = Math.max(0, Math.floor(ScreenToolkitService.recordElapsedSeconds));
     return String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
@@ -19,29 +21,36 @@ DashboardCard {
   ColumnLayout {
     anchors.fill: parent
     anchors.margins: Style.marginM
-    spacing: Style.marginS
+    spacing: Style.marginXS
 
     RowLayout {
       Layout.fillWidth: true
       spacing: Style.marginS
 
       NIcon {
-        icon: "crosshair"
+        Layout.alignment: Qt.AlignTop
+        icon: recordingCard.stateError ? "alert-triangle" : "crosshair"
         pointSize: Style.fontSizeXL
-        color: panelRoot.componentAccent("recording")
+        color: recordingCard.stateError || recordingCard.recordState === "recording" ? HydraColor.mError : panelRoot.componentAccent("recording")
       }
 
       ColumnLayout {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         spacing: Style.marginXXS
 
         NText {
+          Layout.fillWidth: true
           text: panelRoot.tr("screenTools")
           font.weight: Style.fontWeightSemiBold
           color: panelRoot.componentText("recording", true)
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
         }
 
         NText {
+          Layout.fillWidth: true
+          Layout.minimumWidth: 0
           text: {
             let label = panelRoot.tr("screenToolsSubtitle");
             if (recordingCard.recordState === "selecting")
@@ -61,16 +70,18 @@ DashboardCard {
             return label;
           }
           pointSize: Style.fontSizeS
-          color: recordingCard.recordState === "recording" || recordingCard.recordState === "error" ? HydraColor.mError : panelRoot.componentText("recording", false)
-          elide: Text.ElideRight
+          color: recordingCard.stateError || recordingCard.recordState === "recording" ? HydraColor.mError : (recordingCard.stateDone ? panelRoot.componentAccent("recording") : panelRoot.componentText("recording", false))
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
         }
         NText {
           Layout.fillWidth: true
+          Layout.minimumWidth: 0
           visible: recordingCard.recordState === "error" || (recordingCard.recordState === "done" && ScreenToolkitService.recordSaved)
           text: recordingCard.recordState === "error" ? ScreenToolkitService.recordError : ScreenToolkitService.recordPath
           pointSize: Style.fontSizeS
           color: recordingCard.recordState === "error" ? HydraColor.mError : panelRoot.componentText("recording", false)
-          elide: Text.ElideRight
+          elide: Text.ElideMiddle
         }
       }
     }
@@ -79,13 +90,13 @@ DashboardCard {
       Layout.fillWidth: true
       columns: 2
       columnSpacing: Style.marginS
-      rowSpacing: Style.marginS
+      rowSpacing: Style.marginXS
 
       ToolkitButton {
         panelRoot: recordingCard.panelRoot
         labelText: panelRoot.tr("recordGif")
         iconName: "movie"
-        active: true
+        active: recordingCard.recordState === "recording" && ScreenToolkitService.recordFormat === "gif"
         enabled: !recordingCard.recordBusy
         onTriggered: ScreenToolkitService.launchFromDashboard("record", "gif")
       }
@@ -94,7 +105,7 @@ DashboardCard {
         panelRoot: recordingCard.panelRoot
         labelText: panelRoot.tr("recordMp4")
         iconName: "video"
-        active: true
+        active: recordingCard.recordState === "recording" && ScreenToolkitService.recordFormat === "mp4"
         enabled: !recordingCard.recordBusy
         onTriggered: ScreenToolkitService.launchFromDashboard("record", "mp4")
       }
@@ -128,7 +139,7 @@ DashboardCard {
         labelText: ScreenToolkitService.tr(ScreenToolkitService.recordFormat === "mp4" ? "record.saveMp4" : "record.saveGif")
         iconName: "device-floppy"
         visible: recordingCard.recordState === "done" && !ScreenToolkitService.recordSaved
-        active: true
+        emphasized: true
         onTriggered: ScreenToolkitService.saveRecording()
       }
 

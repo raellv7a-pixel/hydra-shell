@@ -17,75 +17,98 @@ Item {
   property string targetView: ""
   property var tooltipText: panelRoot.tr("details")
 
-  Layout.preferredWidth: Math.max(Math.round(78 * panelRoot.panelUnit), contentRow.implicitWidth + Style.marginM * 2)
+  readonly property bool focused: activeFocus && enabled
+  readonly property bool motionActive: {
+    const allowed = panelRoot && panelRoot.motionAllowed !== undefined
+      ? panelRoot.motionAllowed
+      : (Style.motionEnabled && !Style.minimalMotion && !HydraColor.isTransitioning);
+    return !!allowed && panelRoot && !panelRoot.dashboardPerformanceMode;
+  }
+  readonly property color surfaceColor: panelRoot.componentColor(styleKey, "buttonBackground", Luminous.surface)
+  readonly property color inkColor: panelRoot.componentColor(styleKey, "buttonText", HydraColor.mOnSurface)
+  readonly property color accentColor: panelRoot.componentAccent(styleKey)
+
+  function activate() {
+    if (enabled)
+      panelRoot.activeDetailView = targetView;
+  }
+
+  Layout.preferredWidth: Math.max(Math.round(78 * panelRoot.panelUnit), contentRow.implicitWidth + Style.margin2M)
   Layout.preferredHeight: Math.round(30 * panelRoot.panelUnit)
   implicitWidth: Layout.preferredWidth
   implicitHeight: Layout.preferredHeight
   width: implicitWidth
   height: implicitHeight
+  opacity: enabled ? 1 : 0.55
   transform: NMotionScale {
     surface: submoduleButton
-    pressed: submoduleTap.pressed
-    targetScale: pressed ? 0.96 : (submoduleHover.hovered || submoduleButton.activeFocus ? 1.025 : 1)
+    pressed: buttonMouse.pressed && submoduleButton.enabled
+    targetScale: buttonMouse.pressed && submoduleButton.enabled ? 0.96 : (buttonMouse.containsMouse || submoduleButton.focused ? 1.025 : 1)
     duration: Style.animationFast
-    instant: panelRoot.dashboardPerformanceMode
+    instant: !submoduleButton.motionActive
   }
-  activeFocusOnTab: true
+  activeFocusOnTab: enabled
   Accessible.role: Accessible.Button
   Accessible.name: labelText
+  Accessible.onPressAction: submoduleButton.activate()
 
-  Rectangle {
+  NStateLayer {
     anchors.fill: parent
     radius: height / 2
-    color: panelRoot.componentColor(submoduleButton.styleKey, "buttonBackground", submoduleHover.hovered ? HydraColor.mSecondaryContainer : panelRoot.m3SurfaceContainerHighest)
-    border.width: submoduleButton.activeFocus ? Style.borderM : 0
-    border.color: panelRoot.componentAccent(submoduleButton.styleKey)
+    Accessible.ignored: true
+    baseColor: submoduleButton.surfaceColor
+    stateColor: submoduleButton.accentColor
+    hovering: submoduleButton.enabled && buttonMouse.containsMouse
+    pressed: submoduleButton.enabled && buttonMouse.pressed
+    focusVisible: submoduleButton.focused
+    focusColor: submoduleButton.accentColor
+  }
 
-    Behavior on color {
-      ColorAnimation {
-        duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationFast
-        easing.type: Easing.OutCubic
-      }
+  RowLayout {
+    id: contentRow
+    anchors.centerIn: parent
+    spacing: Style.marginXXS
+
+    NText {
+      text: submoduleButton.labelText
+      pointSize: Style.fontSizeXS
+      font.weight: Style.fontWeightSemiBold
+      color: submoduleButton.inkColor
+      elide: Text.ElideNone
+      Accessible.ignored: true
     }
 
-    RowLayout {
-      id: contentRow
-      anchors.centerIn: parent
-      spacing: Style.marginXXS
-
-      NText {
-        text: submoduleButton.labelText
-        pointSize: Style.fontSizeXS
-        font.weight: Style.fontWeightSemiBold
-        color: panelRoot.componentColor(submoduleButton.styleKey, "buttonText", submoduleHover.hovered ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurface)
-      }
-
-      NIcon {
-        icon: submoduleButton.iconName
-        pointSize: Style.fontSizeS
-        color: panelRoot.componentColor(submoduleButton.styleKey, "buttonText", submoduleHover.hovered ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurface)
-      }
+    NIcon {
+      icon: submoduleButton.iconName
+      pointSize: Style.fontSizeS
+      color: submoduleButton.inkColor
     }
   }
-
-  HoverHandler {
-    id: submoduleHover
-  }
-
-  TapHandler {
-    id: submoduleTap
-    onTapped: panelRoot.activeDetailView = submoduleButton.targetView
-  }
-
-  Keys.onReturnPressed: panelRoot.activeDetailView = submoduleButton.targetView
-  Keys.onSpacePressed: panelRoot.activeDetailView = submoduleButton.targetView
 
   MouseArea {
+    id: buttonMouse
     anchors.fill: parent
     hoverEnabled: true
+    enabled: submoduleButton.enabled
     cursorShape: Qt.PointingHandCursor
-    acceptedButtons: Qt.NoButton
-    onEntered: TooltipService.show(parent, submoduleButton.tooltipText)
-    onExited: TooltipService.hide()
+    onClicked: submoduleButton.activate()
+    onEntered: {
+      if (submoduleButton.tooltipText !== undefined && submoduleButton.tooltipText !== null && submoduleButton.tooltipText !== "")
+        TooltipService.show(submoduleButton, submoduleButton.tooltipText, "top");
+    }
+    onExited: TooltipService.hide(submoduleButton)
+  }
+
+  Keys.onReturnPressed: event => {
+    if (!event.isAutoRepeat)
+      submoduleButton.activate();
+  }
+  Keys.onEnterPressed: event => {
+    if (!event.isAutoRepeat)
+      submoduleButton.activate();
+  }
+  Keys.onSpacePressed: event => {
+    if (!event.isAutoRepeat)
+      submoduleButton.activate();
   }
 }

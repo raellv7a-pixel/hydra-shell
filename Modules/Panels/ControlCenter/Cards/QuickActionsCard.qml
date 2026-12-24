@@ -104,6 +104,27 @@ DashboardCard {
 
   readonly property int toolsPerPage: 8
   readonly property int toolsPageCount: Math.max(1, Math.ceil(toolItems.length / toolsPerPage))
+  readonly property var quickTabs: [
+    {
+      "key": "controls",
+      "label": panelRoot.tr("controls"),
+      "icon": "adjustments-horizontal"
+    },
+    {
+      "key": "screenTools",
+      "label": panelRoot.tr("screenToolsTab"),
+      "icon": "wand"
+    }
+  ]
+  readonly property var toolsPageLabels: {
+    const labels = [];
+    for (let i = 0; i < toolsPageCount; i++) {
+      labels.push(I18n.tr("panels.dashboard.toolsPageLabel", {
+                            "index": String(i + 1)
+                          }));
+    }
+    return labels;
+  }
   property int toolsCurrentPage: 0
   ColumnLayout {
     anchors.fill: parent
@@ -117,30 +138,13 @@ DashboardCard {
       subtitle: panelRoot.tr("quick")
     }
 
-    NTabBar {
-      id: quickActionsTabs
-      Layout.fillWidth: true
+    DashboardTabs {
+      Layout.preferredHeight: Math.round(28 * panelRoot.panelUnit)
       visible: quickActionsCard.currentPage === "main"
-      tabHeight: Math.round(28 * panelRoot.panelUnit)
-      distributeEvenly: true
+      entries: quickActionsCard.quickTabs
       currentIndex: quickActionsCard.toolsTabIndex
-      onCurrentIndexChanged: quickActionsCard.toolsTabIndex = currentIndex
-
-      NTabButton {
-        text: panelRoot.tr("controls")
-        icon: "adjustments-horizontal"
-        pointSize: Style.fontSizeXS
-        tabIndex: 0
-        checked: quickActionsTabs.currentIndex === 0
-      }
-
-      NTabButton {
-        text: panelRoot.tr("screenToolsTab")
-        icon: "wand"
-        pointSize: Style.fontSizeXS
-        tabIndex: 1
-        checked: quickActionsTabs.currentIndex === 1
-      }
+      motionActive: quickActionsCard.motionActive
+      onActivated: index => quickActionsCard.toolsTabIndex = index
     }
 
     GridLayout {
@@ -152,6 +156,7 @@ DashboardCard {
 
       ActionTile {
         panelRoot: quickActionsCard.panelRoot
+        checkable: true
         labelText: panelRoot.tr("network")
         detailText: NetworkService.wifiConnected ? (NetworkService.activeWifiDetails.connectionName || NetworkService.activeWifiIf || panelRoot.tr("openPanel")) : panelRoot.tr("openPanel")
         secondaryIcon: "settings"
@@ -164,6 +169,7 @@ DashboardCard {
 
       ActionTile {
         panelRoot: quickActionsCard.panelRoot
+        checkable: true
         labelText: panelRoot.tr("bluetooth")
         detailText: panelRoot.bluetoothDetailText()
         secondaryIcon: "settings"
@@ -177,6 +183,7 @@ DashboardCard {
 
       ActionTile {
         panelRoot: quickActionsCard.panelRoot
+        checkable: true
         labelText: I18n.tr("common.night-light")
         detailText: !ProgramCheckerService.wlsunsetAvailable ? panelRoot.tr("disabled") : (Settings.data.nightLight.enabled ? panelRoot.tr("enabled") : panelRoot.tr("disabled"))
         iconName: Settings.data.nightLight.enabled ? "nightlight-on" : "nightlight-off"
@@ -190,6 +197,7 @@ DashboardCard {
 
       ActionTile {
         panelRoot: quickActionsCard.panelRoot
+        checkable: true
         labelText: panelRoot.tr("microphone")
         detailText: Math.round(AudioService.inputVolume * 100) + "%"
         secondaryIcon: "adjustments-horizontal"
@@ -202,6 +210,7 @@ DashboardCard {
 
       ActionTile {
         panelRoot: quickActionsCard.panelRoot
+        checkable: true
         labelText: panelRoot.tr("game")
         detailText: PowerProfileService.available ? PowerProfileService.getName() : panelRoot.tr("disabled")
         secondaryIcon: PowerProfileService.available ? PowerProfileService.getIcon() : "battery-off"
@@ -214,6 +223,7 @@ DashboardCard {
 
       ActionTile {
         panelRoot: quickActionsCard.panelRoot
+        checkable: true
         labelText: panelRoot.tr("awake")
         detailText: IdleInhibitorService.isInhibited ? panelRoot.tr("enabled") : panelRoot.tr("disabled")
         secondaryIcon: "power"
@@ -350,6 +360,7 @@ DashboardCard {
         anchors.bottom: parent.bottom
         count: quickActionsCard.toolsPageCount
         currentIndex: quickActionsCard.toolsCurrentPage
+        labels: quickActionsCard.toolsPageLabels
         onSelected: index => quickActionsCard.toolsCurrentPage = index
       }
     }

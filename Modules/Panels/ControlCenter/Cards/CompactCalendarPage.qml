@@ -74,21 +74,26 @@ Item {
 
     RowLayout {
       Layout.fillWidth: true
-      Layout.preferredHeight: Math.round(30 * panelRoot.panelUnit)
+      Layout.minimumHeight: Math.round(30 * panelRoot.panelUnit)
       spacing: Style.marginS
 
       NText {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         text: I18n.locale.monthName(compactCalendar.calendarMonth, Locale.LongFormat).toUpperCase() + " " + compactCalendar.calendarYear
         pointSize: Style.fontSizeM
         font.weight: Style.fontWeightBold
         color: panelRoot.componentText("calendar", true)
-        elide: Text.ElideRight
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+        Accessible.role: Accessible.Heading
       }
 
       NIconButton {
         icon: "chevron-left"
         baseSize: Math.round(28 * panelRoot.panelUnit)
+        tooltipText: panelRoot.tr("previousMonth")
+        tooltipDirection: "top"
         colorBgHover: panelRoot.componentButtonBackground("calendar")
         colorFg: panelRoot.componentText("calendar", true)
         colorFgHover: panelRoot.componentButtonText("calendar")
@@ -99,6 +104,8 @@ Item {
       NIconButton {
         icon: "calendar"
         baseSize: Math.round(28 * panelRoot.panelUnit)
+        tooltipText: panelRoot.tr("today")
+        tooltipDirection: "top"
         colorBgHover: panelRoot.componentButtonBackground("calendar")
         colorFg: panelRoot.componentText("calendar", true)
         colorFgHover: panelRoot.componentButtonText("calendar")
@@ -109,6 +116,8 @@ Item {
       NIconButton {
         icon: "chevron-right"
         baseSize: Math.round(28 * panelRoot.panelUnit)
+        tooltipText: panelRoot.tr("nextMonth")
+        tooltipDirection: "top"
         colorBgHover: panelRoot.componentButtonBackground("calendar")
         colorFg: panelRoot.componentText("calendar", true)
         colorFgHover: panelRoot.componentButtonText("calendar")
@@ -136,10 +145,11 @@ Item {
         NText {
           Layout.fillWidth: true
           horizontalAlignment: Text.AlignHCenter
-          text: I18n.locale.dayName((compactCalendar.firstDayOfWeek + index) % 7, Locale.ShortFormat).substring(0, 2).toUpperCase()
+          text: I18n.locale.dayName((compactCalendar.firstDayOfWeek + index) % 7, Locale.ShortFormat).substring(0, 3).toUpperCase()
           color: panelRoot.componentAccent("calendar")
           pointSize: Style.fontSizeXS
           font.weight: Style.fontWeightBold
+          elide: Text.ElideNone
         }
       }
     }
