@@ -51,10 +51,12 @@ SmartPanel {
 
   // Panel sizing
   readonly property int listPanelWidth: preferredWidth - Style.margin2L
-  readonly property int totalBaseWidth: LauncherGeometry.panelWidth(screen?.width || width, Style.uiScaleRatio, Math.max(frameThickness, Style.marginL), Settings.data.appLauncher.density, launcherCoreRef?.catalogActive || false)
+  readonly property bool catalogMode: launcherCoreRef?.catalogActive || false
+  readonly property string sizingMode: catalogMode ? "catalog" : (launcherCoreRef?.effectiveState === "search" ? "search" : "home")
+  readonly property int totalBaseWidth: LauncherGeometry.panelWidth(screen?.width || width, Style.uiScaleRatio, Math.max(frameThickness, Style.marginL), Settings.data.appLauncher.density, catalogMode)
 
   preferredWidth: totalBaseWidth
-  preferredHeight: LauncherGeometry.panelHeight(screen?.height || height, Style.uiScaleRatio, Math.max(barHeight, Style.marginL), launcherCoreRef?.catalogActive ? 0 : launcherCoreRef?.contentPreferredHeight || 540 * Style.uiScaleRatio, Settings.data.appLauncher.density)
+  preferredHeight: LauncherGeometry.panelHeight(screen?.height || height, Style.uiScaleRatio, Math.max(barHeight, Style.marginL), launcherCoreRef ? launcherCoreRef.contentPreferredHeight : Math.round(540 * Style.uiScaleRatio), Settings.data.appLauncher.density, sizingMode)
   preferredWidthRatio: 0
   preferredHeightRatio: 0
   panelBackgroundColor: HydraColor.mSurfaceContainer
@@ -92,13 +94,13 @@ SmartPanel {
     readonly property real contentPreferredHeight: root.preferredHeight
 
     opacity: launcherCore.resultsReady && presented ? 1.0 : 0.0
-    scale: presented || Style.minimalMotion ? 1.0 : 0.965
+    scale: presented || !Luminous.motion ? 1.0 : 0.965
     transformOrigin: Item.Center
 
     Component.onCompleted: root.launcherCoreRef = launcherCore
 
     Behavior on opacity {
-      enabled: Style.animationFast > 0
+      enabled: Luminous.motion && Style.launcherDuration > 0
       OpacityAnimator {
         duration: Style.launcherDuration
         easing.type: presented ? Style.panelEnterCurve : Style.panelExitCurve
@@ -106,7 +108,7 @@ SmartPanel {
     }
 
     Behavior on scale {
-      enabled: Style.animationFast > 0
+      enabled: Luminous.motion && Style.launcherDuration > 0
       ScaleAnimator {
         duration: Style.launcherDuration
         easing.type: presented ? Style.panelEnterCurve : Style.panelExitCurve
@@ -160,13 +162,15 @@ SmartPanel {
 
       opacity: visible ? 1.0 : 0.0
       Behavior on opacity {
+        enabled: Luminous.motion
         NumberAnimation {
-          duration: Style.animationFast
+          duration: Luminous.fast
         }
       }
       Behavior on y {
+        enabled: Luminous.motion
         NumberAnimation {
-          duration: Style.animationFast
+          duration: Luminous.fast
           easing.type: Easing.OutCubic
         }
       }
@@ -206,6 +210,7 @@ SmartPanel {
       anchors.fill: parent
       screen: root.screen
       isOpen: root.isPanelOpen
+      searchAnchoredBottom: root.panelPosition.startsWith("bottom_")
       onRequestClose: root.close()
       // Defer so the signal emission completes before SmartPanel
       // sets isPanelOpen=false and the contentLoader destroys us.

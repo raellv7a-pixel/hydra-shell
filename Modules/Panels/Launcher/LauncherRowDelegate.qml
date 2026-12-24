@@ -102,6 +102,7 @@ Item {
     z: 101
 
     Behavior on x {
+      enabled: Luminous.motion
       NumberAnimation {
         duration: Style.animationNormal
         easing.type: Easing.OutCubic

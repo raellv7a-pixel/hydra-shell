@@ -49,12 +49,12 @@ AbstractButton {
     forceOpaque: true
     bottomLeftRadius: root.connectedToPanel ? Style.radiusXXS : Style.radiusM
     bottomRightRadius: root.connectedToPanel ? Style.radiusXXS : Style.radiusM
-    color: Style.materialFill(Style.interactionColor(root.selected ? HydraColor.mPrimaryContainer : root.hovered && !root.launcher.ignoreMouseHover && !root.launcher.appPanelOpen ? HydraColor.mSurfaceContainerHighest : HydraColor.mSurfaceContainerHigh, root.foreground, root.hovered && !root.launcher.ignoreMouseHover && !root.launcher.appPanelOpen, root.down))
-    border.width: root.keyboardCurrent || root.visualFocus ? Style.borderM : 0
-    border.color: Style.focusOutlineColor(root.selected ? HydraColor.mPrimaryContainer : HydraColor.mSurfaceContainerHigh, root.foreground, HydraColor.mPrimary)
+    color: Style.materialFill(Style.interactionColor(root.selected ? HydraColor.mPrimaryContainer : Luminous.surface, root.foreground, root.hovered && !root.launcher.ignoreMouseHover && !root.launcher.appPanelOpen, root.down))
+    border.width: root.visualFocus ? Style.borderM : 0
+    border.color: Style.focusOutlineColor(root.selected ? HydraColor.mPrimaryContainer : Luminous.surface, root.foreground, Luminous.accent)
 
     Behavior on color {
-      enabled: root.visible && !HydraColor.isTransitioning
+      enabled: root.visible && Luminous.motion && !HydraColor.isTransitioning
       ColorAnimation {
         duration: root.down ? Style.hoverLeaveDuration : root.hovered ? Style.hoverEnterDuration : Style.hoverLeaveDuration
         easing.type: Easing.OutCubic
@@ -66,7 +66,7 @@ AbstractButton {
     spacing: Style.marginM
 
     LauncherAppIcon {
-      Layout.preferredWidth: Math.round(36 * Style.uiScaleRatio)
+      Layout.preferredWidth: Math.round(34 * Style.uiScaleRatio)
       Layout.preferredHeight: Layout.preferredWidth
       Layout.minimumWidth: Layout.preferredWidth
       Layout.maximumWidth: Layout.preferredWidth
@@ -91,7 +91,8 @@ AbstractButton {
 
     ColumnLayout {
       Layout.fillWidth: true
-      spacing: Style.marginXS
+      Layout.minimumWidth: 0
+      spacing: Style.marginXXS
       NText {
         Layout.fillWidth: true
         text: root.entry.name || ""
@@ -110,6 +111,14 @@ AbstractButton {
         maximumLineCount: 1
         visible: text !== ""
       }
+    }
+
+    LauncherPinButton {
+      launcher: root.launcher
+      entry: root.entry
+      visible: root.launcher.isItemPinnable(root.entry) && (root.hovered || root.selected || root.visualFocus)
+      compactSize: Math.round(26 * Style.uiScaleRatio)
+      Layout.alignment: Qt.AlignVCenter
     }
 
     NIcon {

@@ -20,6 +20,9 @@ ShellRoot {
   property var savedEntry: null
   property var savedPanel: null
   property var savedActionRow: null
+  property var allProviders: null
+
+  Component.onCompleted: Qt.callLater(() => { root.allProviders = core.providers.slice(); })
 
   function findItem(item, propertyName) {
     if (!item)
@@ -160,19 +163,244 @@ ShellRoot {
     }
     function searchHostState(): string {
       const hostCore = fallbackLauncher.launcherCoreRef;
+      const bar = hostCore?.searchBarItem;
+      const barPos = bar ? bar.mapToItem(window.contentItem, 0, bar.height / 2) : null;
       return JSON.stringify({
         count: hostCore?.results.length,
         viewportHeight: hostCore?.resultsView?.height,
         height: fallbackLauncher.preferredHeight,
-        contentHeight: hostCore?.resultsView?.contentHeight
+        contentHeight: hostCore?.resultsView?.contentHeight,
+        searchY: barPos ? barPos.y : -1,
+        searchOffsetBottom: bar ? hostCore.height - (bar.y + bar.height) : -1,
+        panelHeight: hostCore?.height ?? -1
       });
+    }
+    function pluralProbe(): string {
+      return JSON.stringify({
+        appOne: I18n.trp("launcher-home.app-count", 1),
+        appTwo: I18n.trp("launcher-home.app-count", 2),
+        installedOne: I18n.trp("launcher-home.installed-count", 1),
+        installedTwo: I18n.trp("launcher-home.installed-count", 2),
+        openOne: I18n.trp("launcher-home.open-all-confirm", 1),
+        openTwo: I18n.trp("launcher-home.open-all-confirm", 2)
+      });
+    }
+    function homeLayoutState(): string {
+      const home = core.homeView;
+      const bar = core.searchBarItem;
+      return JSON.stringify({
+        pinnedTop: home?.pinnedTop ?? -1,
+        foldersTop: home?.foldersTop ?? -1,
+        recentTop: home?.recentTop ?? -1,
+        expansionTop: home?.expansionTop ?? -1,
+        expansionHeight: home?.expansionHeight ?? 0,
+        pinnedCount: core.browseModel.pinned.length,
+        recentVisible: core.browseModel.recentItems.length > 0 || core.browseModel.recentApps.length > 0,
+        heroHeight: core.heroView?.height ?? 0,
+        heroVisible: core.heroView?.visible ?? false,
+        heroCompact: core.heroView?.compact ?? false,
+        searchBottomOffset: bar ? core.height - (bar.y + bar.height) : -1,
+        searchY: bar ? bar.y : -1,
+        contentHeight: home?.contentHeight ?? 0,
+        homeHeight: home?.height ?? 0,
+        panelContentHeight: core.contentPreferredHeight
+      });
+    }
+    function editorOpenNew(appId: string): void {
+      core.editFolder(null, appId || "");
+    }
+    function editorOpenFolder(id: string): void {
+      const folder = core.browseModel.folders.find(folder => folder.id === id);
+      if (folder) core.editFolder(folder);
+    }
+    function editorConfigure(name: string, icon: string, color: string, appsCsv: string, iconQuery: string, appQuery: string): void {
+      const editor = core.folderEditorItem;
+      if (!editor) return;
+      editor.folderName = name;
+      editor.chosenIcon = icon;
+      editor.chosenColor = color;
+      if (appsCsv !== "") editor.selectedApps = appsCsv.split(",").filter(value => value !== "");
+      if (iconQuery !== undefined) editor.iconQuery = iconQuery;
+      if (appQuery !== undefined) editor.appQuery = appQuery;
+    }
+    function editorState(): string {
+      const editor = core.folderEditorItem;
+      return JSON.stringify({
+        active: core.folderEditorActive,
+        loaded: !!editor,
+        editing: editor?.editing ?? false,
+        smart: editor?.smart ?? false,
+        name: editor?.folderName ?? "",
+        icon: editor?.chosenIcon ?? "",
+        color: editor?.chosenColor ?? "",
+        apps: editor?.selectedApps ?? [],
+        filteredIcons: editor?.filteredIcons?.length ?? 0,
+        filteredApps: editor?.filteredApps?.length ?? 0,
+        previewCount: editor?.previewCount ?? 0,
+        previewEntries: editor?.previewEntries?.length ?? 0,
+        confirmDelete: editor?.confirmDelete ?? false
+      });
+    }
+    function editorSave(): void {
+      if (core.folderEditorItem) core.folderEditorItem.save();
+    }
+    function editorDelete(): void {
+      if (core.folderEditorItem) core.folderEditorItem.deleteFolder();
+    }
+    function editorDismiss(): void {
+      core.closeFolderEditor();
+    }
+    function finishFolder(id: string, parentId: string, wasNew: bool): void {
+      core.finishFolderEditor(id, parentId, wasNew);
+    }
+    function flyoutState(): string {
+      const flyout = root.findItem(core, "subfolders");
+      return JSON.stringify({
+        present: !!flyout,
+        confirm: flyout?.confirmOpenAll ?? false,
+        count: flyout?.openAllCount ?? 0,
+        confirmText: flyout?.openAllConfirmText ?? "",
+        openAllVisible: flyout?.openAllButtonVisible ?? false,
+        manual: flyout?.manual ?? false
+      });
+    }
+    function flyoutRequestOpenAll(): void {
+      const flyout = root.findItem(core, "subfolders");
+      if (flyout) flyout.requestOpenAll();
+    }
+    function navigateBack(): void {
+      core.navigateBack();
+    }
+    function pinProbe(index: int): string {
+      const entry = core.results[index];
+      if (!entry) return JSON.stringify({});
+      const provider = entry.provider || core.currentProvider;
+      const actions = provider?.getContextMenuActions ? provider.getContextMenuActions(entry) : [];
+      const pinAction = actions.find(action => action.id === "pin");
+      return JSON.stringify({
+        appId: entry.appId || "",
+        pinnable: core.isItemPinnable(entry),
+        pinned: core.isItemPinned(entry),
+        pinActionIcon: pinAction?.icon || "",
+        pinActionLabel: pinAction?.label || "",
+        pinnedApps: Settings.data.appLauncher.pinnedApps || [],
+        feedback: core.lastPinFeedback,
+        feedbackPinned: core.lastPinFeedbackPinned
+      });
+    }
+    function pinnedAppsState(): string {
+      return JSON.stringify(Settings.data.appLauncher.pinnedApps || []);
+    }
+    function togglePinIndex(index: int): bool {
+      return core.toggleItemPin(core.results[index]);
+    }
+    function actionPanelError(): string {
+      const row = core.resultsView?.currentItem;
+      const panel = row ? root.findItem(row, "errorText") : null;
+      return JSON.stringify(panel?.errorText ?? "");
+    }
+    function setOperationError(appId: string, message: string): void {
+      PackageManagerService.lastError = message;
+      PackageManagerService.lastErrorAppId = appId;
+      PackageManagerService.scanError = message;
+      PackageManagerService.metadataRevision++;
+    }
+    function clearOperationError(): void {
+      PackageManagerService.lastError = "";
+      PackageManagerService.lastErrorAppId = "";
+      PackageManagerService.scanError = "";
+      PackageManagerService.metadataRevision++;
+    }
+    function contextState(): string {
+      return JSON.stringify({
+        state: core.effectiveState,
+        browseState: core.browseState,
+        activeFolderId: core.activeFolderId,
+        activeSubfolderId: core.activeSubfolderId,
+        expanded: core.folderExpanded,
+        viewMode: Settings.data.appLauncher.viewMode,
+        layoutMode: core.layoutMode,
+        selectedCategory: core.defaultProvider.selectedCategory,
+        selectedName: core.results[core.selectedIndex]?.name || "",
+        searchText: core.searchText,
+        results: core.results.length,
+        names: core.results.slice(0, 6).map(entry => entry.name || "")
+      });
+    }
+    function setSearch(text: string): void {
+      core.searchText = text;
+    }
+    function openFolderById(id: string): void {
+      core.openFolder(id);
+    }
+    function movePinnedApp(appId: string, beforeAppId: string): bool {
+      return core.browseModel.movePinnedApp(appId, beforeAppId);
+    }
+    function reorderItem(kind: string, appId: string, direction: int, folderId: string, childId: string): bool {
+      if (kind === "pinned")
+        return core.reorderItem({ "kind": "pinned", "appId": appId }, direction);
+      return core.reorderItem({ "kind": "folderApp", "appId": appId, "folderId": folderId, "childId": childId || "" }, direction);
+    }
+    function moveFolderApp(folderId: string, appId: string, beforeAppId: string, childId: string): bool {
+      return core.browseModel.moveAppInFolder(folderId, appId, beforeAppId, childId || "");
+    }
+    function addAppToFolder(folderId: string, appId: string, childId: string): bool {
+      return core.browseModel.addAppToFolder(folderId, appId, childId || "");
+    }
+    function saveFolderFull(id: string, name: string, icon: string, color: string, appsCsv: string, parentId: string): string {
+      return JSON.stringify(core.browseModel.saveFolder(id || "", name, icon, "", parentId || "", {
+        "color": color,
+        "apps": appsCsv === "" ? [] : appsCsv.split(",").filter(value => value !== "")
+      }));
+    }
+    function folderStateById(id: string): string {
+      const folder = core.browseModel.folders.find(folder => folder.id === id);
+      return JSON.stringify({
+        id: folder?.id || "",
+        name: folder?.name || "",
+        icon: folder?.icon || "",
+        color: folder?.color || "",
+        mode: folder?.mode || "",
+        apps: folder?.entries.map(entry => entry.appId) || [],
+        children: (folder?.children || []).map(child => ({ "id": child.id, "name": child.name, "color": child.color || "", "apps": child.entries.map(entry => entry.appId) })),
+        stored: (Settings.data.appLauncher.userFolders || []).find(item => item.id === id) || null
+      });
+    }
+    function folderMetaProbe(): string {
+      const home = core.homeView;
+      return JSON.stringify({
+        activeFolderId: core.activeFolderId,
+        subfolderId: core.activeSubfolderId,
+        expanded: core.folderExpanded,
+        anchorId: core.folderAnchor?.folder?.id || "",
+        justCreated: core.justCreatedFolderId,
+        displayed: home?.displayedFolder?.id || "",
+        expansionHeight: home?.expansionHeight ?? 0
+      });
+    }
+    function setPinnedApps(idsCsv: string): void {
+      Settings.data.appLauncher.pinnedApps = idsCsv === "" ? [] : idsCsv.split(",").filter(value => value !== "");
+    }
+    function allResultNames(): string {
+      return JSON.stringify(core.results.map(entry => entry.name || ""));
+    }
+    function findFolderIdByName(name: string): string {
+      return JSON.stringify((Settings.data.appLauncher.userFolders || []).find(folder => folder.name === name)?.id || "");
+    }
+    function describeFailureProbe(text: string): string {
+      return JSON.stringify(PackageManagerService.describeFailure("", text));
+    }
+    function restoreProviders(): string {
+      if (root.allProviders && root.allProviders.length > 0)
+        core.providers = root.allProviders.slice();
+      return JSON.stringify(core.providers.length);
     }
     function home(): void {
       core.goHome();
     }
-    function clickFolder(index: int): void {
+    function clickFolder(folderId: string): void {
       function click(item) {
-        if (item.folderIndex === index) { item.clicked(); return true; }
+        if (item.folderIndex !== undefined && item.folder.id === folderId) { item.clicked(); return true; }
         for (const child of item.children || []) if (click(child)) return true;
         return false;
       }

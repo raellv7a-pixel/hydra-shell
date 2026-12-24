@@ -57,7 +57,7 @@ Item {
     if (open) {
       collapseTimer.stop();
       contentAlive = true;
-    } else if (Style.animationNormal <= 0) {
+    } else if (!Luminous.motion || Style.animationNormal <= 0) {
       contentAlive = false;
     } else {
       collapseTimer.restart();
@@ -84,14 +84,19 @@ Item {
   readonly property var shownApp: propertiesApp || (shownItem ? (shownItem.appData || shownItem) : null)
 
   readonly property var provider: shownItem ? shownItem.provider : null
-  readonly property string errorText: (open && provider && provider.shellyError) ? provider.shellyError : ""
+  readonly property string errorText: {
+    if (!open || !provider)
+      return "";
+    if (provider.operationErrorFor)
+      return provider.operationErrorFor(shownItem);
+    return provider.shellyError || "";
+  }
 
-  // Material 3 tonal surface: one step above the launcher's own container, with a
-  // hint of the accent so it belongs to the highlighted entry above it.
-  readonly property color panelColor: HydraColor.blend(HydraColor.mSurfaceContainerHigh, HydraColor.mPrimary, 0.07)
+  // Luminous control surface keeps the panel in the launcher's tonal family.
+  readonly property color panelColor: Luminous.surface
   readonly property int seamRadius: Style.radiusXXS
   readonly property int outerRadius: Style.radiusL
-  readonly property real rowHeight: Math.round(38 * Style.uiScaleRatio)
+  readonly property real rowHeight: Luminous.height
   // Shared leading column: keeps action rows and property rows on the same grid.
   readonly property real leadingSlot: Math.round(Style.fontSizeL * 1.7 * Style.uiScaleRatio)
 
@@ -103,6 +108,7 @@ Item {
   z: open ? 100 : 0
 
   Behavior on height {
+    enabled: Luminous.motion && Style.animationNormal > 0
     NumberAnimation {
       duration: Style.animationNormal
       easing.type: Easing.OutCubic
@@ -110,8 +116,9 @@ Item {
   }
 
   Behavior on opacity {
+    enabled: Luminous.motion
     OpacityAnimator {
-      duration: Style.animationFast
+      duration: Luminous.fast
       easing.type: Easing.OutCubic
     }
   }
@@ -124,8 +131,9 @@ Item {
     topRightRadius: root.connectedToEntry ? root.seamRadius : root.outerRadius
 
     Behavior on color {
+      enabled: Luminous.motion
       ColorAnimation {
-        duration: Style.animationFast
+        duration: Luminous.fast
         easing.type: Easing.OutCubic
       }
     }
@@ -219,6 +227,7 @@ Item {
             readonly property bool isEnabled: modelData.enabled !== false && !modelData.busy
             readonly property bool isConfirming: root.confirmIndex === index
             readonly property bool isActive: root.activeActionIndex === index
+            readonly property bool isHoverActive: actionMouse.containsMouse
             readonly property bool isDestructive: !!modelData.destructive
 
             readonly property color foreground: {
@@ -239,8 +248,9 @@ Item {
             opacity: (modelData.enabled === false && !modelData.busy) ? 0.38 : 1.0
 
             Behavior on opacity {
+              enabled: Luminous.motion
               OpacityAnimator {
-                duration: Style.animationFast
+                duration: Luminous.fast
                 easing.type: Easing.OutCubic
               }
             }
@@ -254,10 +264,11 @@ Item {
                   return HydraColor.mErrorContainer;
                 if (actionRow.isActive && actionRow.isEnabled)
                   return actionRow.isDestructive ? Qt.alpha(HydraColor.mError, 0.14) : HydraColor.mPrimaryContainer;
-                return "transparent";
+                return actionRow.isHoverActive && actionRow.isEnabled ? Luminous.hover : "transparent";
               }
 
               Behavior on color {
+                enabled: Luminous.motion
                 ColorAnimation {
                   duration: (actionRow.isConfirming || (actionRow.isActive && actionRow.isEnabled)) ? Style.hoverEnterDuration : Style.hoverLeaveDuration
                   easing.type: Easing.OutCubic

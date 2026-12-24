@@ -33,7 +33,7 @@ NBox {
   border.color: (entry.isContextMenuTarget && !entry.isPanelAnchor) ? HydraColor.mPrimary : "transparent"
   border.width: (entry.isContextMenuTarget && !entry.isPanelAnchor) ? Style.borderM : 0
   z: entry.isContextMenuTarget ? 10 : 0
-  scale: mouseArea.pressed ? 0.975 : (entry.isSelected ? 1.0 : 0.988)
+  scale: mouseArea.pressed && Luminous.motion ? 0.985 : 1.0
   transformOrigin: Item.Center
   Accessible.role: Accessible.ListItem
   Accessible.name: modelData.name || ""
@@ -49,6 +49,7 @@ NBox {
   }
 
   Behavior on color {
+    enabled: Luminous.motion && !HydraColor.isTransitioning
     ColorAnimation {
       duration: entry.isSelected || entry.isHovered ? Style.hoverEnterDuration : Style.hoverLeaveDuration
       easing.type: Easing.OutCubic
@@ -56,8 +57,9 @@ NBox {
   }
 
   Behavior on scale {
+    enabled: Luminous.motion
     ScaleAnimator {
-      duration: Style.animationFast
+      duration: Luminous.fast
       easing.type: Easing.OutCubic
     }
   }
@@ -66,24 +68,26 @@ NBox {
   Rectangle {
     id: focusIndicator
     anchors.left: parent.left
-    anchors.leftMargin: 4
+    anchors.leftMargin: Style.marginXS
     anchors.verticalCenter: parent.verticalCenter
-    width: 4
-    height: Math.round(parent.height * 0.60)
-    radius: 4
-    color: HydraColor.mPrimary
+    width: Math.max(3, Math.round(4 * Style.uiScaleRatio))
+    height: Math.round(parent.height * 0.56)
+    radius: width / 2
+    color: Luminous.accent
     opacity: entry.isSelected ? 0.9 : 0.0
-    scale: entry.isSelected ? 1.0 : 0.34
+    scale: entry.isSelected || !Luminous.motion ? 1.0 : 0.34
     transformOrigin: Item.Center
     z: 5
 
     Behavior on scale {
+      enabled: Luminous.motion
       ScaleAnimator {
-        duration: Style.animationFast
+        duration: Luminous.fast
         easing.type: Easing.OutCubic
       }
     }
     Behavior on opacity {
+      enabled: Luminous.motion
       OpacityAnimator {
         duration: entry.isSelected ? Style.hoverEnterDuration : 0
         easing.type: Easing.OutCubic
@@ -98,7 +102,7 @@ NBox {
     anchors.rightMargin: Style.marginL
     anchors.topMargin: launcher.isCompactDensity ? Style.marginXS : Style.marginM
     anchors.bottomMargin: launcher.isCompactDensity ? Style.marginXS : Style.marginM
-    spacing: launcher.isCompactDensity ? Style.marginXS : Style.marginM
+    spacing: launcher.isCompactDensity ? Style.marginXS : Style.marginS
 
     // Top row - Main entry content with action buttons
     RowLayout {
@@ -110,18 +114,20 @@ NBox {
         visible: !modelData.hideIcon
         Layout.preferredWidth: modelData.hideIcon ? 0 : launcher.badgeSize
         Layout.preferredHeight: modelData.hideIcon ? 0 : launcher.badgeSize
-        scale: entry.isSelected ? 1.08 : 1.0
-        opacity: entry.isSelected ? 1.0 : 0.85
+        scale: entry.isSelected && Luminous.motion ? 1.05 : 1.0
+        opacity: entry.isSelected ? 1.0 : 0.92
 
         Behavior on scale {
-          NumberAnimation {
+          enabled: Luminous.motion
+          ScaleAnimator {
             duration: entry.isSelected ? Style.hoverEnterDuration : Style.hoverLeaveDuration
             easing.type: Easing.OutCubic
           }
         }
 
         Behavior on opacity {
-          NumberAnimation {
+          enabled: Luminous.motion
+          OpacityAnimator {
             duration: entry.isSelected ? Style.hoverEnterDuration : Style.hoverLeaveDuration
             easing.type: Easing.OutCubic
           }
@@ -209,7 +215,7 @@ NBox {
               icon: modelData.icon
               pointSize: Style.fontSizeXXXL
               visible: modelData.icon && !modelData.displayString
-              color: Settings.data.appLauncher.showIconBackground ? HydraColor.mOnSurface : (entry.isSelected ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSurface)
+              color: HydraColor.mOnSurface
             }
           }
 
@@ -232,7 +238,7 @@ NBox {
           text: modelData.displayString ? modelData.displayString : (modelData.name ? modelData.name.charAt(0).toUpperCase() : "?")
           pointSize: modelData.displayString ? (modelData.displayStringSize || Style.fontSizeXXXL) : Style.fontSizeXXL
           font.weight: Style.fontWeightBold
-          color: modelData.displayString ? HydraColor.mOnSurface : (entry.isSelected ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSurface)
+          color: entry.isSelected ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSurface
         }
 
         // Image type indicator overlay
@@ -240,7 +246,7 @@ NBox {
           visible: !!modelData.isImage && imagePreview.visible
           anchors.bottom: parent.bottom
           anchors.right: parent.right
-          anchors.margins: 2
+          anchors.margins: Style.marginXXS
           width: formatLabel.width + Style.marginXS
           height: formatLabel.height + Style.marginXXS
           color: HydraColor.mSurfaceContainerHighest
@@ -265,7 +271,7 @@ NBox {
           visible: !!entry.badgeState.badgeIcon
           anchors.bottom: parent.bottom
           anchors.right: parent.right
-          anchors.margins: 2
+          anchors.margins: Style.marginXXS
           width: height
           height: Style.fontSizeM + Style.marginXS
           color: HydraColor.mSurfaceContainerHighest
@@ -282,19 +288,21 @@ NBox {
       // Text content (Title on top, description on the line below)
       ColumnLayout {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         Layout.alignment: Qt.AlignVCenter
         spacing: Style.marginXXS
 
         NText {
           text: modelData.name || "Unknown"
           pointSize: Style.fontSizeM
-          font.weight: Font.Bold
+          font.weight: Style.fontWeightSemiBold
           color: entry.isSelected ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSurface
           elide: Text.ElideRight
           maximumLineCount: 1
           Layout.fillWidth: true
 
           Behavior on color {
+            enabled: Luminous.motion && !HydraColor.isTransitioning
             ColorAnimation {
               duration: entry.isSelected ? Style.hoverEnterDuration : Style.hoverLeaveDuration
               easing.type: Easing.OutCubic
@@ -305,19 +313,28 @@ NBox {
         NText {
           text: modelData.description || ""
           pointSize: Style.fontSizeS
-          color: entry.isSelected ? Qt.alpha(HydraColor.mOnPrimaryContainer, 0.78) : HydraColor.mOnSurfaceVariant
+          color: entry.isSelected ? Qt.alpha(HydraColor.mOnPrimaryContainer, 0.82) : HydraColor.mOnSurfaceVariant
           elide: Text.ElideRight
           maximumLineCount: 1
           Layout.fillWidth: true
           visible: text !== "" && !launcher.isCompactDensity
 
           Behavior on color {
+            enabled: Luminous.motion && !HydraColor.isTransitioning
             ColorAnimation {
               duration: entry.isSelected ? Style.hoverEnterDuration : Style.hoverLeaveDuration
               easing.type: Easing.OutCubic
             }
           }
         }
+      }
+
+      LauncherPinButton {
+        launcher: entry.launcher
+        entry: entry.modelData
+        visible: entry.launcher.isItemPinnable(entry.modelData) && (entry.isHovered || entry.isSelected)
+        compactSize: Math.round(26 * Style.uiScaleRatio)
+        Layout.alignment: Qt.AlignVCenter
       }
     }
   }

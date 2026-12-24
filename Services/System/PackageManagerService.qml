@@ -35,6 +35,7 @@ Singleton {
   property string operationState: "idle" // idle | waiting | update | remove
   property string operationName: ""
   property string lastError: ""
+  property string lastErrorAppId: ""
   property var pendingOperation: null
 
   signal operationFinished(string appId, string operation, bool success)
@@ -92,7 +93,8 @@ Singleton {
           root.scanError = String(error);
         }
       } else {
-        root.scanError = String(metadataErr.text || I18n.tr("launcher.app-actions.operation-failed")).trim();
+        const raw = String(metadataErr.text || I18n.tr("launcher.app-actions.operation-failed")).trim();
+        root.scanError = root.sanitizeError(raw) || raw;
       }
       root.metadataRevision++;
       // Bootstrap may publish an expired cache immediately, then refresh once.
@@ -105,14 +107,29 @@ Singleton {
     }
   }
 
-  function reject(message) {
+  function reject(message, appId) {
     lastError = message;
+    if (appId !== undefined)
+      lastErrorAppId = String(appId || "");
     metadataRevision++;
     return false;
   }
 
+  function sanitizeError(text) {
+    const lowered = String(text || "").toLowerCase();
+    if (lowered === "")
+      return "";
+    if (lowered.includes("errno") || lowered.includes("enoent") || lowered.includes("no such file") || lowered.includes("command not found") || lowered.includes("not found")) {
+      if (lowered.includes("shelly") || lowered.includes("errno") || lowered.includes("enoent"))
+        return I18n.tr("launcher.app-actions.unavailable");
+      return I18n.tr("launcher.app-actions.operation-failed");
+    }
+    return "";
+  }
+
   function describeFailure(stdoutText, stderrText) {
-    const lowered = `${stdoutText}\n${stderrText}`.toLowerCase();
+    const combined = `${stdoutText}\n${stderrText}`;
+    const lowered = combined.toLowerCase();
     if (lowered.includes("unable to elevate") || lowered.includes("request dismissed") || lowered.includes("authentication failed") || lowered.includes("not authorized") || lowered.includes("authorization required")) {
       if (lowered.includes("filenotfound") || lowered.includes("no such file"))
         return I18n.tr("launcher.app-actions.elevator-missing", {
@@ -120,17 +137,21 @@ Singleton {
                        });
       return I18n.tr("launcher.app-actions.auth-denied");
     }
+    const sanitized = sanitizeError(combined);
+    if (sanitized !== "")
+      return sanitized;
     return String(stderrText || "").trim() || String(stdoutText || "").trim() || I18n.tr("launcher.app-actions.operation-failed");
   }
 
   function run(operation, appId, name, command) {
     if (busy)
-      return reject(I18n.tr("launcher.app-actions.operation-in-progress"));
+      return reject(I18n.tr("launcher.app-actions.operation-in-progress"), appId);
     if (!available || !command || command.length === 0)
-      return reject(I18n.tr("launcher.app-actions.unavailable"));
+      return reject(I18n.tr("launcher.app-actions.unavailable"), appId);
     operationAppId = appId;
     operationName = name;
     lastError = "";
+    lastErrorAppId = "";
     busy = true;
     pendingOperation = {
       "operation": operation,
@@ -176,6 +197,7 @@ Singleton {
       root.busy = false;
       root.operationState = "idle";
       root.lastError = success ? "" : root.describeFailure(operationOut.text, operationErr.text);
+      root.lastErrorAppId = success ? "" : appId;
       root.metadataRevision++;
 
       if (success) {

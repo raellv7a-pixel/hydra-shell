@@ -112,7 +112,7 @@ Variants {
         opacity: launcherPanel.presented ? 1.0 : 0.0
 
         Behavior on opacity {
-          enabled: Style.animationFast > 0
+          enabled: Luminous.motion && Style.launcherDuration > 0
           OpacityAnimator {
             duration: Style.launcherDuration
             easing.type: launcherPanel.presented ? Style.panelEnterCurve : Style.panelExitCurve
@@ -135,13 +135,14 @@ Variants {
       // Launcher panel with position-based anchoring
       Item {
         id: launcherPanel
+        readonly property string sizingMode: launcherCore.catalogActive ? "catalog" : (launcherCore.effectiveState === "search" ? "search" : "home")
         width: LauncherGeometry.panelWidth(parent.width, Style.uiScaleRatio, launcherWindow.barThickness, Settings.data.appLauncher.density, launcherCore.catalogActive)
-        height: LauncherGeometry.panelHeight(parent.height, Style.uiScaleRatio, launcherWindow.barThickness, launcherCore.catalogActive ? 0 : launcherCore.contentPreferredHeight, Settings.data.appLauncher.density)
+        height: LauncherGeometry.panelHeight(parent.height, Style.uiScaleRatio, launcherWindow.barThickness, launcherCore.contentPreferredHeight, Settings.data.appLauncher.density, sizingMode)
         clip: false
         property bool presented: false
 
         opacity: presented ? 1.0 : 0.0
-        scale: presented || Style.minimalMotion ? 1.0 : 0.965
+        scale: presented || !Luminous.motion ? 1.0 : 0.965
         transformOrigin: {
           if (touchingTop && touchingLeft)
             return Item.TopLeft;
@@ -170,7 +171,7 @@ Variants {
         }
 
         Behavior on opacity {
-          enabled: Style.animationFast > 0
+          enabled: Luminous.motion && Style.launcherDuration > 0
           OpacityAnimator {
             duration: Style.launcherDuration
             easing.type: launcherPanel.presented ? Style.panelEnterCurve : Style.panelExitCurve
@@ -178,7 +179,7 @@ Variants {
         }
 
         Behavior on scale {
-          enabled: Style.animationFast > 0
+          enabled: Luminous.motion && Style.launcherDuration > 0
           ScaleAnimator {
             duration: Style.launcherDuration
             easing.type: launcherPanel.presented ? Style.panelEnterCurve : Style.panelExitCurve
@@ -387,6 +388,7 @@ Variants {
           anchors.fill: parent
           screen: windowLoader.modelData
           isOpen: !windowLoader.closing
+          searchAnchoredBottom: launcherWindow.panelPosition.startsWith("bottom_")
           onRequestClose: PanelService.closeOverlayLauncher()
           onRequestCloseImmediately: PanelService.closeOverlayLauncherImmediately()
 
@@ -432,15 +434,16 @@ Variants {
 
         opacity: visible && !windowLoader.closing ? 1.0 : 0.0
         Behavior on opacity {
-          enabled: Style.animationFast > 0
+          enabled: Luminous.motion
           OpacityAnimator {
-            duration: Style.animationFast
+            duration: Luminous.fast
             easing.type: windowLoader.closing ? Easing.InCubic : Easing.OutCubic
           }
         }
         Behavior on y {
+          enabled: Luminous.motion
           NumberAnimation {
-            duration: Style.animationFast
+            duration: Luminous.fast
             easing.type: Easing.OutCubic
           }
         }

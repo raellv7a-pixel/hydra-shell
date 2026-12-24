@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import "Helpers/LauncherNavigation.js" as LauncherNav
+import "Helpers/LauncherArtwork.js" as LauncherArtwork
 
 import "Providers"
 import qs.Commons
@@ -20,6 +21,8 @@ Rectangle {
   // External interface - set by parent
   property var screen: null
   property bool isOpen: false
+  // A bottom dock keeps the search field as the stable anchor above the bar.
+  property bool searchAnchoredBottom: true
   signal requestClose
   signal requestCloseImmediately
 
@@ -27,8 +30,14 @@ Rectangle {
     requestCloseImmediately();
   }
 
-  // Expose for preview panel positioning
+  // Expose for preview panel positioning and focused runtime inspection.
   readonly property var resultsView: catalogActive ? catalog.resultsView : resultsSwapView.item
+  readonly property Item homeView: home
+  readonly property Item catalogView: catalog
+  readonly property Item heroView: hero
+  readonly property Item searchBarItem: searchBar
+  readonly property bool folderEditorActive: folderEditor.active
+  readonly property var folderEditorItem: folderEditor.active ? folderEditor.item : null
 
   // State
   property string searchText: ""
@@ -39,9 +48,12 @@ Rectangle {
   readonly property var metrics: LauncherDensity {}
   readonly property string effectiveState: searchText !== "" ? "search" : browseState
   readonly property bool catalogActive: effectiveState === "all_apps"
-  readonly property bool catalogSidebarVisible: catalogActive && width >= 900 * Style.uiScaleRatio
-  readonly property bool animationsDisabled: Style.animationFast === 0
-  readonly property real contentPreferredHeight: contentLayout.implicitHeight + metrics.outerPadding * 2
+  readonly property int sidebarWidth: Math.round(212 * Style.uiScaleRatio)
+  readonly property bool catalogSidebarVisible: catalogActive && width >= 860 * Style.uiScaleRatio
+  readonly property bool animationsDisabled: !Luminous.motion || Style.animationFast === 0
+  readonly property real contentTopBase: catalogActive ? catalogToolbar.height + metrics.padding * 2 : metrics.outerPadding
+  readonly property real contentBottomBase: metrics.outerPadding
+  readonly property real contentPreferredHeight: contentLayout.implicitHeight + contentTopBase + contentBottomBase + searchBar.height + metrics.gapS
   function scrollHomeVertically(event) { if (home.visible) home.scrollVertically(event); }
   readonly property var browseModel: browse
   readonly property var parentFolder: activeFolderId === "__pinned" ? { id: "__pinned", name: I18n.tr("launcher-home.pinned"), icon: "pin", mode: "pinned", entries: browse.pinned, children: [] } : browse.folders.find(folder => folder.id === activeFolderId) || null
@@ -51,6 +63,9 @@ Rectangle {
   property var editingFolder: null
   property string folderEditorAppId: ""
   property string folderEditorParentId: ""
+  property string justCreatedFolderId: ""
+  property string lastPinFeedback: ""
+  property bool lastPinFeedbackPinned: false
   property int selectedIndex: 0
   property var results: []
   property var providers: []
@@ -58,6 +73,15 @@ Rectangle {
   property bool resultsReady: false
   property var pluginProviderInstances: ({})
   property var propertiesApp: null
+
+  // Folder editor highlight/timers
+  Timer {
+    id: createdHighlightTimer
+    interval: 2200
+    repeat: false
+    onTriggered: root.justCreatedFolderId = ""
+  }
+
   // Inline app actions panel (right-click / Menu key on a result)
   property var appPanelItem: null
   property var appPanelActions: []
@@ -69,6 +93,23 @@ Rectangle {
   // whether the open panel belongs to it, and results can hold hundreds of items.
   readonly property int appPanelIndex: appPanelItem ? results.indexOf(appPanelItem) : -1
   property bool ignoreMouseHover: true // Keyboard owns the primary highlight until genuine pointer motion.
+
+  // Search context restored when leaving a search (Esc or clearing the query).
+  property bool _wasSearching: false
+  property var _searchContext: null
+  property bool _restoreSelectionPending: false
+  property string _restoreSearchKey: ""
+
+  // Drag/drop state shared by home items, folder cards and collection tiles.
+  property var dragSource: null
+  property bool dragActive: false
+  property point dragPoint: Qt.point(0, 0)
+  property string dropTargetKind: ""
+  property string dropTargetId: ""
+  property string dropTargetLabel: ""
+  property string dropTargetToken: ""
+  property var _dragTargetInfo: null
+  property var _dropTargets: []
 
   Connections {
     target: PanelService
@@ -144,6 +185,15 @@ Rectangle {
   readonly property string coverMode: Settings.data.appLauncher.coverMode || "auto"
   readonly property bool hasCoverBanner: coverMode !== "none"
   readonly property int coverBannerHeight: hasCoverBanner ? Math.round((Settings.data.appLauncher.coverHeight || 160) * Style.uiScaleRatio) : 0
+  readonly property real heroHeight: {
+    if (effectiveState !== "home" || !hasCoverBanner)
+      return 0;
+    const screenHeight = root.screen?.height || 1080 * Style.uiScaleRatio;
+    if (folderExpanded)
+      return Math.min(coverBannerHeight, Math.round(56 * Style.uiScaleRatio));
+    return Math.min(coverBannerHeight, Math.round(screenHeight * 0.20));
+  }
+  readonly property int catalogHeaderHeight: Math.round(64 * Style.uiScaleRatio)
 
   readonly property string profileWallpaperPath: {
     if (coverMode === "none")
@@ -227,7 +277,62 @@ Rectangle {
     }
   }
 
+  function folderColorContainer(key) {
+    switch (key) {
+    case "secondary":
+      return HydraColor.mSecondaryContainer;
+    case "tertiary":
+      return HydraColor.mTertiaryContainer;
+    case "neutral":
+      return HydraColor.mSurfaceContainerHighest;
+    default:
+      return HydraColor.mPrimaryContainer;
+    }
+  }
+
+  function folderColorOn(key) {
+    switch (key) {
+    case "secondary":
+      return HydraColor.mOnSecondaryContainer;
+    case "tertiary":
+      return HydraColor.mOnTertiaryContainer;
+    case "neutral":
+      return HydraColor.mOnSurface;
+    default:
+      return HydraColor.mOnPrimaryContainer;
+    }
+  }
+
+  function folderColorAccent(key) {
+    switch (key) {
+    case "secondary":
+      return HydraColor.mSecondary;
+    case "tertiary":
+      return HydraColor.mTertiary;
+    case "neutral":
+      return HydraColor.mOnSurfaceVariant;
+    default:
+      return HydraColor.mPrimary;
+    }
+  }
+
+  function targetFolder(folderId, childId) {
+    const parent = browse.folders.find(folder => folder.id === folderId);
+    if (!parent)
+      return null;
+    if (!childId)
+      return parent;
+    return (parent.children || []).find(child => child.id === childId) || null;
+  }
+
+  function clearSearchReturn() {
+    _searchContext = null;
+    _restoreSelectionPending = false;
+    _restoreSearchKey = "";
+  }
+
   function goHome() {
+    clearSearchReturn();
     searchText = "";
     closeAppPanel();
     browseState = "home";
@@ -240,7 +345,9 @@ Rectangle {
   }
 
   function openAllApps(category) {
+    clearSearchReturn();
     closeAppPanel();
+    searchText = "";
     browseState = "all_apps";
     activeFolderId = "";
     activeSubfolderId = "";
@@ -250,6 +357,7 @@ Rectangle {
   }
 
   function openFolder(id, anchor) {
+    clearSearchReturn();
     searchText = "";
     closeAppPanel();
     browseState = "home";
@@ -257,6 +365,21 @@ Rectangle {
     activeFolderId = id;
     activeSubfolderId = "";
     Qt.callLater(root.focusExpandedFolder);
+    if (!folderAnchor) {
+      let attempts = 0;
+      const findAnchor = () => {
+        if (root.activeFolderId !== id || root.folderAnchor)
+          return;
+        const card = home.findFolderCard(id);
+        if (card) {
+          root.folderAnchor = card;
+          home.revealExpanded();
+        } else if (attempts++ < 12) {
+          Qt.callLater(findAnchor);
+        }
+      };
+      Qt.callLater(findAnchor);
+    }
   }
   function openPinned(anchor) {
     openFolder("__pinned", anchor);
@@ -302,16 +425,64 @@ Rectangle {
   }
 
   function editFolder(folder, appId, parentId) {
+    if (folder && folder.mode === "smart")
+      return;
     editingFolder = folder;
     folderEditorAppId = appId || "";
     folderEditorParentId = parentId || folder?.parentId || "";
+    if (folderEditor.item && folderEditor.item.reset)
+      folderEditor.item.reset();
     folderEditor.active = true;
   }
 
   function closeFolderEditor() {
     folderEditor.active = false;
+    editingFolder = null;
+    folderEditorAppId = "";
+    folderEditorParentId = "";
     focusSearchInput();
     if (folderExpanded) Qt.callLater(root.focusExpandedFolder);
+  }
+
+  function finishFolderEditor(savedId, parentId, wasNew) {
+    folderEditor.active = false;
+    editingFolder = null;
+    folderEditorAppId = "";
+    folderEditorParentId = "";
+    refreshAppPanelActions();
+    updateResults();
+    if (!savedId) {
+      focusSearchInput();
+      return;
+    }
+    justCreatedFolderId = savedId;
+    createdHighlightTimer.restart();
+    clearSearchReturn();
+    searchText = "";
+    browseState = "home";
+    if (parentId) {
+      Qt.callLater(() => {
+                     const anchor = home.findFolderCard(parentId);
+                     root.openFolder(parentId, anchor);
+                     Qt.callLater(() => home.focusSubfolderEntry(savedId));
+                   });
+    } else {
+      Qt.callLater(() => {
+                     const anchor = home.findFolderCard(savedId);
+                     root.openFolder(savedId, anchor);
+                   });
+    }
+  }
+
+  function finishFolderDelete(folderId, parentId) {
+    browseModel.deleteFolder(folderId, parentId);
+    folderEditor.active = false;
+    editingFolder = null;
+    folderEditorAppId = "";
+    folderEditorParentId = "";
+    refreshAppPanelActions();
+    updateResults();
+    focusSearchInput();
   }
 
   function showFolderActions() {
@@ -350,7 +521,19 @@ Rectangle {
   }
 
   function ensureHomeItemVisible(item) {
-    if (home.visible && (!folderExpanded || item === folderAnchor)) home.ensureVisible(item);
+    if (!home.visible)
+      return;
+    let node = item;
+    let inside = false;
+    while (node) {
+      if (node === home) {
+        inside = true;
+        break;
+      }
+      node = node.parent;
+    }
+    if (inside)
+      home.ensureVisible(item);
   }
 
   function handleHomeItemKey(event, item) {
@@ -360,6 +543,29 @@ Rectangle {
       focusSearchInput();
       event.accepted = true;
       return;
+    }
+    if (event.key === Qt.Key_P && (event.modifiers & Qt.ControlModifier)) {
+      if (item && item.pinItem) {
+        root.toggleItemPin(item.pinItem);
+        event.accepted = true;
+        return;
+      }
+    }
+    if ((event.modifiers & Qt.AltModifier) && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(event.key)) {
+      if (item && item.reorderContext) {
+        const direction = event.key === Qt.Key_Left || event.key === Qt.Key_Up ? -1 : 1;
+        if (root.reorderItem(item.reorderContext, direction)) {
+          event.accepted = true;
+          return;
+        }
+      }
+    }
+    if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+      if (item && item.contextRequested) {
+        item.contextRequested();
+        event.accepted = true;
+        return;
+      }
     }
     if (appPanelOpen && handleAppPanelKeyPress(event)) return;
     if (checkKey(event, "escape")) {
@@ -384,6 +590,224 @@ Rectangle {
     }
   }
 
+  function reorderItem(context, direction) {
+    if (!context)
+      return false;
+    if (context.kind === "pinned") {
+      const list = browse.pinned;
+      const current = list.findIndex(entry => (entry.appId || entry.usageKey) === context.appId);
+      const target = current + direction;
+      if (current < 0 || target < 0 || target >= list.length)
+        return false;
+      const before = direction < 0 ? (list[target].appId || list[target].usageKey) : (target + 1 < list.length ? (list[target + 1].appId || list[target + 1].usageKey) : "");
+      const moved = browse.movePinnedApp(context.appId, before);
+      if (moved)
+        Qt.callLater(() => home.focusPinnedApp(context.appId));
+      return moved;
+    }
+    if (context.kind === "folderApp") {
+      const folder = targetFolder(context.folderId, context.childId);
+      if (!folder || folder.mode !== "manual")
+        return false;
+      const entries = folder.entries || [];
+      const current = entries.findIndex(entry => (entry.appId || entry.usageKey) === context.appId);
+      const target = current + direction;
+      if (current < 0 || target < 0 || target >= entries.length)
+        return false;
+      const before = direction < 0 ? (entries[target].appId || entries[target].usageKey) : (target + 1 < entries.length ? (entries[target + 1].appId || entries[target + 1].usageKey) : "");
+      const moved = browse.moveAppInFolder(context.folderId, context.appId, before, context.childId || "");
+      if (moved)
+        Qt.callLater(() => home.focusFolderEntry(context.appId));
+      return moved;
+    }
+    return false;
+  }
+
+  function isItemPinnable(entry) {
+    if (!entry)
+      return false;
+    const provider = entry.provider || currentProvider;
+    if (provider && provider.canPinItem)
+      return provider.canPinItem(entry);
+    return !!entry.appId;
+  }
+
+  function isItemPinned(entry) {
+    if (!entry)
+      return false;
+    const provider = entry.provider || currentProvider;
+    if (provider && provider.isItemPinned)
+      return provider.isItemPinned(entry);
+    if (provider && provider.isAppPinned)
+      return provider.isAppPinned(entry.appData || entry);
+    if (entry.appId)
+      return (Settings.data.appLauncher.pinnedApps || []).some(id => appsProvider.normalizeAppId(id) === appsProvider.normalizeAppId(entry.appId));
+    return false;
+  }
+
+  function toggleItemPin(entry) {
+    if (!isItemPinnable(entry))
+      return false;
+    const provider = entry.provider || currentProvider;
+    if (provider && provider.togglePinItem)
+      provider.togglePinItem(entry);
+    else if (entry.appId)
+      appsProvider.togglePin(entry.appId);
+    const pinned = isItemPinned(entry);
+    lastPinFeedbackPinned = pinned;
+    lastPinFeedback = I18n.tr(pinned ? "launcher-home.pinned-feedback" : "launcher-home.unpinned-feedback", { "name": entry.name || "" });
+    if (typeof ToastService !== "undefined" && ToastService.showNotice)
+      ToastService.showNotice(lastPinFeedback, "", pinned ? "pin" : "unpin", 1800);
+    return true;
+  }
+
+  function togglePinAtSelection() {
+    if (selectedIndex >= 0 && results && results[selectedIndex])
+      return toggleItemPin(results[selectedIndex]);
+    return false;
+  }
+
+  // ------------------------------------------------------------------
+  // Drag/drop: app tiles register drop targets and report pointer moves in
+  // root coordinates, so nested Flickables/ListViews keep one consistent hit test.
+  function registerDropTarget(item, info) {
+    if (!item || !info)
+      return;
+    root._dropTargets = root._dropTargets.filter(target => target.item !== item);
+    root._dropTargets.push(Object.assign({ item: item }, info));
+  }
+
+  function unregisterDropTarget(item) {
+    if (!item)
+      return;
+    root._dropTargets = root._dropTargets.filter(target => target.item !== item);
+  }
+
+  function targetVisible(item) {
+    let node = item;
+    while (node && node !== root) {
+      if (!node.visible)
+        return false;
+      node = node.parent;
+    }
+    return node === root;
+  }
+
+  function findDropTarget(point) {
+    let best = null;
+    let bestPriority = -1;
+    const priorities = { "folderApp": 4, "pinned": 3, "folder": 2, "folderPanel": 1 };
+    for (const target of root._dropTargets) {
+      if (!target.item || !targetVisible(target.item))
+        continue;
+      if (root.dragSource && (target.kind === "pinned" || target.kind === "folderApp") && target.appId === root.dragSource.appId)
+        continue;
+      const local = target.item.mapFromItem(root, point.x, point.y);
+      if (local.x < 0 || local.y < 0 || local.x > target.item.width || local.y > target.item.height)
+        continue;
+      const priority = priorities[target.kind] || 0;
+      if (priority > bestPriority) {
+        best = target;
+        bestPriority = priority;
+      }
+    }
+    return best;
+  }
+
+  function updateDropState(point) {
+    const target = findDropTarget(point);
+    root._dragTargetInfo = target;
+    if (!target) {
+      root.dropTargetKind = "";
+      root.dropTargetId = "";
+      root.dropTargetLabel = "";
+      root.dropTargetToken = "";
+      return;
+    }
+    root.dropTargetKind = target.kind;
+    root.dropTargetId = target.id || target.appId || "";
+    root.dropTargetLabel = target.label || "";
+    root.dropTargetToken = target.token || (target.kind + ":" + (target.id || target.appId || ""));
+  }
+
+  function beginAppDrag(entry, sourceKind, sourceFolderId, sourceChildId, point) {
+    if (!entry || !(entry.appId || entry.usageKey))
+      return false;
+    root.dragSource = {
+      entry: entry,
+      appId: entry.appId || entry.usageKey,
+      name: entry.name || "",
+      icon: entry.icon || "",
+      sourceKind: sourceKind || "app",
+      folderId: sourceFolderId || "",
+      childId: sourceChildId || ""
+    };
+    root.dragActive = true;
+    root.dragPoint = point;
+    updateDropState(point);
+    return true;
+  }
+
+  function updateAppDrag(point) {
+    if (!root.dragActive)
+      return;
+    root.dragPoint = point;
+    updateDropState(point);
+  }
+
+  function applyAppDrop(source, target) {
+    if (!source || !target)
+      return false;
+    if (target.kind === "folder" || target.kind === "folderPanel") {
+      if (!target.manual)
+        return false;
+      const changed = browse.addAppToFolder(target.folderId, source.appId, target.childId || "");
+      if (changed && typeof ToastService !== "undefined" && ToastService.showNotice)
+        ToastService.showNotice(I18n.tr("launcher-home.added-to-folder", { "app": source.name, "folder": target.label || "" }), "", "folder-plus", 1800);
+      return changed;
+    }
+    if (target.kind === "folderApp") {
+      if (!target.manual || !target.folderId)
+        return false;
+      return browse.moveAppToFolder(target.folderId, source.appId, target.appId, target.childId || "");
+    }
+    if (target.kind === "pinned") {
+      if (target.appId === source.appId)
+        return false;
+      const pinnedIds = Settings.data.appLauncher.pinnedApps || [];
+      if (!pinnedIds.some(id => appsProvider.normalizeAppId(id) === appsProvider.normalizeAppId(source.appId)))
+        return false;
+      return browse.movePinnedApp(source.appId, target.appId);
+    }
+    return false;
+  }
+
+  function endAppDrag() {
+    if (!root.dragActive)
+      return false;
+    const source = root.dragSource;
+    const target = root._dragTargetInfo;
+    const changed = applyAppDrop(source, target);
+    root.dragActive = false;
+    root.dragSource = null;
+    root._dragTargetInfo = null;
+    root.dropTargetKind = "";
+    root.dropTargetId = "";
+    root.dropTargetLabel = "";
+    root.dropTargetToken = "";
+    return changed;
+  }
+
+  function cancelAppDrag() {
+    root.dragActive = false;
+    root.dragSource = null;
+    root._dragTargetInfo = null;
+    root.dropTargetKind = "";
+    root.dropTargetId = "";
+    root.dropTargetLabel = "";
+    root.dropTargetToken = "";
+  }
+
   // Listen for plugin provider registry changes
   Connections {
     target: LauncherProviderRegistry
@@ -402,15 +826,37 @@ Rectangle {
   }
 
   onSearchTextChanged: {
+    const searching = searchText !== "";
     if (isOpen) {
+      if (searching && !_wasSearching) {
+        _searchContext = {
+          selectedKey: results[selectedIndex] ? (results[selectedIndex].appId || results[selectedIndex].usageKey || results[selectedIndex].name || "") : "",
+          category: appsProvider.selectedCategory
+        };
+      } else if (!searching && _wasSearching && _searchContext) {
+        _restoreSelectionPending = true;
+        _restoreSearchKey = _searchContext.selectedKey || "";
+        _searchContext = null;
+      }
+      _wasSearching = searching;
       // Typing is a new intent: drop the panel instead of dragging it along.
       closeAppPanel();
-      if (searchText !== "") {
-        activeFolderId = "";
-        activeSubfolderId = "";
-        folderAnchor = null;
-      }
+      ignoreMouseHover = true;
+      globalMouseInitialized = false;
       updateResults();
+      if (!searching && _restoreSelectionPending) {
+        const key = _restoreSearchKey;
+        const category = "";
+        if (key !== "") {
+          const index = results.findIndex(entry => (entry.appId || entry.usageKey || entry.name || "") === key);
+          if (index >= 0)
+            selectedIndex = index;
+        }
+        _restoreSelectionPending = false;
+        _restoreSearchKey = "";
+      }
+    } else {
+      _wasSearching = searching;
     }
   }
 
@@ -434,12 +880,17 @@ Rectangle {
   }
 
   function onClosed() {
+    cancelAppDrag();
+    clearSearchReturn();
+    _wasSearching = false;
     searchText = "";
     browseState = "home";
     activeFolderId = "";
     activeSubfolderId = "";
     folderAnchor = null;
+    justCreatedFolderId = "";
     folderEditor.active = false;
+    editingFolder = null;
     hero.reset();
     closeAppPanel();
     ignoreMouseHover = true;
@@ -678,6 +1129,7 @@ Rectangle {
   function updateResults() {
     let nextResults = [];
     var newActiveProvider = null;
+    const restoringSelection = root._restoreSelectionPending;
 
     // Check for command mode
     if (searchText.startsWith(">")) {
@@ -753,8 +1205,8 @@ Rectangle {
     selectedIndex = 0;
     reanchorAppPanel();
     applyPendingAppPanel();
-    if (catalogActive && !appPanelOpen)
-      Qt.callLater(() => { if (root.catalogActive && !root.appPanelOpen) catalog.selectFirst(); });
+    if (catalogActive && !appPanelOpen && !restoringSelection)
+      Qt.callLater(() => { if (root.catalogActive && !root.appPanelOpen && !root._restoreSelectionPending) catalog.selectFirst(); });
   }
 
   // A finished package operation asks (via PanelService) for the panel to come
@@ -887,13 +1339,17 @@ Rectangle {
         appPanelShowingFolders = false;
         refreshAppPanelActions();
       } else closeAppPanel();
-    } else if (searchText !== "") searchText = "";
+    } else if (searchText !== "") {
+      const returnFolder = activeFolderId;
+      searchText = "";
+      if (returnFolder !== "")
+        Qt.callLater(root.focusExpandedFolder);
+    } else if (home.expandedView?.confirmOpenAll) home.expandedView.cancelOpenAll();
     else if (activeSubfolderId) backToParentFolder();
     else if (folderExpanded) closeExpandedFolder();
     else if (browseState !== "home") goHome();
     else close();
   }
-
 
   // Returns true when the event was consumed by the inline app panel.
   function handleAppPanelKeyPress(event) {
@@ -982,6 +1438,12 @@ Rectangle {
       return;
     }
 
+    if (event.key === Qt.Key_P && (event.modifiers & Qt.ControlModifier) && (effectiveState === "search" || catalogActive)) {
+      if (root.togglePinAtSelection())
+        event.accepted = true;
+      return;
+    }
+
     if (effectiveState === "home") {
       if (folderExpanded && (event.key === Qt.Key_Down || event.key === Qt.Key_Tab)) {
         focusExpandedFolder();
@@ -1045,12 +1507,9 @@ Rectangle {
       }
     }
 
-    // Clipboard pin shortcut. Ctrl avoids stealing plain text input from search.
+    // Clipboard/app pin shortcut. Ctrl avoids stealing plain text input from search.
     if (event.key === Qt.Key_P && (event.modifiers & Qt.ControlModifier) && selectedIndex >= 0 && results && results[selectedIndex]) {
-      const pinItem = results[selectedIndex];
-      const pinProvider = pinItem.provider || currentProvider;
-      if (pinProvider && pinProvider.canPinItem && pinProvider.canPinItem(pinItem))
-        pinProvider.togglePinItem(pinItem);
+      root.togglePinAtSelection();
       event.accepted = true;
       return;
     }
@@ -1181,8 +1640,9 @@ Rectangle {
   opacity: resultsReady ? 1.0 : 0.0
 
   Behavior on opacity {
+    enabled: Luminous.motion
     OpacityAnimator {
-      duration: Style.animationFast
+      duration: Luminous.fast
       easing.type: Easing.OutCubic
     }
   }
@@ -1218,8 +1678,8 @@ Rectangle {
     anchors.margins: root.metrics.padding
     height: root.metrics.pillHeight
     spacing: root.metrics.gapL
-    NIcon { icon: "hydra"; color: HydraColor.mPrimary; pointSize: Style.fontSizeXXL }
-    NText { visible: root.width >= 600 * Style.uiScaleRatio; text: "Hydra Shell"; font.weight: Style.fontWeightSemiBold }
+    NIcon { icon: "hydra"; color: Luminous.accent; pointSize: Style.fontSizeXXL }
+    NText { visible: root.width >= 600 * Style.uiScaleRatio; text: "Hydra Shell"; font.weight: Style.fontWeightSemiBold; color: HydraColor.mOnSurface }
     LauncherHomeButton {
       launcher: root
       text: I18n.tr("launcher-home.home")
@@ -1227,12 +1687,12 @@ Rectangle {
       surface: "transparent"
       onClicked: root.goHome()
     }
-    NIcon { icon: "chevron-right"; color: HydraColor.mOnSurfaceVariant }
-    NText { Layout.fillWidth: true; text: I18n.tr("launcher-home.all-apps"); font.weight: Style.fontWeightSemiBold; elide: Text.ElideRight }
+    NIcon { icon: "chevron-right"; color: HydraColor.mOnSurfaceVariant; pointSize: Style.fontSizeS; Accessible.ignored: true }
+    NText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: I18n.tr("launcher-home.all-apps"); font.weight: Style.fontWeightSemiBold; elide: Text.ElideRight }
     NBox {
       Layout.preferredWidth: layoutOptions.implicitWidth + Style.margin2XS
       Layout.preferredHeight: root.metrics.pillHeight + Style.margin2XS
-      color: Style.materialFill(HydraColor.mSurfaceContainerLow)
+      color: Luminous.surface
       forceOpaque: true
       radius: height / 2
       border.width: 0
@@ -1273,122 +1733,40 @@ Rectangle {
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.leftMargin: root.metrics.padding
-    anchors.topMargin: catalogToolbar.height + root.metrics.padding * 2
-    anchors.bottomMargin: root.metrics.padding
-    width: Math.round(224 * Style.uiScaleRatio)
+    anchors.topMargin: catalogToolbar.height + root.metrics.padding * 2 + (!root.searchAnchoredBottom ? root.metrics.searchHeight + root.metrics.gapS : 0)
+    anchors.bottomMargin: root.metrics.padding + (root.searchAnchoredBottom ? root.metrics.searchHeight + root.metrics.gapS : 0)
+    width: root.sidebarWidth
   }
 
   ColumnLayout {
     id: contentLayout
     enabled: !folderEditor.active
     anchors.fill: parent
-    anchors.topMargin: root.catalogActive ? catalogToolbar.height + root.metrics.padding * 2 : root.metrics.outerPadding
-    anchors.leftMargin: root.catalogSidebarVisible ? Math.round(224 * Style.uiScaleRatio) + root.metrics.padding : 0
-    anchors.bottomMargin: root.metrics.outerPadding
+    anchors.topMargin: root.contentTopBase + (!root.searchAnchoredBottom ? root.metrics.searchHeight + root.metrics.gapS : 0)
+    anchors.leftMargin: root.catalogSidebarVisible ? root.sidebarWidth + root.metrics.padding : 0
+    anchors.bottomMargin: root.contentBottomBase + (root.searchAnchoredBottom ? root.metrics.searchHeight + root.metrics.gapS : 0)
     spacing: root.metrics.gapS
 
     LauncherHero {
       id: hero
       launcher: root
-      visible: root.effectiveState === "home" && root.hasCoverBanner && (!root.folderExpanded || (root.screen?.height || 1080 * Style.uiScaleRatio) >= 800 * Style.uiScaleRatio)
+      visible: root.effectiveState === "home" && root.hasCoverBanner && root.heroHeight > 0
+      compact: root.folderExpanded
       Layout.fillWidth: true
-      Layout.preferredHeight: Math.min(root.coverBannerHeight, (root.screen?.height || 1080 * Style.uiScaleRatio) * 0.24)
+      Layout.preferredHeight: hero.visible ? root.heroHeight : 0
       Layout.leftMargin: root.metrics.padding
       Layout.rightMargin: root.metrics.padding
-      Layout.bottomMargin: root.metrics.gapS
+      Layout.bottomMargin: hero.visible ? root.metrics.gapS : 0
     }
     LauncherCatalogHeader {
+      id: catalogHeader
       launcher: root
       visible: root.catalogActive && root.hasCoverBanner && root.profileWallpaperPath !== ""
       Layout.fillWidth: true
-      Layout.preferredHeight: Math.round(80 * Style.uiScaleRatio)
+      Layout.preferredHeight: catalogHeader.visible ? root.catalogHeaderHeight : 0
       Layout.leftMargin: root.metrics.padding
       Layout.rightMargin: root.metrics.padding
-      Layout.bottomMargin: root.metrics.gapXS
-    }
-
-
-    // One search input in every browsing mode and cover configuration.
-    RowLayout {
-      visible: true
-      Layout.fillWidth: true
-      Layout.leftMargin: root.metrics.padding
-      Layout.rightMargin: root.metrics.padding
-      spacing: root.metrics.gapS
-
-      NTextInput {
-        id: searchInput
-        Layout.fillWidth: true
-        inputHeight: root.metrics.searchHeight
-        radius: inputHeight / 2
-        inputIconName: "search"
-        text: root.searchText
-        placeholderText: I18n.tr("placeholders.search-launcher")
-        fontSize: Style.fontSizeL
-        onTextChanged: root.searchText = text
-
-        Binding {
-          target: searchInput.inputItem
-          property: "rightPadding"
-          value: searchShortcut.visible ? searchShortcut.width + Style.marginL : 0
-        }
-        NBox {
-          id: searchShortcut
-          parent: searchInput.inputItem
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          anchors.rightMargin: Style.marginM
-          width: shortcutLabel.implicitWidth + Style.margin2M
-          height: shortcutLabel.implicitHeight + Style.margin2XS
-          visible: searchInput.text.length === 0 && searchInput.width >= 480 * Style.uiScaleRatio
-          color: Style.materialFill(HydraColor.mSurfaceContainerHighest)
-          forceOpaque: true
-          radius: Style.iRadiusS
-          border.width: 0
-          Accessible.ignored: true
-          NText {
-            id: shortcutLabel
-            anchors.centerIn: parent
-            text: "Ctrl + K"
-            pointSize: Style.fontSizeS
-            color: HydraColor.mOnSurfaceVariant
-          }
-        }
-
-        Component.onCompleted: {
-          if (searchInput.inputItem) {
-            searchInput.inputItem.forceActiveFocus();
-            searchInput.inputItem.Keys.onPressed.connect(function (event) {
-              root.handleKeyPress(event);
-            });
-          }
-        }
-      }
-
-
-      NIconButton {
-        visible: root.effectiveState === "search" && root.showLayoutToggle
-        icon: Settings.data.appLauncher.viewMode === "columns" ? "layout-columns" : (Settings.data.appLauncher.viewMode === "grid" ? "layout-grid" : "layout-list")
-        tooltipText: Settings.data.appLauncher.viewMode === "columns" ? I18n.tr("options.launcher-view-mode.columns") : (Settings.data.appLauncher.viewMode === "grid" ? I18n.tr("options.launcher-view-mode.grid") : I18n.tr("options.launcher-view-mode.list"))
-        customRadius: Style.iRadiusL
-        colorBg: HydraColor.mSurfaceContainerHigh
-        colorBgHover: HydraColor.mPrimaryContainer
-        colorFg: HydraColor.mOnSurfaceVariant
-        colorFgHover: HydraColor.mOnPrimaryContainer
-        colorBorder: "transparent"
-        colorBorderHover: "transparent"
-        Layout.preferredWidth: searchInput.height
-        Layout.preferredHeight: searchInput.height
-        onClicked: {
-          const current = Settings.data.appLauncher.viewMode;
-          if (current === "columns")
-            Settings.data.appLauncher.viewMode = "grid";
-          else if (current === "grid")
-            Settings.data.appLauncher.viewMode = "list";
-          else
-            Settings.data.appLauncher.viewMode = "columns";
-        }
-      }
+      Layout.bottomMargin: catalogHeader.visible ? root.metrics.gapXS : 0
     }
 
     // Category tabs remain available for searchable providers; home and catalog use their own navigation.
@@ -1400,7 +1778,6 @@ Rectangle {
       Layout.leftMargin: root.metrics.padding
       Layout.rightMargin: root.metrics.padding
     }
-
 
     LauncherHome {
       id: home
@@ -1526,7 +1903,7 @@ Rectangle {
               NText {
                 text: root.results.length > 0 ? root.results[0].name : ""
                 pointSize: Style.fontSizeL
-                font.weight: Font.Bold
+                font.weight: Style.fontWeightBold
                 color: HydraColor.mOnSurface
               }
             }
@@ -1544,9 +1921,9 @@ Rectangle {
                 width: descriptionScrollView.availableWidth
                 text: root.results.length > 0 ? root.results[0].description : ""
                 pointSize: Style.fontSizeM
-                font.weight: Font.Bold
+                font.weight: Style.fontWeightBold
                 color: HydraColor.mOnSurface
-                horizontalAlignment: Text.AlignHLeft
+                horizontalAlignment: Text.AlignLeft
                 verticalAlignment: Text.AlignTop
                 wrapMode: Text.Wrap
                 markdownTextEnabled: true
@@ -1566,7 +1943,7 @@ Rectangle {
       NDivider {
         Layout.fillWidth: true
         Layout.bottomMargin: Style.marginXS
-        opacity: 0.35
+        opacity: root.results.length > 0 ? 0.35 : 0
       }
 
       NText {
@@ -1596,6 +1973,133 @@ Rectangle {
     }
   }
 
+  // Stable search anchor: bottom-docked panels keep the field above the bar,
+  // even while the content above grows or shrinks with the result count.
+  RowLayout {
+    id: searchBar
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.leftMargin: root.metrics.padding
+    anchors.rightMargin: root.metrics.padding
+    anchors.bottom: root.searchAnchoredBottom ? parent.bottom : undefined
+    anchors.bottomMargin: root.searchAnchoredBottom ? root.metrics.outerPadding : 0
+    anchors.top: !root.searchAnchoredBottom ? parent.top : undefined
+    anchors.topMargin: !root.searchAnchoredBottom ? root.contentTopBase : 0
+    height: root.metrics.searchHeight
+    spacing: root.metrics.gapS
+    z: 3
+
+    NTextInput {
+      id: searchInput
+      Layout.fillWidth: true
+      Layout.preferredHeight: root.metrics.searchHeight
+      luminous: true
+      inputHeight: root.metrics.searchHeight
+      radius: Luminous.radius
+      inputIconName: "search"
+      text: root.searchText
+      placeholderText: I18n.tr("placeholders.search-launcher")
+      fontSize: Style.fontSizeL
+      onTextChanged: root.searchText = text
+
+      Binding {
+        target: searchInput.inputItem
+        property: "rightPadding"
+        value: searchShortcut.visible ? searchShortcut.width + Style.marginL : 0
+      }
+      NBox {
+        id: searchShortcut
+        parent: searchInput.inputItem
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.rightMargin: Style.marginM
+        width: shortcutLabel.implicitWidth + Style.margin2M
+        height: shortcutLabel.implicitHeight + Style.margin2XS
+        visible: searchInput.text.length === 0 && searchInput.width >= 480 * Style.uiScaleRatio
+        color: Luminous.surface
+        forceOpaque: true
+        radius: Style.iRadiusXS
+        border.width: 0
+        Accessible.ignored: true
+        NText {
+          id: shortcutLabel
+          anchors.centerIn: parent
+          text: "Ctrl + K"
+          pointSize: Style.fontSizeS
+          color: HydraColor.mOnSurfaceVariant
+        }
+      }
+
+      Component.onCompleted: {
+        if (searchInput.inputItem) {
+          searchInput.inputItem.forceActiveFocus();
+          searchInput.inputItem.Keys.onPressed.connect(function (event) {
+            root.handleKeyPress(event);
+          });
+        }
+      }
+    }
+
+    NIconButton {
+      visible: root.effectiveState === "search" && root.showLayoutToggle
+      icon: Settings.data.appLauncher.viewMode === "columns" ? "layout-columns" : (Settings.data.appLauncher.viewMode === "grid" ? "layout-grid" : "layout-list")
+      tooltipText: Settings.data.appLauncher.viewMode === "columns" ? I18n.tr("options.launcher-view-mode.columns") : (Settings.data.appLauncher.viewMode === "grid" ? I18n.tr("options.launcher-view-mode.grid") : I18n.tr("options.launcher-view-mode.list"))
+      baseSize: Math.round(root.metrics.searchHeight / Style.uiScaleRatio * 0.82)
+      customRadius: Luminous.radius
+      colorBg: Luminous.surface
+      colorBgHover: Luminous.hover
+      colorFg: HydraColor.mOnSurfaceVariant
+      colorFgHover: HydraColor.mOnSurface
+      colorBorder: Luminous.outline
+      colorBorderHover: Luminous.outline
+      Layout.preferredWidth: root.metrics.searchHeight
+      Layout.preferredHeight: root.metrics.searchHeight
+      onClicked: {
+        const current = Settings.data.appLauncher.viewMode;
+        if (current === "columns")
+          Settings.data.appLauncher.viewMode = "grid";
+        else if (current === "grid")
+          Settings.data.appLauncher.viewMode = "list";
+        else
+          Settings.data.appLauncher.viewMode = "columns";
+      }
+    }
+  }
+
+  // Lightweight drag ghost + drop target feedback.
+  NBox {
+    id: dragGhost
+    visible: root.dragActive && root.dragSource !== null
+    z: 250
+    width: dragRow.implicitWidth + Style.margin2M
+    height: Math.round(40 * Style.uiScaleRatio)
+    x: Math.max(Style.marginS, Math.min(root.width - width - Style.marginS, root.dragPoint.x - width / 2))
+    y: Math.max(Style.marginS, Math.min(root.height - height - Style.marginS, root.dragPoint.y - height / 2))
+    color: Luminous.surface
+    forceOpaque: true
+    radius: Luminous.radius
+    border.color: root.dropTargetToken !== "" ? Luminous.accent : Luminous.outline
+    border.width: Style.borderS
+    opacity: 0.96
+    Accessible.ignored: true
+    RowLayout {
+      id: dragRow
+      anchors.centerIn: parent
+      spacing: Style.marginS
+      LauncherAppIcon {
+        Layout.preferredWidth: Math.round(22 * Style.uiScaleRatio)
+        Layout.preferredHeight: Layout.preferredWidth
+        appIcon: root.dragSource?.icon || ""
+      }
+      NText {
+        text: root.dropTargetLabel !== "" ? root.dropTargetLabel : (root.dragSource?.name || "")
+        pointSize: Style.fontSizeS
+        font.weight: Style.fontWeightSemiBold
+        elide: Text.ElideRight
+      }
+    }
+  }
+
   Loader {
     id: folderEditor
     anchors.fill: parent
@@ -1616,4 +2120,3 @@ Rectangle {
     onWheel: event => event.accepted = true
   }
 }
-

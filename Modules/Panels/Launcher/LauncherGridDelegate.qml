@@ -39,27 +39,30 @@ Item {
     anchors.fill: parent
     anchors.margins: Style.marginXXS
     radius: Style.radiusL
-    color: Style.interactionColor(gridEntryContainer.isSelected ? HydraColor.mPrimaryContainer : HydraColor.mSurfaceContainerLow, gridEntryContainer.isSelected ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSurface, gridEntryContainer.isHovered, mouseArea.pressed)
+    color: Style.interactionColor(gridEntryContainer.isSelected ? HydraColor.mPrimaryContainer : Luminous.surface, gridEntryContainer.isSelected ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSurface, gridEntryContainer.isHovered, mouseArea.pressed)
     forceOpaque: false
-    border.color: gridEntryContainer.isContextMenuTarget ? HydraColor.mPrimary : (gridEntryContainer.isSelected ? HydraColor.mPrimary : "transparent")
-    border.width: gridEntryContainer.isContextMenuTarget ? Style.borderM : (gridEntryContainer.isSelected ? Style.borderS : 0)
-    scale: mouseArea.pressed ? 0.95 : (gridEntryContainer.isSelected ? 1.0 : 0.975)
+    border.color: gridEntryContainer.isContextMenuTarget ? HydraColor.mPrimary : "transparent"
+    border.width: gridEntryContainer.isContextMenuTarget ? Style.borderM : 0
+    scale: mouseArea.pressed && Luminous.motion ? 0.96 : 1.0
     transformOrigin: Item.Center
 
     Behavior on scale {
+      enabled: Luminous.motion
       ScaleAnimator {
-        duration: Style.animationFast
+        duration: Luminous.fast
         easing.type: Easing.OutCubic
       }
     }
 
     Behavior on color {
+      enabled: Luminous.motion && !HydraColor.isTransitioning
       ColorAnimation {
         duration: gridEntryContainer.isSelected || gridEntryContainer.isHovered ? Style.hoverEnterDuration : Style.hoverLeaveDuration
         easing.type: Easing.OutCubic
       }
     }
     Behavior on border.color {
+      enabled: Luminous.motion
       ColorAnimation {
         duration: gridEntryContainer.isSelected ? Style.hoverEnterDuration : 0
         easing.type: Easing.OutCubic
@@ -78,18 +81,20 @@ Item {
         Layout.preferredWidth: Math.round(gridEntry.width * 0.65)
         Layout.preferredHeight: Math.round(gridEntry.height * 0.65)
         Layout.alignment: Qt.AlignHCenter
-        scale: gridEntryContainer.isSelected ? 1.08 : 1.0
-        opacity: gridEntryContainer.isSelected ? 1.0 : 0.85
+        scale: gridEntryContainer.isSelected && Luminous.motion ? 1.06 : 1.0
+        opacity: gridEntryContainer.isSelected ? 1.0 : 0.88
 
         Behavior on scale {
-          NumberAnimation {
+          enabled: Luminous.motion
+          ScaleAnimator {
             duration: gridEntryContainer.isSelected ? Style.hoverEnterDuration : Style.hoverLeaveDuration
             easing.type: Easing.OutCubic
           }
         }
 
         Behavior on opacity {
-          NumberAnimation {
+          enabled: Luminous.motion
+          OpacityAnimator {
             duration: gridEntryContainer.isSelected ? Style.hoverEnterDuration : Style.hoverLeaveDuration
             easing.type: Easing.OutCubic
           }
@@ -160,7 +165,7 @@ Item {
               icon: modelData.icon
               pointSize: Style.fontSizeXXXL
               visible: modelData.icon && !modelData.displayString
-              color: (gridEntryContainer.isSelected && !Settings.data.appLauncher.showIconBackground) ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSurface
+              color: HydraColor.mOnSurface
             }
           }
 
@@ -250,6 +255,7 @@ Item {
         maximumLineCount: 1
 
         Behavior on color {
+          enabled: Luminous.motion && !HydraColor.isTransitioning
           ColorAnimation {
             duration: gridEntryContainer.isSelected ? Style.hoverEnterDuration : Style.hoverLeaveDuration
             easing.type: Easing.OutCubic
@@ -257,6 +263,17 @@ Item {
         }
       }
     }
+  }
+
+  LauncherPinButton {
+    launcher: gridEntryContainer.launcher
+    entry: gridEntryContainer.modelData
+    visible: gridEntryContainer.launcher.isItemPinnable(gridEntryContainer.modelData) && (gridEntryContainer.isHovered || gridEntryContainer.isSelected)
+    compactSize: Math.round(24 * Style.uiScaleRatio)
+    anchors.top: parent.top
+    anchors.right: parent.right
+    anchors.margins: Style.marginXS
+    z: 3
   }
 
   MouseArea {

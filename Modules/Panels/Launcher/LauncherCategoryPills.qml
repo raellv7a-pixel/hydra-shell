@@ -24,17 +24,21 @@ Flow {
       launcher: root.launcher
       readonly property bool selected: root.provider === launcher.defaultProvider && launcher.effectiveState === "home" ? modelData === "all" : root.provider.selectedCategory === modelData
       text: modelData === "all" && root.provider === launcher.defaultProvider && launcher.effectiveState === "home" ? I18n.tr("launcher-home.all") : (root.provider.getCategoryName ? root.provider.getCategoryName(modelData) : modelData)
-      surface: selected ? HydraColor.mPrimaryContainer : HydraColor.mSurfaceContainerHigh
+      surface: selected ? HydraColor.mPrimaryContainer : Luminous.surface
       foreground: selected ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSurface
       cornerRadius: height / 2
-      implicitWidth: row.implicitWidth + padding * 2
+      padding: Style.marginS
+      leftPadding: Style.marginM
+      rightPadding: Style.marginM
+      implicitWidth: row.implicitWidth + leftPadding + rightPadding
       implicitHeight: launcher.metrics.pillHeight
       Accessible.selected: selected
+      Accessible.name: pill.text
       contentItem: RowLayout {
         id: row
         spacing: root.launcher.metrics.gapS
         NColorIcon { icon: root.categoryIcon(pill.modelData); size: Math.round(20 * Style.uiScaleRatio) }
-        NText { text: pill.text; color: pill.foreground; pointSize: Style.fontSizeS; font.weight: pill.selected ? Style.fontWeightSemiBold : Style.fontWeightRegular }
+        NText { text: pill.text; color: pill.foreground; pointSize: Style.fontSizeS; font.weight: pill.selected ? Style.fontWeightSemiBold : Style.fontWeightRegular; elide: Text.ElideRight }
       }
       onClicked: {
         if (launcher.currentProvider === launcher.defaultProvider) {
@@ -51,10 +55,14 @@ Flow {
     text: I18n.tr(root.expanded ? "launcher-home.less" : "launcher-home.more")
     cornerRadius: height / 2
     implicitHeight: launcher.metrics.pillHeight
+    padding: Style.marginS
+    leftPadding: Style.marginM
+    rightPadding: Style.marginM
+    surface: Luminous.surface
     contentItem: RowLayout {
       spacing: root.launcher.metrics.gapS
       NText { text: moreButton.text; color: moreButton.foreground; pointSize: Style.fontSizeS }
-      NIcon { icon: root.expanded ? "chevron-up" : "chevron-down"; color: moreButton.foreground; pointSize: Style.fontSizeS }
+      NIcon { icon: root.expanded ? "chevron-up" : "chevron-down"; color: moreButton.foreground; pointSize: Style.fontSizeS; Accessible.ignored: true }
     }
     onClicked: root.expanded = !root.expanded
   }
