@@ -44,6 +44,11 @@ Singleton {
 
   // Signals for reactive UI updates
   signal wallpaperChanged(string screenName, string path)
+  // Emitted after a selection is confirmed on its effective renderer (native
+  // or via X-Wallpaper). Theme generation follows this, never an unconfirmed
+  // Deck request.
+  signal wallpaperConfirmed(string screenName, string path)
+  signal wallpaperApplyFailed(string screenName, string path, string error)
   // Emitted when a wallpaper changes
   signal wallpaperProcessingComplete(string screenName, string path, string cachedPath)
   // Emitted when wallpaper processing (resize/cache) is complete. cachedPath is the resized version.
@@ -61,6 +66,12 @@ Singleton {
 
   // Bumped when favorites are added/removed so grid delegates can refresh star state
   property int favoritesRevision: 0
+
+  // Transient X-Wallpaper selector preview, owned by the open selector and
+  // painted by Background.qml on previewScreenName. Never persisted, themed
+  // or handed to Deck; empty whenever no selector is showing a candidate.
+  property string previewScreenName: ""
+  property string previewPath: ""
 
   // After favoriting, refresh snapshot once theme colors finish transitioning
   property var pendingFavoriteSchemeRefresh: null
@@ -156,23 +167,47 @@ Singleton {
       root.refreshWallpapersList();
     }
     function onUseSolidColorChanged() {
+      root._syncDeckSuspension();
       if (Settings.data.wallpaper.useSolidColor) {
+        // Release Deck ownership so the native solid layer becomes visible,
+        // while the paused Deck surface stops any running player.
+        root._releaseDeckTargets(root._activeScreenNames());
         var solidPath = root.createSolidColorPath(Settings.data.wallpaper.solidColor.toString());
         for (var i = 0; i < Quickshell.screens.length; i++) {
-          root.wallpaperChanged(Quickshell.screens[i].name, solidPath);
-        }
-      } else {
-        for (var i = 0; i < Quickshell.screens.length; i++) {
           var screenName = Quickshell.screens[i].name;
-          root.wallpaperChanged(screenName, root.getWallpaper(screenName) || root.defaultWallpaper);
+          root.wallpaperChanged(screenName, solidPath);
+          root.wallpaperConfirmed(screenName, solidPath);
+        }
+      } else if (XWallpaperService.available && !root._wallpaperDisabledByPolicy()) {
+        // Restore Deck ownership for local selections without asking the
+        // native layer to start a competing video player first.
+        for (var j = 0; j < Quickshell.screens.length; j++) {
+          var screen = Quickshell.screens[j];
+          var wp = root.getWallpaper(screen.name) || root.defaultWallpaper;
+          if (!root._isLocalWallpaperPath(wp)) {
+            root.wallpaperChanged(screen.name, wp);
+            root.wallpaperConfirmed(screen.name, wp);
+          }
+        }
+        root._queueDeckSync();
+      } else {
+        for (var k = 0; k < Quickshell.screens.length; k++) {
+          var name = Quickshell.screens[k].name;
+          var path = root.getWallpaper(name) || root.defaultWallpaper;
+          root.wallpaperChanged(name, path);
+          root.wallpaperConfirmed(name, path);
         }
       }
     }
     function onSolidColorChanged() {
       if (Settings.data.wallpaper.useSolidColor) {
+        root._syncDeckSuspension();
+        root._releaseDeckTargets(root._activeScreenNames());
         var solidPath = root.createSolidColorPath(Settings.data.wallpaper.solidColor.toString());
         for (var i = 0; i < Quickshell.screens.length; i++) {
-          root.wallpaperChanged(Quickshell.screens[i].name, solidPath);
+          var screenName = Quickshell.screens[i].name;
+          root.wallpaperChanged(screenName, solidPath);
+          root.wallpaperConfirmed(screenName, solidPath);
         }
       }
     }
@@ -207,10 +242,54 @@ Singleton {
     }
   }
 
+  Connections {
+    target: XWallpaperService
+    function onAvailableChanged() {
+      if (XWallpaperService.available) {
+        root._syncDeckSuspension();
+        if (!root._wallpaperDisabledByPolicy() && !Settings.data.wallpaper.useSolidColor)
+          root._queueDeckSync();
+      } else {
+        root._onDeckUnavailable();
+      }
+    }
+  }
+
+  Connections {
+    target: Quickshell
+    function onScreensChanged() {
+      for (let i = 0; i < Quickshell.screens.length; i++) {
+        root.ensureWallpapersList(Quickshell.screens[i].name);
+      }
+    }
+  }
+
+  Connections {
+    target: Settings.data.wallpaper
+    function onEnabledChanged() {
+      root._onWallpaperPolicyChanged();
+    }
+  }
+
+  Connections {
+    target: Settings.data.hydraPerformance
+    function onDisableWallpaperChanged() {
+      root._onWallpaperPolicyChanged();
+    }
+  }
+
+  Connections {
+    target: PowerProfileService
+    function onHydraPerformanceModeChanged() {
+      root._onWallpaperPolicyChanged();
+    }
+  }
+
   // -------------------------------------------------
   function init() {
     Logger.i("Wallpaper", "Service started");
 
+    XWallpaperService.init();
     translateModels();
     Qt.callLater(root._dedupeWallpaperFavoritesByPath);
 
@@ -491,9 +570,45 @@ Singleton {
   }
 
   function _notifyAllWallpapersChanged() {
+    var names = root._activeScreenNames();
+    var confirmedNames = [];
+    if (XWallpaperService.available) {
+      names.forEach(function (name) {
+        if (root._deckPending[name] !== undefined)
+          return;
+        var managed = root._deckManaged[name];
+        if (!managed) {
+          confirmedNames.push(name);
+          return;
+        }
+        var wp = root.getWallpaper(name);
+        if (!wp || root.isSolidColorPath(wp) || !root._isLocalWallpaperPath(wp)) {
+          root._releaseDeckScreen(name);
+          confirmedNames.push(name);
+          return;
+        }
+        if (root._localPath(managed.path) === root._localPath(wp)) {
+          confirmedNames.push(name);
+          return;
+        }
+        // Effective appearance pair changed: re-apply to Deck. A rejection
+        // restores the last confirmed entry from _confirmedEntries.
+        root._startDeckApply(name, [name], wp, root._defaultAppearanceSlotForChange(undefined), [name]);
+      });
+    } else {
+      root._releaseDeckTargets(names);
+      names.forEach(function (name) {
+        confirmedNames.push(name);
+      });
+    }
     for (var i = 0; i < Quickshell.screens.length; i++) {
       var n = Quickshell.screens[i].name;
-      root.wallpaperChanged(n, getWallpaper(n));
+      var effective = getWallpaper(n);
+      root.wallpaperChanged(n, effective);
+      if (confirmedNames.indexOf(n) !== -1) {
+        root._markConfirmed(n);
+        root.wallpaperConfirmed(n, effective);
+      }
     }
   }
 
@@ -607,9 +722,11 @@ Singleton {
       names.forEach(name => {
                       _applyIntentGeneration[name] = (_applyIntentGeneration[name] || 0) + 1;
                     });
+    } else {
+      _applyIntentGeneration[screenName] = (_applyIntentGeneration[screenName] || 0) + 1;
     }
-    var key = _applyIntentKey(screenName);
-    _applyIntentGeneration[key] = (_applyIntentGeneration[key] || 0) + 1;
+    // Any selection also invalidates older "all monitors" tickets.
+    _applyIntentGeneration["__all__"] = (_applyIntentGeneration["__all__"] || 0) + 1;
   }
 
   // Call before starting async work (a download, an export) that will
@@ -629,29 +746,734 @@ Singleton {
     return !!ticket && _applyIntentGeneration[ticket.key] === ticket.token;
   }
 
+  // -------------------------------------------------------------------
+  // X-Wallpaper (Deck) application integration
+  // -------------------------------------------------------------------
+  // Per-screen effective renderer bookkeeping. A screen is deck-active while
+  // an apply is pending or confirmed, and Background unloads its native
+  // renderer for it so only one wallpaper surface exists per output.
+  property var _deckManaged: ({})
+  property var _deckPending: ({})
+  property var _deckOps: ({})
+  property var _confirmedEntries: ({})
+  property int _deckOpSeq: 0
+  property int deckRevision: 0
+  property bool _deckSyncQueued: false
+
+  // User selection tickets cover async file validation before a new desired
+  // state is committed. Internal restores use _startDeckApply directly and
+  // never take a selection ticket.
+  property int _selectionSeq: 0
+  property var _pendingSelections: ({})
+  property var _pendingFavoriteTheme: null
+  property var _nextFavoriteThemeRequest: null
+  readonly property string wallpaperValidateScript: Quickshell.shellDir + "/Scripts/bash/wallpaper-validate.sh"
+
+  Component {
+    id: wallpaperValidateComponent
+
+    Process {
+      id: wallpaperValidateProcess
+
+      property string validationPath: ""
+      property int validationToken: 0
+
+      command: ["bash", root.wallpaperValidateScript, validationPath]
+      stdout: StdioCollector {}
+      stderr: StdioCollector {}
+
+      onExited: function (exitCode) {
+        var message = String(wallpaperValidateProcess.stderr.text || "").trim();
+        var token = wallpaperValidateProcess.validationToken;
+        var proc = wallpaperValidateProcess;
+        root._onWallpaperValidationFinished(token, exitCode, message);
+        Qt.callLater(function () {
+          proc.destroy();
+        });
+      }
+    }
+  }
+
+  function _markConfirmed(screenName) {
+    if (root.currentWallpapers[screenName] !== undefined)
+      root._confirmedEntries[screenName] = root._cloneWallpaperEntry(root.currentWallpapers[screenName]);
+    else
+      delete root._confirmedEntries[screenName];
+  }
+
+  function isDeckManaged(screenName) {
+    return !!root._deckManaged[screenName];
+  }
+
+  function isDeckPending(screenName) {
+    return root._deckPending[screenName] !== undefined;
+  }
+
+  function isDeckActive(screenName) {
+    return root.isDeckManaged(screenName) || root.isDeckPending(screenName);
+  }
+
+  function _bumpDeckRevision() {
+    root.deckRevision++;
+  }
+
+  function _localPath(path) {
+    if (!path || typeof path !== "string")
+      return "";
+    if (path.startsWith("file://")) {
+      try {
+        return decodeURIComponent(path.substring(7));
+      } catch (e) {
+        return path.substring(7);
+      }
+    }
+    return path;
+  }
+
+  function _isLocalWallpaperPath(path) {
+    if (!path || typeof path !== "string")
+      return false;
+    if (root.isSolidColorPath(path))
+      return false;
+    if (path.startsWith("http://") || path.startsWith("https://"))
+      return false;
+    return root._localPath(path).length > 0;
+  }
+
+  function _wallpaperDisabledByPolicy() {
+    return !Settings.data.wallpaper.enabled || (PowerProfileService.hydraPerformanceMode && Settings.data.hydraPerformance.disableWallpaper);
+  }
+
+  function _deckShouldSuspend() {
+    return root._wallpaperDisabledByPolicy() || !!Settings.data.wallpaper.useSolidColor;
+  }
+
+  function _syncDeckSuspension() {
+    XWallpaperService.setSuspended(root._deckShouldSuspend());
+  }
+
+  function _shouldUseXWallpaper(path) {
+    if (root._wallpaperDisabledByPolicy())
+      return false;
+    return XWallpaperService.available && root._isLocalWallpaperPath(path);
+  }
+
+  function _onWallpaperPolicyChanged() {
+    root._syncDeckSuspension();
+    if (!XWallpaperService.available)
+      return;
+    if (root._wallpaperDisabledByPolicy() || Settings.data.wallpaper.useSolidColor)
+      return;
+    root._queueDeckSync();
+  }
+
+  function _activeScreenNames() {
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < Quickshell.screens.length; i++) {
+      var screen = Quickshell.screens[i];
+      var n = (screen && screen.name) ? screen.name : "";
+      if (n !== "" && !seen[n]) {
+        seen[n] = true;
+        out.push(n);
+      }
+    }
+    return out;
+  }
+
+  function _targetScreenNames(screenName) {
+    if (screenName !== undefined && screenName !== null && screenName !== "")
+      return [screenName];
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < Quickshell.screens.length; i++) {
+      var screen = Quickshell.screens[i];
+      var n = (screen && screen.name) ? screen.name : "";
+      if (n !== "" && !seen[n]) {
+        seen[n] = true;
+        out.push(n);
+      }
+    }
+    Object.keys(root.currentWallpapers).forEach(function (name) {
+      if (name && !seen[name]) {
+        seen[name] = true;
+        out.push(name);
+      }
+    });
+    return out;
+  }
+
+  function _invalidateDeckOps(output, managedScreens) {
+    var newSet = {};
+    managedScreens.forEach(function (name) {
+      newSet[name] = true;
+    });
+    var changed = false;
+    Object.keys(root._deckOps).forEach(function (key) {
+      var op = root._deckOps[key];
+      if (!op || op.stale)
+        return;
+      var overlap = op.output === "*" || output === "*";
+      if (!overlap) {
+        for (var i = 0; i < op.managedScreens.length; i++) {
+          if (newSet[op.managedScreens[i]]) {
+            overlap = true;
+            break;
+          }
+        }
+      }
+      if (!overlap)
+        return;
+      op.stale = true;
+      delete root._deckOps[key];
+      op.managedScreens.forEach(function (name) {
+        if (root._deckPending[name] === op.token) {
+          delete root._deckPending[name];
+          changed = true;
+        }
+      });
+    });
+    return changed;
+  }
+
+  function _releaseDeckScreen(screenName) {
+    var changed = false;
+    if (root._deckManaged[screenName]) {
+      delete root._deckManaged[screenName];
+      changed = true;
+    }
+    if (root._deckPending[screenName] !== undefined) {
+      var heldToken = root._deckPending[screenName];
+      delete root._deckPending[screenName];
+      changed = true;
+      var heldOp = root._deckOps[heldToken];
+      if (heldOp) {
+        heldOp.stale = true;
+        delete root._deckOps[heldToken];
+        heldOp.managedScreens.forEach(function (name) {
+          if (root._deckPending[name] === heldToken)
+            delete root._deckPending[name];
+        });
+      }
+    }
+    if (changed)
+      root._bumpDeckRevision();
+  }
+
+  function _releaseDeckTargets(targets) {
+    var changed = false;
+    targets.forEach(function (name) {
+      if (root._deckManaged[name]) {
+        delete root._deckManaged[name];
+        changed = true;
+      }
+      if (root._deckPending[name] !== undefined) {
+        var heldToken = root._deckPending[name];
+        delete root._deckPending[name];
+        changed = true;
+        var heldOp = root._deckOps[heldToken];
+        if (heldOp) {
+          heldOp.stale = true;
+          delete root._deckOps[heldToken];
+          heldOp.managedScreens.forEach(function (other) {
+            if (root._deckPending[other] === heldToken)
+              delete root._deckPending[other];
+          });
+        }
+      }
+    });
+    if (changed)
+      root._bumpDeckRevision();
+  }
+
+  function _createDeckOp(screenName, stateScreens, path, slot, managedScreens, selectionToken) {
+    var output = (screenName === undefined || screenName === null || screenName === "") ? "*" : screenName;
+    var managed = (managedScreens && managedScreens.length > 0) ? managedScreens.slice() : (output === "*" ? root._activeScreenNames() : stateScreens.slice());
+    if (managed.length === 0)
+      managed = stateScreens.slice();
+    var token = ++root._deckOpSeq;
+    root._invalidateDeckOps(output, managed);
+    var op = {
+      "token": token,
+      "output": output,
+      "path": path,
+      "slot": slot,
+      "screens": stateScreens.slice(),
+      "managedScreens": managed,
+      "stale": false,
+      "selectionToken": selectionToken
+    };
+    root._deckOps[token] = op;
+    managed.forEach(function (name) {
+      root._deckPending[name] = token;
+    });
+    root._bumpDeckRevision();
+    return op;
+  }
+
+  function _dispatchDeckOp(op) {
+    if (!op || op.stale)
+      return;
+    var params = XWallpaperService.buildApplyParams(op.path, op.output);
+    XWallpaperService.apply(params, function (result, error) {
+      root._onDeckApplyFinished(op.token, result, error);
+    });
+  }
+
+  function _startDeckApply(screenName, stateScreens, path, slot, managedScreens, selectionToken) {
+    var op = root._createDeckOp(screenName, stateScreens, path, slot, managedScreens, selectionToken);
+    root._dispatchDeckOp(op);
+    return op.token;
+  }
+
+  function _onDeckApplyFinished(token, result, error) {
+    var op = root._deckOps[token];
+    if (!op || op.stale)
+      return;
+    delete root._deckOps[token];
+    var current = true;
+    for (var i = 0; i < op.managedScreens.length; i++) {
+      if (root._deckPending[op.managedScreens[i]] !== token) {
+        current = false;
+        break;
+      }
+    }
+    if (!current) {
+      op.managedScreens.forEach(function (name) {
+        if (root._deckPending[name] === token)
+          delete root._deckPending[name];
+      });
+      root._bumpDeckRevision();
+      return;
+    }
+    if (error) {
+      op.managedScreens.forEach(function (name) {
+        if (root._deckPending[name] === token)
+          delete root._deckPending[name];
+      });
+      if (op.selectionToken !== undefined && op.selectionToken !== null)
+        root._clearPendingFavoriteTheme(op.selectionToken);
+      // Restore the last confirmed selection, discarding any stale chain of
+      // unconfirmed picks, while keeping Deck ownership if it was confirmed.
+      op.screens.forEach(function (name) {
+        var confirmed = root._confirmedEntries[name];
+        if (confirmed === null || confirmed === undefined) {
+          if (root.currentWallpapers[name] !== undefined)
+            delete root.currentWallpapers[name];
+        } else {
+          root.currentWallpapers[name] = root._cloneWallpaperEntry(confirmed);
+        }
+      });
+      saveTimer.restart();
+      root._bumpDeckRevision();
+      Logger.w("Wallpaper", "X-Wallpaper apply failed for", op.path, "-", error || "unknown error");
+      op.managedScreens.forEach(function (name) {
+        root.wallpaperChanged(name, root.getWallpaper(name));
+        root.wallpaperApplyFailed(name, op.path, error || "X-Wallpaper apply failed");
+      });
+      return;
+    }
+    op.screens.forEach(function (name) {
+      root._markConfirmed(name);
+    });
+    op.managedScreens.forEach(function (name) {
+      if (root._deckPending[name] === token)
+        delete root._deckPending[name];
+      root._deckManaged[name] = {
+        "path": op.path,
+        "token": token
+      };
+    });
+    root._bumpDeckRevision();
+    Logger.d("Wallpaper", "X-Wallpaper applied", op.path, "to", op.managedScreens.join(","));
+    op.managedScreens.forEach(function (name) {
+      root._emitWallpaperConfirmed(name, op.path, op.selectionToken);
+    });
+  }
+
+  function _queueDeckSync() {
+    if (root._deckSyncQueued)
+      return;
+    root._deckSyncQueued = true;
+    Qt.callLater(function () {
+      root._deckSyncQueued = false;
+      root._syncDeckOnReady();
+    });
+  }
+
+  function _syncDeckOnReady() {
+    root._syncDeckSuspension();
+    if (!XWallpaperService.available || !root.isInitialized || !Settings.isLoaded)
+      return;
+    if (root._wallpaperDisabledByPolicy() || Settings.data.wallpaper.useSolidColor)
+      return;
+    var names = root._activeScreenNames();
+    if (names.length === 0)
+      return;
+    XWallpaperService.request("wall.outputs", {}, function (result, error) {
+      if (!XWallpaperService.available || error || !result)
+        return;
+      var outputs = Array.isArray(result.outputs) ? result.outputs : [];
+      var byName = {};
+      outputs.forEach(function (out) {
+        if (out && out.name)
+          byName[out.name] = out;
+      });
+      names.forEach(function (name) {
+        if (root._deckPending[name] !== undefined)
+          return;
+        var wp = root.getWallpaper(name);
+        if (!wp || root.isSolidColorPath(wp) || !root._isLocalWallpaperPath(wp)) {
+          root._releaseDeckScreen(name);
+          return;
+        }
+        var out = byName[name] || null;
+        if (!out || out.connected === false) {
+          root._releaseDeckScreen(name);
+          return;
+        }
+        var desiredPath = root._localPath(wp);
+        var shownPath = out.path ? root._localPath(out.path) : "";
+        if (shownPath !== "" && shownPath === desiredPath) {
+          if (!root._deckManaged[name]) {
+            root._deckManaged[name] = {
+              "path": wp,
+              "token": -1
+            };
+            root._bumpDeckRevision();
+          }
+          root._markConfirmed(name);
+          root.wallpaperConfirmed(name, wp);
+          return;
+        }
+        // Restore the Hydra selection for this output after a daemon restart.
+        root._startDeckApply(name, [name], wp, root._defaultAppearanceSlotForChange(undefined), [name]);
+      });
+    });
+  }
+
+  function _onDeckUnavailable() {
+    var tokens = Object.keys(root._deckOps);
+    tokens.forEach(function (key) {
+      var op = root._deckOps[key];
+      if (op)
+        root._onDeckApplyFinished(op.token, null, "X-Wallpaper daemon unavailable");
+    });
+    root._deckOps = {};
+    root._deckPending = {};
+    root._deckManaged = {};
+    root._bumpDeckRevision();
+    var names = root._activeScreenNames();
+    names.forEach(function (name) {
+      root.wallpaperChanged(name, root.getWallpaper(name));
+    });
+  }
+
   function changeWallpaper(path, screenName, appearanceSlot) {
+    var favoriteRequest = root._nextFavoriteThemeRequest;
+    root._nextFavoriteThemeRequest = null;
+
     _bumpApplyIntent(screenName);
 
-    // Turn off solid color mode when selecting a wallpaper
-    if (Settings.data.wallpaper.useSolidColor) {
-      Settings.data.wallpaper.useSolidColor = false;
+    var slot = _defaultAppearanceSlotForChange(appearanceSlot);
+
+    var allScreenNames = new Set(Object.keys(currentWallpapers));
+    for (var i = 0; i < Quickshell.screens.length; i++) {
+      allScreenNames.add(Quickshell.screens[i].name);
     }
 
-    var slot = _defaultAppearanceSlotForChange(appearanceSlot);
+    var stateTargets = (screenName !== undefined) ? [screenName] : Array.from(allScreenNames);
+    var output = (screenName === undefined) ? "*" : screenName;
+    var managedScreens = (output === "*") ? root._activeScreenNames() : [screenName];
+    if (managedScreens.length === 0)
+      managedScreens = stateTargets.slice();
+
+    var token = ++root._selectionSeq;
+    var selection = {
+      "token": token,
+      "screenName": screenName,
+      "path": path,
+      "slot": slot,
+      "output": output,
+      "stateTargets": stateTargets,
+      "managedScreens": managedScreens,
+      "stale": false
+    };
+
+    root._invalidateOverlappingSelections(selection);
+    if (root._pendingFavoriteTheme && root._favoriteThemeOverlapsSelection(root._pendingFavoriteTheme, selection))
+      root._pendingFavoriteTheme = null;
+    if (favoriteRequest) {
+      root._pendingFavoriteTheme = {
+        "selectionToken": token,
+        "path": path,
+        "screenName": screenName,
+        "appearanceSlot": favoriteRequest.appearanceSlot
+      };
+    }
+
+    // Local image/video candidates are validated asynchronously before any
+    // desired state, theme or Deck request is touched. Internal restores do
+    // not pass through changeWallpaper.
+    if (root._isLocalWallpaperPath(path)) {
+      root._beginWallpaperValidation(selection);
+      return token;
+    }
+    root._finishValidatedSelection(selection);
+    return token;
+  }
+
+  function _sameWallpaperPath(a, b) {
+    if (a === b)
+      return true;
+    if (!a || !b)
+      return false;
+    return root._localPath(a) === root._localPath(b);
+  }
+
+  function _selectionOverlaps(a, b) {
+    if (!a || !b)
+      return false;
+    if (a.output === "*" || b.output === "*")
+      return true;
+    return a.output === b.output;
+  }
+
+  function _favoriteThemeOverlapsSelection(pending, selection) {
+    if (!pending || !selection)
+      return false;
+    var target = (pending.screenName === undefined || pending.screenName === null || pending.screenName === "") ? "*" : pending.screenName;
+    return target === "*" || selection.output === "*" || target === selection.output;
+  }
+
+  function _invalidateOverlappingSelections(selection) {
+    Object.keys(root._pendingSelections).forEach(function (key) {
+      var pending = root._pendingSelections[key];
+      if (!pending || pending.stale || pending.token === selection.token)
+        return;
+      if (!root._selectionOverlaps(pending, selection))
+        return;
+      pending.stale = true;
+      delete root._pendingSelections[key];
+    });
+  }
+
+  function _clearPendingFavoriteTheme(selectionToken) {
+    var pending = root._pendingFavoriteTheme;
+    if (!pending)
+      return;
+    if (selectionToken !== undefined && selectionToken !== null && pending.selectionToken !== selectionToken)
+      return;
+    root._pendingFavoriteTheme = null;
+  }
+
+  function _entryForSelection(screenName, path, slot) {
+    var oldEntry = root.currentWallpapers[screenName];
+    var paths = root._pathsFromEntry(oldEntry);
+    if (Settings.data.wallpaper.linkLightAndDarkWallpapers)
+      return {
+        "light": path,
+        "dark": path
+      };
+    if (slot === "dark")
+      return {
+        "light": paths.light || "",
+        "dark": path
+      };
+    return {
+      "light": path,
+      "dark": paths.dark || ""
+    };
+  }
+
+  function _selectionEntryEquals(screenName, path, slot) {
+    if (root.currentWallpapers[screenName] === undefined)
+      return false;
+    return root._entriesEqual(root.currentWallpapers[screenName], root._entryForSelection(screenName, path, slot));
+  }
+
+  function _isSelectionStateEqual(selection) {
+    if (selection.stateTargets.length === 0)
+      return false;
+    for (var i = 0; i < selection.stateTargets.length; i++) {
+      var name = selection.stateTargets[i];
+      if (!root._selectionEntryEquals(name, selection.path, selection.slot))
+        return false;
+      if (!root._sameWallpaperPath(root.getWallpaper(name), selection.path))
+        return false;
+    }
+    return true;
+  }
+
+  function _isDeckManagedForSelection(selection) {
+    if (selection.managedScreens.length === 0)
+      return false;
+    for (var i = 0; i < selection.managedScreens.length; i++) {
+      var name = selection.managedScreens[i];
+      if (root._deckPending[name] !== undefined)
+        return false;
+      var managed = root._deckManaged[name];
+      if (!managed || !root._sameWallpaperPath(managed.path, selection.path))
+        return false;
+    }
+    return true;
+  }
+
+  function _applyPendingFavoriteTheme(screenName, path, selectionToken) {
+    var pending = root._pendingFavoriteTheme;
+    if (!pending)
+      return;
+    if (selectionToken === undefined || selectionToken === null || pending.selectionToken !== selectionToken)
+      return;
+    if (!root._sameWallpaperPath(pending.path, path))
+      return;
+    if (pending.screenName !== undefined && pending.screenName !== null && pending.screenName !== "" && pending.screenName !== screenName)
+      return;
+    root._pendingFavoriteTheme = null;
+    var effectiveMonitor = Settings.data.colorSchemes.monitorForColors;
+    if (effectiveMonitor === "" || effectiveMonitor === undefined) {
+      effectiveMonitor = Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "";
+    }
+    if (pending.screenName !== undefined && pending.screenName !== null && pending.screenName !== "" && pending.screenName !== effectiveMonitor)
+      return;
+    var favorite = root.favoriteEntryForPath(path);
+    if (!favorite)
+      return;
+    var slot = pending.appearanceSlot;
+    if (slot === undefined || slot === null || slot === "")
+      slot = root.wallpaperSelectionAppearance;
+    slot = root._normalizeAppearanceSlot(slot);
+    var schemeSlot = slot;
+    if (Settings.data.wallpaper.linkLightAndDarkWallpapers)
+      schemeSlot = root._favoriteAppearanceSlot(favorite);
+    // The wallpaperConfirmed signal below lets AppThemeService generate once
+    // with the favorite recipe, replacing the premature apply that used to
+    // run before validation and Deck confirmation.
+    const previousBatch = AppThemeService.recipeUpdateInProgress;
+    AppThemeService.recipeUpdateInProgress = true;
+    try {
+      root._applyFavoriteThemeFromEntry(favorite, schemeSlot);
+    } finally {
+      AppThemeService.recipeUpdateInProgress = previousBatch;
+    }
+  }
+
+  function _emitWallpaperConfirmed(screenName, path, selectionToken) {
+    if (selectionToken !== undefined && selectionToken !== null)
+      root._applyPendingFavoriteTheme(screenName, path, selectionToken);
+    root.wallpaperConfirmed(screenName, path);
+  }
+
+  function _beginWallpaperValidation(selection) {
+    root._pendingSelections[selection.token] = selection;
+    var proc = wallpaperValidateComponent.createObject(root, {
+                                                        "validationPath": root._localPath(selection.path),
+                                                        "validationToken": selection.token
+                                                      });
+    if (!proc) {
+      delete root._pendingSelections[selection.token];
+      root._failSelection(selection, "Unable to start wallpaper validation");
+      return;
+    }
+    proc.running = true;
+  }
+
+  function _onWallpaperValidationFinished(token, exitCode, stderrText) {
+    var selection = root._pendingSelections[token];
+    if (!selection)
+      return;
+    delete root._pendingSelections[token];
+    if (selection.stale)
+      return;
+    if (exitCode !== 0) {
+      var reason = (stderrText && stderrText.length > 0) ? stderrText : ("Wallpaper validation failed (exit code " + exitCode + ")");
+      root._failSelection(selection, reason);
+      return;
+    }
+    root._finishValidatedSelection(selection);
+  }
+
+  function _failSelection(selection, error) {
+    root._clearPendingFavoriteTheme(selection.token);
+    Logger.w("Wallpaper", "Rejected wallpaper", selection.path, "for", selection.output, "-", error);
+    var targets = (selection.managedScreens && selection.managedScreens.length > 0) ? selection.managedScreens : selection.stateTargets;
+    targets.forEach(function (name) {
+      root.wallpaperApplyFailed(name, selection.path, error);
+    });
+  }
+
+  function _completeSelectionNoop(selection) {
+    var targets = (selection.managedScreens && selection.managedScreens.length > 0) ? selection.managedScreens : selection.stateTargets;
+    targets.forEach(function (name) {
+      if (root.currentWallpapers[name] !== undefined)
+        root._markConfirmed(name);
+    });
+    targets.forEach(function (name) {
+      root._emitWallpaperConfirmed(name, selection.path, selection.token);
+    });
+  }
+
+  function _finishValidatedSelection(selection) {
+    if (selection.stale)
+      return;
+
+    var wasSolid = !!Settings.data.wallpaper.useSolidColor;
+    if (!wasSolid && root._isSelectionStateEqual(selection)) {
+      var usingDeckForNoop = root._shouldUseXWallpaper(selection.path);
+      if (!usingDeckForNoop || root._isDeckManagedForSelection(selection)) {
+        root._completeSelectionNoop(selection);
+        return;
+      }
+    }
+
+    // Validation passed: only now change solid mode, favorites, desired
+    // state, or contact X-Wallpaper.
+    if (wasSolid)
+      Settings.data.wallpaper.useSolidColor = false;
 
     // Save current favorite color schemes before switching away.
     // This must happen before applyFavoriteTheme (called by the UI)
     // overwrites the settings that _createFavoriteEntry reads.
-    _saveOutgoingFavorites(path, screenName, slot);
+    root._saveOutgoingFavorites(selection.path, selection.screenName, selection.slot);
 
-    if (screenName !== undefined) {
-      _setWallpaper(screenName, path, slot);
-    } else {
-      var allScreenNames = new Set(Object.keys(currentWallpapers));
-      for (var i = 0; i < Quickshell.screens.length; i++) {
-        allScreenNames.add(Quickshell.screens[i].name);
+    var stateTargets = selection.stateTargets;
+    var slot = selection.slot;
+    var path = selection.path;
+
+    if (root._shouldUseXWallpaper(path)) {
+      root._syncDeckSuspension();
+      // Mark pending before emitting wallpaperChanged; Background keeps the
+      // old native surface until Deck confirms ownership.
+      var op = root._createDeckOp(selection.screenName, stateTargets, path, slot, selection.managedScreens, selection.token);
+      if (selection.screenName !== undefined) {
+        root._setWallpaper(selection.screenName, path, slot);
+      } else {
+        stateTargets.forEach(function (name) {
+          root._setWallpaper(name, path, slot);
+        });
       }
-      allScreenNames.forEach(name => _setWallpaper(name, path, slot));
+      root._dispatchDeckOp(op);
+      return;
+    }
+
+    root._releaseDeckTargets(stateTargets);
+    if (selection.screenName !== undefined) {
+      var changed = root._setWallpaper(selection.screenName, path, slot);
+      if (changed || root._selectionEntryEquals(selection.screenName, path, slot)) {
+        root._markConfirmed(selection.screenName);
+        root._emitWallpaperConfirmed(selection.screenName, path, selection.token);
+      }
+    } else {
+      var confirmedNames = [];
+      stateTargets.forEach(function (name) {
+        var didChange = root._setWallpaper(name, path, slot);
+        if (didChange || root._selectionEntryEquals(name, path, slot))
+          confirmedNames.push(name);
+      });
+      confirmedNames.forEach(function (name) {
+        root._markConfirmed(name);
+        root._emitWallpaperConfirmed(name, path, selection.token);
+      });
     }
   }
 
@@ -781,12 +1603,12 @@ Singleton {
 
   function _setWallpaper(screenName, path, appearanceSlot) {
     if (path === "" || path === undefined) {
-      return;
+      return false;
     }
 
     if (screenName === undefined) {
       Logger.w("Wallpaper", "setWallpaper", "no screen specified");
-      return;
+      return false;
     }
 
     var slot = _normalizeAppearanceSlot(appearanceSlot);
@@ -811,7 +1633,7 @@ Singleton {
     }
 
     if (_entriesEqual(oldEntry, newEntry)) {
-      return;
+      return false;
     }
 
     currentWallpapers[screenName] = newEntry;
@@ -821,6 +1643,7 @@ Singleton {
     if (randomWallpaperTimer.running) {
       randomWallpaperTimer.restart();
     }
+    return true;
   }
 
   // -------------------------------------------------------------------
@@ -1120,6 +1943,41 @@ Singleton {
   }
 
   // -------------------------------------------------------------------
+  function _scanScreenWallpapersList(screenName) {
+    const mode = Settings.data.wallpaper.viewMode;
+    if (mode === "recursive") {
+      _scanDirectoryInternal(screenName, getMonitorDirectory(screenName), true, true, null);
+    } else if (mode === "browse") {
+      // Browse mode only lists files of the current browse path here; the
+      // directory listing is requested separately by the panel.
+      _scanDirectoryInternal(screenName, getCurrentBrowsePath(screenName), false, true, null);
+    } else {
+      _scanDirectoryInternal(screenName, getMonitorDirectory(screenName), false, true, null);
+    }
+  }
+
+  // Populate a screen's list only when no list exists yet (a scanned empty
+  // list is real), and never while that screen is already being scanned.
+  // A newly hot-plugged monitor has no entry even though the directory is
+  // shared, so it gets its own scan instead of borrowing another screen's list.
+  function ensureWallpapersList(screenName) {
+    if (!screenName || wallpaperLists[screenName] !== undefined) {
+      return;
+    }
+    if (recursiveProcesses[screenName] !== undefined || pendingListEnsures[screenName]) {
+      return;
+    }
+    if (!ImageCacheService.initialized) {
+      pendingListEnsures[screenName] = true;
+      Qt.callLater(function () {
+        delete pendingListEnsures[screenName];
+        root.ensureWallpapersList(screenName);
+      });
+      return;
+    }
+    _scanScreenWallpapersList(screenName);
+  }
+
   function refreshWallpapersList() {
     // Wait for imageMagickAvailable to be correctly set for ImageCacheService.imageFilters
     if (!ImageCacheService.initialized) {
@@ -1135,22 +1993,15 @@ Singleton {
     _cancelOrphanListScans();
 
     for (let i = 0; i < Quickshell.screens.length; i++) {
-      const screenName = Quickshell.screens[i].name;
-      if (mode === "recursive") {
-        _scanDirectoryInternal(screenName, getMonitorDirectory(screenName), true, true, null);
-      } else if (mode === "browse") {
-        // Browse mode only lists files of the current browse path here; the
-        // directory listing is requested separately by the panel.
-        _scanDirectoryInternal(screenName, getCurrentBrowsePath(screenName), false, true, null);
-      } else {
-        _scanDirectoryInternal(screenName, getMonitorDirectory(screenName), false, true, null);
-      }
+      _scanScreenWallpapersList(Quickshell.screens[i].name);
     }
   }
 
   // Process instances for the per-screen list scans (the ones counted by
   // scanningCount). One-shot scans (browse listings) are not tracked here.
   property var recursiveProcesses: ({})
+  // Screens queued for an initial list scan while ImageCacheService warms up.
+  property var pendingListEnsures: ({})
 
   // Recursive scans follow symlinks (-L), so a cyclic link would make `find`
   // spin forever. A depth cap bounds both the cycle and the parse cost.
@@ -1606,15 +2457,18 @@ Singleton {
       changeWallpaper(path, screenName, appearanceSlot);
       return;
     }
-    const previousBatch = AppThemeService.recipeUpdateInProgress;
-    AppThemeService.recipeUpdateInProgress = true;
+    // Apply the favorite recipe only after validation and renderer
+    // confirmation succeed; _emitWallpaperConfirmed consumes this request.
+    root._nextFavoriteThemeRequest = {
+      "path": path,
+      "screenName": screenName,
+      "appearanceSlot": appearanceSlot
+    };
     try {
       changeWallpaper(path, screenName, appearanceSlot);
-      applyFavoriteTheme(path, screenName, appearanceSlot);
     } finally {
-      AppThemeService.recipeUpdateInProgress = previousBatch;
+      root._nextFavoriteThemeRequest = null;
     }
-    AppThemeService.generate();
   }
 
   function applyFavoriteTheme(path, screenName, appearanceSlot) {
@@ -1723,6 +2577,11 @@ Singleton {
       root.usedRandomWallpapers = wallpaperCacheAdapter.usedRandomWallpapers || {};
 
       root._ensureObjectWallpaperEntries();
+      root._confirmedEntries = {};
+      Object.keys(root.currentWallpapers).forEach(function (name) {
+        if (root.currentWallpapers[name])
+          root._confirmedEntries[name] = root._cloneWallpaperEntry(root.currentWallpapers[name]);
+      });
 
       if (Settings.data.wallpaper.linkLightAndDarkWallpapers) {
         root.wallpaperSelectionAppearance = Settings.data.colorSchemes.darkMode ? "dark" : "light";
@@ -1741,14 +2600,17 @@ Singleton {
       Logger.d("Wallpaper", "Loaded wallpapers from cache file:", Object.keys(root.currentWallpapers).length, "screens");
       root.isInitialized = true;
       root._scheduleThemeSyncFromCachedWallpaper();
+      Qt.callLater(root._queueDeckSync);
     }
 
     onLoadFailed: error => {
       // File doesn't exist yet or failed to load - initialize with empty state
       root.currentWallpapers = {};
+      root._confirmedEntries = {};
       Logger.d("Wallpaper", "Cache file doesn't exist or failed to load, starting with empty wallpapers");
       root.isInitialized = true;
       root._scheduleThemeSyncFromCachedWallpaper();
+      Qt.callLater(root._queueDeckSync);
     }
   }
 

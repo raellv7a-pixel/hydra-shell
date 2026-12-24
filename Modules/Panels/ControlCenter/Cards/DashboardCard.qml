@@ -19,6 +19,12 @@ NBox {
   property string detailTransitionDirection: "right"
   property real detailOffset: 0
   readonly property bool borderEffectVisible: panelRoot.componentBorderVisible(styleKey, styleRoot)
+  readonly property bool motionActive: {
+    const allowed = panelRoot && panelRoot.motionAllowed !== undefined
+      ? panelRoot.motionAllowed
+      : (Style.motionEnabled && !Style.minimalMotion && !HydraColor.isTransitioning);
+    return !!allowed && panelRoot && !panelRoot.dashboardPerformanceMode;
+  }
 
   color: styleKey !== "" ? panelRoot.componentBackground(styleKey) : panelRoot.m3SurfaceContainerHigh
   radius: styleRoot ? Style.radiusL : Style.radiusM
@@ -30,7 +36,7 @@ NBox {
   }
 
   onVisibleChanged: {
-    if (visible && detailTransition && !panelRoot.dashboardPerformanceMode && Style.animationNormal > 0) {
+    if (visible && detailTransition && dashboardCard.motionActive && Style.animationNormal > 0) {
       detailEnterAnimation.restart();
     } else if (visible && detailTransition) {
       opacity = 1;
@@ -46,7 +52,7 @@ NBox {
       target: dashboardCard
       from: 0
       to: 1
-      duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationNormal
+      duration: dashboardCard.motionActive ? Style.animationNormal : 0
       easing.type: Easing.OutCubic
     }
 
@@ -54,7 +60,7 @@ NBox {
       target: dashboardCard
       from: 0.985
       to: 1
-      duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationNormal
+      duration: dashboardCard.motionActive ? Style.animationNormal : 0
       easing.type: Easing.OutCubic
     }
 
@@ -63,7 +69,7 @@ NBox {
       property: "detailOffset"
       from: dashboardCard.detailTransitionDirection === "left" ? -Math.round(22 * panelRoot.panelUnit) : Math.round(22 * panelRoot.panelUnit)
       to: 0
-      duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationNormal
+      duration: dashboardCard.motionActive ? Style.animationNormal : 0
       easing.type: Easing.OutCubic
     }
   }

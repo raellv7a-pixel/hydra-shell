@@ -93,7 +93,32 @@ SmartPanel {
     UserInterface,
     Wallpaper,
     Security,
-    Umbriel
+    Umbriel,
+    UmbrielOverview,
+    UmbrielWorkspaces,
+    UmbrielFocus,
+    UmbrielSwitcher,
+    UmbrielInteraction,
+    UmbrielHotCorners,
+    UmbrielSharing,
+    UmbrielLayout,
+    UmbrielInput,
+    UmbrielRules,
+    UmbrielScratchpads,
+    UmbrielAnimation,
+    UmbrielAppearance,
+    UmbrielLayers,
+    UmbrielPermissions,
+    UmbrielDiagnostics,
+    HydraShortcuts,
+    CustomShortcuts,
+    InputMouse,
+    InputTouchpad,
+    InputCursor,
+    InputSpecial,
+    VisualEffects,
+    UmbrielGeneral,
+    Intelligence
   }
 
   property int requestedTab: SettingsPanel.Tab.General
@@ -108,10 +133,16 @@ SmartPanel {
   // Internal reference to the content (set when panel content loads)
   property var _settingsContent: null
 
+  function resetRequestedTab() {
+    requestedTab = SettingsPanel.Tab.General;
+    requestedSubTab = -1;
+  }
+
   // Override toggle to handle window mode
   function toggle(buttonItem, buttonName) {
     if (isWindowMode) {
       SettingsPanelService.toggleWindow(requestedTab);
+      resetRequestedTab();
       return;
     }
     // Call parent toggle
@@ -126,6 +157,7 @@ SmartPanel {
   function open(buttonItem, buttonName) {
     if (isWindowMode) {
       SettingsPanelService.openWindow(requestedTab);
+      resetRequestedTab();
       return;
     }
 
@@ -160,8 +192,32 @@ SmartPanel {
 
   // Open to a specific tab and optionally a subtab
   function openToTab(tab, subTab, buttonItem, buttonName) {
-    requestedTab = tab !== undefined ? tab : SettingsPanel.Tab.General;
-    requestedSubTab = subTab !== undefined ? subTab : -1;
+    const targetTab = tab !== undefined ? tab : SettingsPanel.Tab.General;
+    const targetSubTab = subTab !== undefined ? subTab : -1;
+    requestedTab = targetTab;
+    requestedSubTab = targetSubTab;
+    if (isWindowMode) {
+      SettingsPanelService.openToTab(targetTab, targetSubTab);
+      resetRequestedTab();
+      return;
+    }
+    if (isPanelOpen && _settingsContent) {
+      _settingsContent.navigateToTab(targetTab, targetSubTab);
+      resetRequestedTab();
+      return;
+    }
+    open(buttonItem, buttonName);
+  }
+
+  // Open to a specific search destination
+  function openToEntry(entry, buttonItem, buttonName) {
+    requestedEntry = entry;
+    if (!isWindowMode && isPanelOpen && _settingsContent) {
+      const pending = requestedEntry;
+      requestedEntry = null;
+      _settingsContent.navigateToResult(pending);
+      return;
+    }
     open(buttonItem, buttonName);
   }
 
@@ -169,20 +225,23 @@ SmartPanel {
   onOpened: {
     if (_settingsContent) {
       if (requestedEntry) {
-        _settingsContent.requestedTab = requestedEntry.tab;
-        _settingsContent.initialize();
         const entry = requestedEntry;
         requestedEntry = null;
-        Qt.callLater(() => _settingsContent.navigateToResult(entry));
+        resetRequestedTab();
+        _settingsContent.initialize(entry);
+        _settingsContent.navigateToResult(entry);
       } else {
         _settingsContent.requestedTab = requestedTab;
-        if (requestedSubTab >= 0) {
-          _settingsContent._pendingSubTab = requestedSubTab;
-          requestedSubTab = -1;
-        }
+        _settingsContent.requestedSubTab = requestedSubTab;
+        resetRequestedTab();
         _settingsContent.initialize();
       }
     }
+  }
+
+  onClosed: {
+    requestedEntry = null;
+    resetRequestedTab();
   }
 
   // Scroll functions - delegate to content
@@ -206,26 +265,7 @@ SmartPanel {
       _settingsContent.scrollPageUp();
   }
 
-  // Navigation functions - delegate to content
-  function selectNextTab() {
-    if (_settingsContent)
-      _settingsContent.selectNextTab();
-  }
-
-  function selectPreviousTab() {
-    if (_settingsContent)
-      _settingsContent.selectPreviousTab();
-  }
-
   // Override keyboard handlers from SmartPanel
-  function onTabPressed() {
-    selectNextTab();
-  }
-
-  function onBackTabPressed() {
-    selectPreviousTab();
-  }
-
   function onUpPressed() {
     if (_settingsContent && _settingsContent.searchText.trim() !== "") {
       _settingsContent.searchSelectPrevious();

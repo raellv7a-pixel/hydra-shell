@@ -1,0 +1,14 @@
+# Hydra multicolor gradient border — continuous sweep around the frame.
+# Include this file, then select [effects] border = "hydra-gradient-perimeter".
+[effects.preset.hydra-gradient-perimeter]
+kind = "border"
+shader = "shader.glsl"
+palette = true
+padding = 24
+speed = 1.0
+animated = true
+
+[effects.preset.hydra-gradient-perimeter.light]
+spread = 48
+intensity = 1.0
+threshold = 0.45

@@ -59,31 +59,13 @@ Singleton {
     }
   }
 
-  // Track lock screen state for unlock hook
-  property bool wasLocked: false
-
   Connections {
-    target: PanelService
-    function onLockScreenChanged() {
-      if (PanelService.lockScreen) {
-        lockScreenActiveConnection.target = PanelService.lockScreen;
-      }
-    }
-  }
-
-  Connections {
-    id: lockScreenActiveConnection
     target: PanelService.lockScreen
-    function onActiveChanged() {
-      // Detect lock: was unlocked, now locked
-      if (!wasLocked && PanelService.lockScreen.active) {
+    function onTransitioned(locked) {
+      if (locked)
         executeLockHook();
-      }
-      // Detect unlock: was locked, now not locked
-      if (wasLocked && !PanelService.lockScreen.active) {
+      else
         executeUnlockHook();
-      }
-      wasLocked = PanelService.lockScreen.active;
     }
   }
 
@@ -311,12 +293,7 @@ Singleton {
   // Initialize the service
   function init() {
     Logger.i("HooksService", "Service started");
-    // Initialize lock screen state tracking
     Qt.callLater(() => {
-                   if (PanelService.lockScreen) {
-                     wasLocked = PanelService.lockScreen.active;
-                     lockScreenActiveConnection.target = PanelService.lockScreen;
-                   }
                    // Initialize performance mode state tracking
                    wasPerformanceModeEnabled = PowerProfileService.hydraPerformanceMode;
                    // Execute startup hook

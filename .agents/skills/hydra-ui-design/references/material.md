@@ -36,7 +36,7 @@ In QML, property names starting with `on` (such as `onPrimary` or `onSurface`) a
 | **On-Primary Container** | `HydraColor.mOnPrimaryContainer` | Text/glyphs rendered directly atop `mPrimaryContainer` |
 | **Secondary** | `HydraColor.mSecondary` | Less prominent accent; category icons, secondary chips |
 | **On-Secondary** | `HydraColor.mOnSecondary` | Text/glyphs rendered directly atop `mSecondary` |
-| **Secondary Container** | `HydraColor.mSecondaryContainer` | Tonal secondary backgrounds (e.g. settings section icon boxes) |
+| **Secondary Container** | `HydraColor.mSecondaryContainer` | Tonal secondary backgrounds (e.g. selected settings tabs and optional colored icon tiles) |
 | **On-Secondary Container**| `HydraColor.mOnSecondaryContainer`| Text/glyphs rendered directly atop `mSecondaryContainer` |
 | **Tertiary** | `HydraColor.mTertiary` | Complementary accent for balancing primary/secondary tones |
 | **Tertiary Container** | `HydraColor.mTertiaryContainer` | Tonal tertiary container for specialized status or badges |
@@ -66,7 +66,7 @@ Material 3 establishes depth through 5 container steps. In Hydra, these are reso
         ↓
 [ mSurfaceContainerLow ]     -- Bar background (`BarBackground.qml`), subtle cards
         ↓
-[ mSurfaceContainer ]        -- Standard panel background (`SmartPanel.qml`), expanded settings cards
+[ mSurfaceContainer ]        -- Standard panel background (`SmartPanel.qml`), active settings content
         ↓
 [ mSurfaceContainerHigh ]    -- Elevated sub-cards (`NBox.qml`), modal overlays, active inputs
         ↓
@@ -98,7 +98,7 @@ Used for structural panels, cards, sheets, and layout surfaces. Scaled by `Setti
 ### Input Radii (`Style.iRadius*`)
 Used for interactive controls (buttons, toggles, text inputs, sliders). Scaled by `Settings.data.general.iRadiusRatio`:
 - `iRadiusS` (12px): Standard buttons (`NButton.qml`).
-- `iRadiusM` (16px): Medium icon badges and settings icon chips.
+- `iRadiusM` (16px): Medium icon badges, settings tabs and inner cards.
 - `iRadiusL` (20px): Fully rounded pill buttons and icon buttons (`NIconButton.qml`).
 
 ---

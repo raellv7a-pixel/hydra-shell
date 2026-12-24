@@ -8,7 +8,8 @@ import qs.Commons
 Item {
   id: root
 
-  property color color: HydraColor.mSurfaceContainerHigh
+  property bool luminous: Luminous.inSettings(root)
+  property color color: root.luminous ? Luminous.surface : HydraColor.mSurfaceContainerHigh
   property bool forceOpaque: false
   property alias radius: bg.radius
   property alias border: bg.border
@@ -22,17 +23,17 @@ Item {
   Rectangle {
     id: bg
     anchors.fill: parent
-    radius: Style.radiusM
-    border.color: Style.boxBorderColor
+    radius: root.luminous ? Luminous.radius : Style.radiusM
+    border.color: root.luminous ? Luminous.outline : Style.boxBorderColor
     border.width: Style.borderS
     color: {
-      if (forceOpaque) {
+      if (root.luminous || forceOpaque) {
         return root.color;
       }
 
       return Style.materialFill(HydraColor.smartAlpha(root.color));
     }
-    gradient: Style.materialEffectsEnabled && Style.materialChromeAmount > 0.1 && bg.color.a > 0 ? chrome : null
+    gradient: !root.luminous && Style.materialEffectsEnabled && Style.materialChromeAmount > 0.1 && bg.color.a > 0 ? chrome : null
     Gradient {
       id: chrome
       GradientStop { position: 0; color: Style.materialRelief(bg.color, Style.materialChromeAmount * 0.08) }

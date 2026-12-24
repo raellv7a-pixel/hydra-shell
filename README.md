@@ -1,41 +1,127 @@
 # hydra-shell
 
+**[Luminous UI — guia visual da Hydra](docs/LUMINOUS_UI.md)** · Leitura obrigatória para criar ou alterar painéis, controles e prévias da Shell.
+
+[Integração Luminous de dezembro de 2026 — mudanças, validações e limites do LAB](docs/LUMINOUS_2026-12-23.md)
+
 Fork pessoal e fortemente customizado do [Noctalia Shell](https://github.com/noctalia-dev/noctalia-shell), com sessão nativa **Umbriel**. A Hydra mantém protocolos Wayland genéricos para captura/idle, mas estado e ações de compositor vêm exclusivamente da Umbriel.
 
 ---
 
 ## Instalação
 
-Arch Linux / CachyOS, com Umbriel já instalado, a partir de um checkout com
-as alterações commitadas desta linha de desenvolvimento:
+Parta de um CachyOS mínimo, sem desktop. Entre no console como usuário com
+`sudo`, rede funcionando e os repositórios oficiais configurados. Execute como
+usuário comum. O primeiro comando atualiza o sistema e instala o Git. Confira
+o plano antes de confirmar a instalação.
 
 ```bash
+sudo pacman -Syu --needed git &&
+git clone --depth 1 --branch legacy-v4 https://github.com/raellv7a-pixel/hydra-shell.git "$HOME/hydra-shell" &&
+cd "$HOME/hydra-shell" &&
 bash Scripts/bash/install.sh
 ```
 
-O instalador usa a branch do checkout local quando executado dessa forma
-(alterações não commitadas não são copiadas), instala as dependências sem
-instalar outro compositor, provisiona as binds e mantém as opções existentes do
-compositor. A Hydra é iniciada imediatamente numa sessão Umbriel ativa ou pelo
-autostart idempotente no próximo login. Sem Umbriel, o instalador recusa a operação;
-o runtime registra sessão não suportada e não seleciona backends alternativos.
+Para apenas simular, acrescente `--dry-run` ao comando do instalador. Guarde
+o clone separado da instalação. Para atualizar um clone sem edições locais:
 
-Compatibilidade de ações: a Hydra usa a interface atual da Umbriel oficial
-(`0.1.0.r1459.2952bbc-1`): `umbriel msg <ação> [argumentos...]`, com argumentos
-separados, e ações de configuração como `workspace-switch 1`,
+```bash
+cd "$HOME/hydra-shell" && git pull --ff-only && bash Scripts/bash/install.sh
+```
+
+A instalação faz uma atualização completa com `pacman -Syu`, instala Umbriel,
+portais, Quickshell, aplicativos e serviços e copia o checkout local (incluindo
+alterações ainda não commitadas). Se o Qt exigir, compila o Quickshell oficial
+para o usuário. O log completo fica em `~/.local/state/hydra-shell/logs/`.
+
+- Padrão: reinicie, selecione **Hydra** no SDDM e conclua o assistente.
+- `--tty`: sem ativar SDDM. Entre pelo console e execute `~/.local/bin/start-hydra`.
+- `--skip-optional`: omite extras, inclusive Firefox. `--yes`: aceita o plano.
+- `--agent=codex` e `--agent=opencode`: instalam os clientes selecionados,
+  sem autenticar, alterar modelos ou conectar o cofre automaticamente.
+- Para atualizar, repita a instalação a partir do novo checkout. Após atualizar
+  o Qt, repita a instalação para reconstruir o motor e os módulos se necessário.
+- `bash Scripts/bash/install.sh --doctor` verifica a instalação. Se a configuração
+  do compositor falhar, use `~/.local/bin/start-hydra --safe` pelo console.
+- `bash Scripts/bash/install.sh --rollback` preserva a árvore atual em
+  `~/.config/quickshell/.hydra-shell-backups/` e restaura a anterior, se houver.
+  Não desfaz atualizações do sistema, pacotes, serviços gerais ou arquivos pessoais.
+
+### Inteligência Hydra
+
+Em **Configurações → Integrações → Inteligência Hydra**, revise o estado local
+e escolha quais agentes conectar. A instalação não requer chave de IA. O Launcher
+aceita `>intel`, `>intel ask` para pesquisa local e `>intel agent` para entregar
+uma solicitação a um agente no terminal. O agente escolhido pode usar provedores
+externos e suas próprias ferramentas; revise as permissões antes de confirmar.
+
+O cofre fica em `${XDG_DATA_HOME:-~/.local/share}/hydra-intelligence`.
+`~/.local/bin/hydra-intelligence index` atualiza os mapas; `doctor --json`
+mostra o diagnóstico. Use `task create`, `task update`, `task interromper`,
+`tasks` e `resume ID` para continuidade. `remember` propõe um fato; `accept ID`
+o aprova e `invalidate ID` o retira. A memória compartilhada não replica
+conversas internas dos agentes. O rollback preserva o cofre.
+
+Compatibilidade de ações: a Hydra usa a interface estável atual da Umbriel
+oficial (`1.1.0`, conferida com `umbriel msg --help` e
+`umbriel config schema --json`): `umbriel msg <ação> [argumentos...]`, com
+argumentos separados, e ações de configuração como `workspace-switch 1`,
 `scratchpad-toggle hydra-default` e `spawn kitty`. A sintaxe antiga
-`ação:argumento` não é suportada; consulte `umbriel msg --help` da instalação.
-Workspaces em outro monitor usam `workspace-switch 1 --output DP-2`, não
-`1/DP-2`; nomes numéricos usam `workspace-switch --name 3 --output DP-2`.
+`ação:argumento` documentada na série 0.1 não é suportada; consulte
+`umbriel msg --help` da instalação. Workspaces em outro monitor usam
+`workspace-switch 1 --output DP-2`, não `1/DP-2`; nomes numéricos usam
+`workspace-switch --name 3 --output DP-2`.
 
 Com Qt 6.12, os tokens da Hydra vêm de `qs.Commons.HydraColor`
 (`Commons/HydraColor.qml`). O nome evita colisão com o singleton `QtQuick.Color`
 introduzido nessa versão; componentes e extensões devem usar `HydraColor.*`.
 
+## Proteção dos dados e da sessão
+
+- **Instalação (H05).** Para atualizar outro checkout, a Hydra só avança a
+  branch instalada se ela for ancestral da revisão buscada. Se houver alterações
+  locais ou commits exclusivos, reconcilie-os antes de repetir. Um diretório
+  limpo não garante que todos os commits estejam na origem.
+- **Bloqueio (H01).** O lançador, o menu, os atalhos IPC e a inatividade pedem
+  o bloqueio pelo mesmo serviço. O comando personalizado de inatividade tem
+  prioridade sobre o da sessão; sem comandos, a Hydra usa `loginctl lock-session`.
+  Pedir o bloqueio não comprova que ele ocorreu: os hooks e as pausas de coleta
+  dependem do `LockedHint` da sessão no logind. É necessário um bloqueador que
+  atenda ao pedido e informe o estado. O tema SDDM não substitui esse bloqueador.
+- **Atalhos (H08).** Se o provisionamento ou a sincronização da Edge Shelf
+  encontrar uma edição mais recente, a operação é recusada em vez de regravar
+  dados antigos. Recarregue os atalhos e repita a operação.
+- **Tempo de tela (H07).** Antes de recuperar um histórico inválido, a Hydra
+  preserva o arquivo ao lado do original, com sufixo `.invalid`. Se a cópia já
+  existir, a preservação falhar ou a leitura for negada, a sessão continua
+  contando apenas em memória. Guarde os arquivos, corrija o acesso ou mova a
+  cópia anterior para outro local e reinicie a Hydra. Não apague a única cópia.
+
+### Fontes e atualizações de plugins
+
+Use apenas repositórios HTTPS de confiança, sem credenciais, parâmetros ou
+fragmentos na URL. A consulta usa argumentos separados, não comandos de shell
+montados com dados do catálogo. O identificador começa com letra ou número ASCII
+e aceita também ponto, hífen e sublinhado. O manifesto precisa corresponder ao
+plugin e à versão solicitados, com entradas locais existentes e sem links
+simbólicos. Isso reduz o risco de trocar arquivos fora do plugin, mas **não
+isola o código QML** de uma fonte em que você decidiu confiar (H04).
+
+A atualização prepara o diretório novo separadamente, preserva `settings.json`
+e substitui a árvore inteira para não deixar arquivos obsoletos. Exige GNU
+`mv --exchange --no-copy` e suporte do sistema de arquivos à troca atômica.
+Sem esse suporte, a atualização falha em vez de copiar por cima. Para plugins
+ativos, a versão anterior fica disponível até a confirmação de carga; em caso
+de recusa, a Hydra desfaz a troca e tenta recarregar a versão anterior. Plugins
+desativados permanecem desativados e não são executados para testar a atualização
+(H02/H03). O lote continua após uma falha e informa quais itens falharam, sem
+anunciar sucesso geral (H16).
+
 ## Variantes visuais globais
 
-Em **Configurações → Interface do usuário → Aparência → Aparência do shell**,
-escolha **Material 3**, **Tinted Glass**, **Liquid Glass**, **Frost**, **Aurora**,
+Em **Configurações → Aparência → Interface do usuário**, no grupo
+**Aparência**, escolha o acabamento em **Aparência do shell**:
+**Material 3**, **Tinted Glass**, **Liquid Glass**, **Frost**, **Aurora**,
 **Obsidian**, **Lume**, **Afterglow**, **Y2K** ou **Washi**. Material 3 continua
 sendo o padrão, inclusive para configurações existentes. A escolha é persistida em
 `ui.visualVariant` e não altera a paleta, a receita de cores, templates, ícones,
@@ -108,7 +194,7 @@ A confirmação aguarda reconhecimento da gravação; escolhas já persistidas
 também são reconhecidas sem depender de um write idêntico do FileView.
 
 O primeiro uso não fecha por Escape ou clique no fundo. Para rever o fluxo,
-use **Configurações → Geral → Iniciar assistente de configuração**:
+use **Configurações → Geral → Assistente de configuração**:
 **Cancelar** restaura a paleta anterior e descarta o draft de display da
 sessão; configurações de display já confirmadas permanecem. O aviso legado
 de privacidade continua separado, com uma única etapa.
@@ -116,39 +202,47 @@ de privacidade continua separado, com uma única etapa.
 ## Interação nativa Umbriel
 
 - **Alt+Tab:** alternador Hydra em Compacto ou Carrossel, com MRU e filtros em
-  **Settings → Umbriel → Alternador de Janelas**. Shift recua; soltar o
+  **Configurações → Janelas e Navegação → Alternador de janelas**. Shift recua; soltar o
   modificador confirma; Escape cancela. Não captura thumbnails.
 - Novos defaults de Alt+Tab não substituem atalhos pessoais já associados ao
   mesmo chord. **Mod+Tab** continua associado aos scratchpads.
 - **Digitar na Overview:** abre o Launcher com a query inicial no output focado.
   Os badges nativos têm prioridade: para usar a captura, desative **Atalhos de
-  janelas** no grupo Visão Geral e salve. Configuração externamente proprietária
+  janelas** na página Visão geral e salve. Configuração externamente proprietária
   ou alterações nativas ainda não salvas também suspendem a captura.
 - Ao entrar na Overview, painéis, popups e Edge Shelf são recolhidos. O Launcher
   aberto pela Overview fecha junto com ela; o Launcher normal não ganha esse
   ownership.
 - O indicador de submap mostra somente o nome do modo ativo, sem timeout ou
-  tecla de saída presumida. Seu toggle fica em **Interação Hydra**.
+  tecla de saída presumida. Seu toggle **Mostrar indicador de modo de teclado**
+  fica em **Interface da Shell → Exibição na tela**.
 
-Para executar um checkout manualmente, compile primeiro a ponte Qt/Wayland:
-`bash Scripts/dev/build-native.sh`. Installer e preview fazem esse build.
+Use o **Quickshell oficial 0.3.2 ou superior**. Para executar um checkout
+manualmente, rode `bash Scripts/dev/build-native.sh` antes de `qs -p .` e
+repita o build ao mover a pasta ou atualizar o Qt. A Hydra fornece a ponte de
+teclado, o analisador de espectro PipeWire e o quantizador de paletas.
+Não substitua os binários `qs` ou `quickshell` da distribuição.
 
 ## Compartilhamento de tela
 
-Em **Settings → Umbriel → Compartilhamento**, habilite **Usar seletor da
+Em **Configurações → Sessão e Segurança → Compartilhamento de tela**, habilite **Usar seletor da
 Hydra**. O portal oficial chama `Scripts/python/hydra_share_picker.py`, que
 conversa por IPC e socket privado com a shell já aberta. O seletor usa
-`SmartPanel` acoplado ao centro-esquerda da moldura em Framed; monitores exibem
-metadados, janelas exibem ícone/título/app_id, sem streaming de previews.
-Setas navegam, Espaço seleciona, Enter confirma e Escape cancela. Seleções
-múltiplas são oferecidas somente quando solicitadas pelo portal.
+`SmartPanel` acoplado ao centro-esquerda da moldura em Framed. As miniaturas
+são estáticas, em memória. Para janelas, use `grim` com suporte a `-T`;
+ImageMagick é opcional. Sem prévia, identifique a fonte pelo texto e ícone.
+Setas navegam, Espaço seleciona, Enter confirma e Escape cancela. Na aba
+**Região**, escolha a tela e arraste para marcar a área. Escape volta sem
+aplicar o recorte. Só há regiões e seleção múltipla quando o portal permite.
+Na seleção única, mudar de aba limpa a escolha. Na múltipla, confira e remova
+as fontes pelos nomes antes de confirmar.
 
 O helper descobre o picker oficial instalado. Falha de abertura, conexão
 perdida ou ausência de heartbeat da Hydra encaminha o stdin original ao
 fallback. Cancelar a request encerra o painel e limpa o socket temporário.
-No fallback, o cancelamento sinaliza apenas o filho criado pelo helper, nunca
-grupos de processos ou serviços da sessão gráfica.
-Nenhum processo implementa captura ou protocolo de portal próprio.
+No fallback, o seletor oficial assume o mesmo processo. Assim, o portal pode
+cancelá-lo diretamente, sem sinalizar grupos ou serviços da sessão gráfica.
+O portal oficial e a Umbriel continuam responsáveis pela transmissão.
 
 O toggle altera apenas `screencast.chooser_cmd` em
 `$XDG_CONFIG_HOME/xdg-desktop-portal-umbriel/config.toml`, atomicamente e sem
@@ -158,13 +252,17 @@ que não tenha sido alterado externamente. O portal aplica hot reload; não é
 reiniciado. **Confirmar antes de trocar a fonte** usa o include Umbriel já
 validado pela Hydra e mantém a proteção nativa habilitada por padrão.
 
-O clique esquerdo no indicador de screen sharing abre controles ancorados
-ao widget; o direito mantém as configurações. PipeWire continua sendo a
-fonte de atividade de mic/câmera/tela. Eventos Umbriel representam o **último
-comando**, não confirmam sessão ativa nem fonte aplicada. A versão atual não
-informa capability single-source/changeable: os controles ficam desabilitados
-com explicação, sem heurísticas. As ações nativas continuam disponíveis pelos
-atalhos da Umbriel. `screencast-clear` pausa a transmissão; não encerra a sessão.
+Por padrão a fonte é fixa. Para permitir trocas, autorize o modo dinâmico
+ao escolher uma única tela ou janela. As ações são **globais**: trocar ou
+seguir a janela ou tela em foco afeta todas as sessões dinâmicas, não as fixas.
+Parar de seguir mantém o alvo atual. Pausar (`screencast-clear`) não encerra
+a sessão; para encerrar, use o aplicativo que iniciou o compartilhamento.
+
+Clique no indicador de privacidade para abrir os controles. Com essa opção
+habilitada, a barra mostra um indicador temporário se o widget não estiver
+configurado. Uma fonte PipeWire sem link ativo não comprova transmissão.
+A Umbriel informa o **último comando**, não quais sessões aceitam trocas
+nem se o novo alvo foi aplicado. Confira a prévia no aplicativo.
 Seguir janelas pode expor outra janela ao trocar foco; não há `no_screen_share`.
 Portal Screenshot e Color Picker não fazem parte desta integração.
 
@@ -215,31 +313,30 @@ alacritty, GTK…) mantêm o nome antigo até os templates serem aplicados de no
 
 ## Launcher e efeitos visuais
 
-A página inicial do Launcher reúne banner com wallpaper e saudação, pesquisa
-única, filtros de categorias com ícones Material 3 coloridos, pastas, acesso a
-Todos os apps, Fixados e Recentes. O layout adapta largura e altura à tela,
+O Launcher segue o [Luminous UI](docs/LUMINOUS_UI.md). A pesquisa e os
+Fixados têm prioridade na página inicial, com acesso a Todos os apps, pastas
+e Recentes. O layout adapta largura e altura à tela, ao conteúdo,
 à escala e à densidade configuradas. Os modos centralizado e flutuante continuam
 disponíveis; no modo Emoldurado, o painel mantém o acoplamento ao centro inferior
 da moldura. O Overlay reutiliza o mesmo núcleo e mantém seu posicionamento próprio.
 As pastas usam uma faixa horizontal com aproximadamente quatro cards e um
 preview do próximo no desktop. Wheel vertical sobre essa faixa move os cards
 apenas enquanto há conteúdo naquela direção; nos limites, libera o scroll da página.
-Não há deslocamento automático dos cards.
+Ao criar uma pasta, o Launcher revela a nova coleção.
 
 A pasta selecionada recebe destaque tonal, contorno e chevron de expansão.
 Seu conteúdo ocupa uma seção no fluxo da Home, abaixo da faixa de pastas:
 nunca alterna entre posições acima/abaixo do card nem cobre o banner.
 O conector tonal acompanha o card de origem, inclusive após reconstruções do modelo.
-Cards internos mostram ícone próprio, nome e descrição; coleções maiores têm
-scroll interno. Em telas pequenas, a página revela o conteúdo expandido por
-scroll, mantendo a relação geométrica com a faixa. A abertura/saída e o scroll
+Cards internos mostram ícone próprio, nome e descrição. A página e a coleção
+expandida compartilham a rolagem. Antes de **Abrir todos** em uma coleção com
+vários aplicativos, confira a quantidade e confirme ou cancele. A abertura/saída e o scroll
 respeitam os controles globais de animação e desempenho.
 Em telas com menos de 800 pixels lógicos de altura, abrir uma pasta omite
 temporariamente o banner para preservar o card de origem e a área de aplicativos;
 o banner retorna ao recolher a pasta.
 Os previews das pastas e os ícones fixados acompanham a densidade escolhida.
-Fixados e Recentes compartilham a altura quando estão lado a lado, sem limitar
-o conteúdo quando empilhados. O feedback de pressão usa escala discreta e
+Fixados e Recentes ficam compactos quando vazios. O feedback de pressão usa escala discreta e
 é desativado com as animações globais.
 
 **Todos os apps** abre um catálogo alfabético com cabeçalho, navegação lateral
@@ -259,28 +356,35 @@ editor, confirmação/propriedades/ações, pesquisa, subpasta, pasta, catálogo
 As pastas inteligentes são derivadas das categorias XDG: Ferramentas,
 Produtividade, Criatividade, Jogos, Social e Mídia. Social não inclui browsers
 ou Network automaticamente. Os quatro previews priorizam frequência de uso.
-Pastas pessoais ficam em `appLauncher.userFolders`, com `id`, `name`, `icon`
-e `apps`; `children` contém subpastas manuais com os mesmos campos, limitadas a
+Em **Nova pasta**, escolha o nome, a cor e o ícone em **Aparência**. Em
+**Aplicativos**, pesquise e marque quantos quiser antes de salvar. Use as setas
+do carrossel para encontrar uma pasta. Com uma pasta pessoal em foco, use
+**Alt+←/→** para mudar sua posição. Para fixar ou desafixar um aplicativo,
+use o alfinete ao passar o ponteiro ou **Ctrl+P** com o aplicativo em foco.
+Arraste um fixado para uma pasta pessoal para adicioná-lo à coleção.
+Pastas pessoais ficam em `appLauncher.userFolders`, com `id`, `name`, `icon`,
+`color` e `apps`; `children` contém subpastas manuais com os mesmos campos, limitadas a
 um nível. Crie subpastas na pasta expandida e associe apps pelo menu
 **Adicionar à pasta**. Renomear mantém referências de apps ausentes;
 excluir uma subpasta retorna ao pai, excluir o pai recolhe a surface.
 Clique direito/Menu no card permite renomear, trocar ícone ou excluir com
 confirmação. Apps ausentes ficam invisíveis sem apagar suas referências.
 
-Em Settings → Launcher, **Pastas** oferece os ícones Material 3 coloridos da
-Hydra (`NColorIcon`/`ColoredIcons`, os mesmos de Configurações) ou os ícones do
-tema do sistema (`Quickshell.iconPath`, com fallback Hydra). O tamanho principal
+Em **Configurações → Ambiente de Trabalho → Lançador**, **Pastas** oferece os ícones Material 3 coloridos da
+Hydra (`NColorIcon`/`ColoredIcons`, o mesmo catálogo de arte opcional de
+Configurações) ou os ícones do tema do sistema (`Quickshell.iconPath`, com
+fallback Hydra). O tamanho principal
 continua configurável de 24–48 px (default 32 px); previews continuam com 24 px.
 Ícones próprios de aplicativos instalados não são substituídos pela arte Material.
 **Density** controla largura, espaçamento, padding e alturas das novas
 surfaces, sem zoom de fontes e sem sobrescrever o tamanho escolhido do ícone.
 O Hero conserva seu ajuste próprio de altura.
 
-O texto do Hero possui apenas **Claro/Escuro**, sem scrim ou detecção de
+O texto do Hero oferece **Claro/Escuro**, com proteção de contraste sobre o
 wallpaper. Valores antigos de Auto migram para Claro. Blur possui intensidade
-0–100% (default 50%), independente do overlay. O output é um `MultiEffect`
-com source capturada e escondida por `ShaderEffectSource`, máscara arredondada
-e blur máximo de 32 px; o modo de desempenho desativa o desfoque.
+0–100% (default 50%), independente do overlay. O modo de desempenho desativa
+o desfoque. No painel acoplado à borda inferior, a busca permanece no rodapé
+enquanto os resultados crescem acima dela.
 
 Recentes lê `$XDG_DATA_HOME/recently-used.xbel` (fallback `~/.local/share`) por
 um helper Python assíncrono com parser XML estrutural, filtrando arquivos
@@ -290,7 +394,7 @@ grava um cutoff local para documentos em `ShellState`; nunca altera o XBEL
 compartilhado. Apps que não registram atividade no XBEL não contribuem para
 esse histórico de arquivos.
 
-Em **Settings → Launcher → Hero / Capa**, configure a fonte da imagem, altura,
+Em **Configurações → Ambiente de Trabalho → Lançador → Hero / Capa**, configure a fonte da imagem, altura,
 escurecimento, contraste do texto, resumo contextual, rotação automática e blur.
 **Claro** e **Escuro** escolhem o foreground do Hero. Dots clicáveis, swipe
 horizontal e wheel com cooldown de 220 ms controlam as páginas; página única
@@ -349,6 +453,24 @@ recriar seus modelos QsMenu. Os outros menus contextuais ainda usam a
 janela genérica. Painéis legados de Bluetooth, Rede e Áudio permanecem nos
 arquivos até confirmar paridade funcional e ausência de consumidores.
 
+### Notificações e movimento
+
+Em **Notificações**, use a seta do aplicativo para mostrar ou recolher as
+mensagens. **Detalhes** mantém os grupos abertos. O botão de fechar de uma
+mensagem descarta apenas aquela entrada; **Limpar** apaga o histórico inteiro.
+Em grupos longos, a roda percorre as mensagens sem deslocar o cabeçalho e a
+moldura. Recolha o grupo para voltar à lista de aplicativos.
+O ícone identifica o aplicativo. A foto vem da imagem enviada com a notificação;
+na ausência dela, aparecem as iniciais. A Hydra não consulta a conta do Discord.
+
+Em **Configurações → Interface da Shell → Central de controle → Efeitos**,
+o **Estúdio Luminous** mostra a saída de áudio ou uma demonstração sem som.
+Escolha uma predefinição, ajuste os efeitos e use a seta de restauração de cada
+seção para voltar aos padrões. A prévia não altera o volume nem usa o microfone.
+A reação à entrada requer ativar **Usar o sinal do microfone** e só funciona
+nos detalhes de Áudio com o microfone não silenciado. O modo de desempenho e
+a desativação de animações interrompem os efeitos reativos.
+
 ### Tempo de Tela
 
 A terceira página do card de clima/calendário mostra **Uso de tela**: total de
@@ -376,14 +498,36 @@ Regressões nativas isoladas:
 `python -m unittest Scripts.python.tests.test_screen_time_runtime -v`
 (requer `umbriel`, `qs`, `dbus-daemon` e `kitty`).
 
-## Configurações → Umbriel
+## Navegação nas configurações
 
-A página Umbriel reúne **Atalhos**, **Visão Geral** e **Cantos Ativos** em um
-scroll único. Os chips superiores abrem o grupo correspondente e saltam até ele;
-os cards também podem ser expandidos individualmente. A expansão permanece
-durante a navegação no Settings. **Ctrl+Tab** e **Ctrl+Shift+Tab** alternam as
-categorias; Tab/Shift+Tab percorrem os controles e Enter/Espaço acionam
-chips/cards. Resultados da busca global abrem seu grupo antes de destacar o campo.
+**Geral** abre com o perfil, informações do sistema e atalhos para papel de parede, cores e interface. As categorias laterais expandem e recolhem de forma independente; a categoria da página ativa é revelada automaticamente e o caminho aparece no cabeçalho fixo.
+
+- **Aparência:** Interface do usuário (tipografia, ícones, painéis e cantos da tela), Esquema de cores, Papel de parede, Decoração de janelas, Animações e Efeitos visuais. Em **Animações → Shell**, na seção **Movimento**, escolha Clássico (padrão), Fluido, Expressivo, Mola, Líquido ou Mínimo. Use **Experimentar movimento** duas vezes seguidas para ver a mudança de direção. A velocidade é independente do perfil; a intensidade regula o balanço nos três perfis elásticos. Os perfis afetam a Shell, não as janelas da Umbriel.
+  - **Líquido:** com a barra em moldura e opacidade compartilhada, os painéis encaixados e a moldura formam um contorno contínuo durante a abertura, a troca e o fechamento. A intensidade ajusta a curvatura do encaixe. Com opacidades separadas, a moldura continua independente. Diálogos modais, painéis soltos, cores personalizadas incompatíveis e o modo de desempenho mantêm o desenho convencional.
+- **Ambiente de Trabalho:** Barra, Dock, Lançador e Widgets do desktop. Na Barra, **Aparência** e **Comportamento** ficam em abas separadas.
+- **Janelas e Navegação:** Áreas de trabalho, Visão geral (inclui **Digitar para pesquisar**), Organização de janelas, Foco e comportamento, Alternador de janelas, Regras de janelas e Janelas rápidas.
+- **Interface da Shell:** Central de controle, Notificações, Exibição na tela (inclui o indicador de modo de teclado) e Cantos ativos.
+- **Atalhos:** Atalhos globais, Atalhos da Hydra e Atalhos personalizados.
+- **Entrada e Periféricos:** Teclado, Mouse, Touchpad e gestos, Cursor e Dispositivos especiais.
+- **Tela e Som:** Tela (Brilho, Luz noturna, Arranjo de monitores e Estúdio de saída) e Áudio.
+- **Conexões:** acesso direto.
+- **Sessão e Segurança:** Menu da sessão, Tela de bloqueio, Inatividade, Segurança, Permissões e Compartilhamento de tela.
+- **Sistema:** Região e Monitor do sistema.
+- **Integrações:** Plugins e Hooks.
+- **Umbriel:** Compositor, Camadas e regras e Diagnóstico.
+- **Sobre:** acesso direto.
+
+Páginas agrupadas usam abas internas fixas de seleção exclusiva; apenas o conteúdo ativo é exibido, cada aba mantém sua posição de rolagem e o cabeçalho permanece fixo. **Umbriel** é uma categoria com páginas independentes, sem abas internas duplicadas: somente a página selecionada é instanciada e cada página possui seu próprio cabeçalho fixo. Com a lateral reduzida, cada ícone abre uma página. A pesquisa atravessa categorias, páginas e abas internas e também encontra páginas pelo nome, tanto no painel quanto no Lançador; quando o texto coincide com o nome de uma página visível, ela aparece como primeiro resultado com a categoria como caminho e, ao ser acionada, abre a página sem destaque e limpa a busca; demais resultados abrem o destino e destacam o controle. O Lançador mostra o mesmo caminho. Rotas IPC por página e índice de aba continuam válidas nos modos painel e janela, e os IDs existentes foram preservados. Nos modos painel e janela, `Ctrl+Tab` e `Ctrl+Shift+Tab` percorrem as páginas na ordem da lateral. Um rótulo traduzido exato de controle visível vem antes de correspondências aproximadas mesmo quando estas excederiam o limite de resultados, sem perder a prioridade de uma página exata; as mesmas regras valem para o painel e o Lançador.
+
+A Hydra usa **Hugeicons Free** na interface monocromática e mantém Tabler para símbolos sem equivalente e escolhas anteriores. Os ícones dos aplicativos continuam vindo do tema do sistema. Em **Aparência → Interface do usuário → Aparência**, escolha ícones monocromáticos ou **Coloridos** para categorias, páginas, títulos, abas e seções internas de Configurações. Essa preferência não muda as ações operacionais nem os demais painéis.
+
+A divisão por tarefas e os acessos diretos seguem a [organização do Hub da Ryoku, branch unstable-dev](https://github.com/Ryoku-dev/ryoku/blob/0ed936273e83edeb8da87f7df60a6487b836bedd/ryoku/hub/quickshell/registry/registry.js). A Hydra mantém seus próprios componentes, temas e atalhos IPC.
+
+## Atalhos, janelas e configuração nativa da Umbriel
+
+As opções nativas aparecem nas categorias correspondentes. **Atalhos globais** e **Atalhos personalizados** configuram o compositor; **Atalhos da Hydra** configura a navegação nos painéis e no lançador. A barra de alterações pendentes permite salvar ou reverter o rascunho nativo mesmo após mudar de página.
+
+`settings openTab umbriel` continua abrindo os atalhos do compositor. `umbriel/0..5` preservam a ordem antiga (Atalhos, Visão geral, Alternador de janelas, Interação da Hydra, Cantos ativos, Compartilhamento). `umbriel/3` e `umbrielinteraction` abrem **Visão geral**; `umbrielinput` abre **Teclado**.
 
 Os grupos e controles usam superfícies tonais do tema Material da Hydra, sem
 bordas permanentes. A lista de atalhos destaca cada linha e mostra a combinação
@@ -391,11 +535,25 @@ original apenas quando ela foi alterada. Cantos Ativos organiza os quatro cantos
 em duas colunas ou uma em espaço estreito; cada ação exibe um resumo compacto e
 abre a busca e a entrada avançada somente quando necessário.
 
-O ícone da categoria usa o glifo Tabler `app-window` já empacotado pela Hydra:
-o glifo oficial Umbriel `U+F066` existe apenas na fonte personalizada da
-Noctalia V5, e a Hydra não distribui uma fonte adicional por um único ícone.
+O ícone da categoria usa o símbolo de janela da Hydra
+no modo monocromático padrão (ou a arte colorida equivalente quando escolhido
+em Aparência → Interface do usuário): o glifo oficial Umbriel `U+F066` existe apenas na
+fonte personalizada da Noctalia V5, e a Hydra não distribui uma fonte adicional
+por um único ícone.
 
-O editor de atalhos mantém o catálogo da Hydra em
+### Perfis de atalhos
+
+Ao editar atalhos globais ou personalizados pela primeira vez, confira a origem
+e crie uma cópia gerenciada. O Estúdio preserva os arquivos importados e guarda
+os perfis em `$XDG_CONFIG_HOME/umbriel/hydra/shortcuts/`. Escolha uma ação,
+grave a combinação ou use o teclado virtual e revise os conflitos. A aplicação
+é provisória: confirme em 20 segundos ou aguarde a reversão. Para abandonar
+o perfil gerenciado, volte à configuração original.
+
+### Catálogo e provisionamento legado
+
+As restrições abaixo dizem respeito à gravação direta do catálogo legado,
+não à criação de um perfil separado no Estúdio. O catálogo da Hydra fica em
 `Scripts/python/umbriel_keybinds.py`. Qualquer atalho original pode editar
 combinação, tipo, ação e opções; **Restaurar** em uma linha remove todos os seus
 overrides, enquanto **Restaurar padrões** zera overrides e atalhos personalizados
@@ -404,26 +562,170 @@ apagar os personalizados. **Reverter** descarta edições ainda não salvas.
 O seletor pesquisável consulta as ações da versão instalada via
 `umbriel msg --help`; aplicativos instalados vêm das entradas `.desktop` e são
 executados via `gtk-launch <id>`. **Executar comando** mantém a edição avançada.
+Ações com argumento opcional aguardam confirmação explícita com ou sem
+argumento, e a entrada anterior é limpa ao trocar de ação. Apenas o editor da
+linha aberta e seus seletores são instanciados; as linhas restantes permanecem
+leves, e abrir outra página de configurações não inicializa o catálogo de atalhos.
+O editor oferece **Ação ao soltar (opcional)**, **Ativo apenas no submapa** e
+**String compacta de ação**; o formulário compacto não aceita opções de soltura,
+submapa, repetição desligada, bloqueio, inibição ou cooldown.
 
 O catálogo provisionado fica em
 `~/.config/umbriel/hydra/keybinds.toml`, incluído por
 `~/.config/umbriel/config.toml`; overrides e atalhos personalizados ficam em
 `hydra/keybinds.json`. O gerador preserva `hydra-default` e scratchpads do
 Edge Shelf. Se `[keybinds]` existir no arquivo principal ou em outro include,
-o editor recusa substituir o atalho do usuário. O provisionamento seguro pode
-ser repetido com `python3 Scripts/python/umbriel_keybinds.py provision`.
+o editor indica o arquivo proprietário, bloqueia gravação e edição (inclusive
+`store.save`) e mantém busca e categorias apenas como consulta de referência:
+o catálogo exibido não é apresentado como os atalhos ativos e mostra o acorde
+como texto legível, sem ações de editar ou restaurar. O provisionamento
+seguro pode ser repetido com `python3 Scripts/python/umbriel_keybinds.py provision`.
 
-Visão Geral edita os campos nativos `zoom`, fatores de rolagem, blur,
-wallpaper e teclas/indicadores de atalhos. Cantos Ativos edita ativação,
-atraso e ação para os quatro cantos. Ambas as seções compartilham um draft
-com **Salvar**/**Reverter**; o arquivo gerenciado é
-`~/.config/umbriel/hydra/settings.toml`, via include opcional. Se
-`[overview]` ou `[hot_corners]` estiverem no `config.toml` ou em includes
-pessoais, os controles ficam bloqueados e indicam o arquivo conflitante;
-a Hydra não sobrescreve as preferências existentes. Configurações da própria
-shell para a Overview, como ocultar a barra, continuam em suas páginas originais.
-Mudanças externas após abrir o editor são detectadas no salvamento; recarregue
-a página para incorporá-las antes de salvar novamente.
+A cobertura nativa em `~/.config/umbriel/hydra/settings.toml` (include opcional)
+inclui: **Visão geral** (`overview` com zoom, fatores de rolagem, blur, wallpaper,
+atalhos, teclas de atalho, `titles`, `close_buttons`, `right_button_pan`, e
+`overview.spread` com `workspace_strip`, `all_outputs`, `all_workspaces`);
+**Áreas de trabalho** (`workspaces.empty_above`, `back_and_forth`,
+`cross_output_switch` com `focus`/`pull`); **Foco e comportamento** (`input.focus` com
+`follows_mouse` em `off`/`sloppy`/`always`, `hover_raises`,
+`hover_raise_delay_ms`, `refocus_raises` e o opcional
+`follows_mouse_max_scroll`, ausente por padrão e só gravado quando habilitado);
+**Cantos ativos** (`hot_corners.*`) e **Compartilhamento de tela** (`screencast`).
+Os tipos, padrões e intervalos seguem `umbriel config schema --json` da versão
+estável instalada (1.1.0); cada candidato é validado por
+`umbriel config validate` antes da troca atômica e do rollback.
+Arquivos `settings.toml` antigos continuam legíveis: campos novos assumem os
+padrões sem reescrever o arquivo ao carregar. Limite de cobertura: outras
+seções nativas da Umbriel (por exemplo animação, cores, `input.keyboard`, regras
+de janela e atalhos fora do catálogo) não são editadas aqui e permanecem no
+arquivo do usuário. Se o próprio `hydra/settings.toml` contiver seção ou campo
+não suportado (por exemplo `input.keyboard` ou um nome desconhecido em
+`hot_corners`), a leitura é recusada com erro claro e o arquivo permanece
+intacto; `[input.keyboard]` em `config.toml` ou includes externos continua sem
+bloquear `[input.focus]`.
+
+A propriedade externa é decidida por seção. `[input.keyboard]` não bloqueia
+`[input.focus]`; um dono externo de `workspaces` ou `input.focus` bloqueia
+apenas a página correspondente e não impede salvar as outras seções. A seção
+controlada externamente é omitida de `hydra/settings.toml` em vez de ser
+sobrescrita ou sombreada por padrões, os arquivos externos não são alterados e
+chaves desconhecidas em `config.toml` e includes são preservadas. Mudanças
+externas durante a validação ou entre leitura e gravação são detectadas pela
+revisão concorrente; recarregue a página antes de salvar novamente.
+
+Configurações da própria shell Hydra são distintas das nativas da Umbriel:
+**Alternador de janelas** (`windowSwitcher`) em **Janelas e Navegação**, **Digitar
+para pesquisar** (`typeToLaunch`) em **Janelas e Navegação → Visão geral**,
+**Mostrar indicador de modo de teclado** (`showSubmapIndicator`) em **Interface
+da Shell → Exibição na tela** e **Mostrar controles de compartilhamento no
+indicador** (`showSharingControls`) em **Sessão e Segurança → Compartilhamento de
+tela** ficam em `settings.json` da Hydra; o seletor de
+compartilhamento altera a configuração do portal. A **Visão geral** da Hydra
+(como ocultar a barra) continua em suas páginas originais. Cantos Ativos organiza
+os quatro cantos em duas colunas ou uma em espaço estreito; cada ação exibe um
+resumo compacto e abre a busca e a entrada avançada somente quando necessário.
+
+### Studio nativo da Umbriel
+
+Em **Configurações → Janelas e Navegação**, compare os quatro desenhos em **Organização de janelas** e
+escolha como organizar as janelas. Cada área de trabalho pode usar um layout
+próprio ou acompanhar o padrão global. Para abrir só um aplicativo centralizado ou
+maximizado, vá a **Regras de janelas**, adicione uma regra, escolha a janela ou
+o aplicativo instalado e selecione um modelo. Uma regra sem critérios afeta
+todas as janelas. Prefira uma janela aberta quando possível: o identificador
+de um aplicativo instalado pode diferir do que ele usa ao abrir.
+Use **Ir para a seção** nas páginas longas para chegar diretamente às opções
+por área de trabalho, por dispositivo ou por tipo de animação.
+
+Em **Configurações → Aparência → Animações → Geral**, use **Padrões de
+movimento** e **Predefinições rápidas** ou edite a duração em milissegundos e a
+curva; use **Reproduzir** em **Prévia na janela** para avaliar o ritmo. Em
+**Configurações → Aparência → Decoração de janelas**, compare as janelas de
+exemplo enquanto ajusta bordas e cantos. As prévias são ilustrativas: não mudam
+as janelas abertas.
+
+Em **Configurações → Janelas e Navegação → Janelas rápidas**, crie um grupo, por
+exemplo “Música”, vincule os aplicativos um de cada vez e grave o atalho para
+mostrar ou ocultar o grupo. Salve antes de usar as ações ao vivo. Vincular um
+aplicativo define onde abrir as próximas janelas; mover uma janela aberta altera
+apenas aquela janela.
+
+As páginas nativas de **Organização de janelas**, **Teclado**, **Mouse**,
+**Touchpad e gestos**, **Cursor**, **Dispositivos especiais**, **Regras de
+janelas**, **Janelas rápidas**, **Animações**, **Decoração de janelas**,
+**Efeitos visuais**, **Camadas e regras**, **Permissões**, **Compositor** e
+**Estúdio de saída** compartilham um rascunho.
+**Salvar** aplica as alterações dessas páginas juntas; **Reverter** descarta
+todas as alterações ainda não salvas. **Diagnóstico** consulta o compositor
+sem gravar configurações. Revogar uma permissão ativa é uma ação imediata,
+não uma alteração do rascunho.
+
+Em **Configurações → Umbriel → Compositor**, ajuste **Comportamento do
+compositor**, **Compatibilidade com Xwayland**, **Comandos de sessão e tampa**,
+**Filtros de dispositivos DRM** e **Variáveis de ambiente**; opções avançadas
+ficam em **Mostrar configurações avançadas**. O Umbriel lê essas alterações
+somente ao iniciar: salve e recarregue o compositor ou reinicie a sessão;
+aplicativos em execução mantêm o ambiente e o Xwayland até serem reiniciados.
+
+Em **Configurações → Aparência → Efeitos visuais**, a **Biblioteca de efeitos**
+lista presets instalados e do rascunho, **Importar para o rascunho** e **Aplicar
+aos efeitos ativos**; **Testar com o Umbriel** valida em arquivo temporário sem
+alterar o compositor ou a configuração salva. **Testar no Umbriel** inicia um
+**Teste temporário real** dos efeitos instalados compatíveis. Use **Parar** ou
+aguarde o fim do prazo para restaurar a configuração salva. O prazo continua
+valendo mesmo se a Hydra for fechada.
+
+As páginas de edição usam `UmbrielStudioPage` e `UmbrielStudioStore`,
+editores guiados e `UmbrielStudioFields` para os campos escalares/listas simples
+do schema nativo, com básicos visíveis e avançados em divulgação progressiva.
+Seletores de janela/app e de monitor evitam pedir IDs, regex ou TOML ao usuário;
+nomes de saída com pontos são preservados. As páginas são
+instanciadas somente quando selecionadas, funcionam com `Ctrl+Tab` e
+`Ctrl+Shift+Tab`, são pesquisáveis no painel e no Lançador e navegam entre si por
+`UmbrielStudioStore.openPage(<nome>)`. As rotas IPC nomeadas seguem o prefixo
+`umbriel` (`umbriel`, `umbrielkeybinds`, `umbrieloverview`, `umbrielworkspaces`,
+`umbrielfocus`, `umbrielswitcher`, `umbrielinteraction`, `umbrielcorners`,
+`umbrielsharing`, `umbriellayout`, `umbrielinput`, `umbrielrules`,
+`umbrielscratchpads`, `umbrielanimation`, `umbrielappearance`, `umbriellayers`,
+`umbrielpermissions`, `umbrieldiagnostics` e `umbrielgeneral`), preservando os
+IDs antigos e a ordem legada `umbriel/0..5`. Fora de uma sessão Umbriel nem o draft nem o schema
+nativo são carregados.
+
+Para conferir quais opções têm editor, execute
+`python3 Scripts/dev/umbriel-coverage.py` com Node.js e Umbriel instalados.
+Use `--json` para ver a rota ou evidência de cada campo, ou `--schema arquivo.json`
+para analisar uma captura de `umbriel config schema --json`. O inventário separa
+campos sem interface, casos incertos e elementos estruturais. Ele não testa se
+o compositor aplica cada opção.
+
+O backend em `Scripts/python/umbriel_studio.py` grava um fragmento TOML esparso
+e opcional em `$XDG_CONFIG_HOME/umbriel/hydra/studio.toml`, incluído por
+`config.toml`. O draft aceita somente `layout`, `workspace`, `window_rule`,
+`layer_rule`, `scratchpad`, `animation`, `appearance`, `colors`, `effects`,
+`input`, `global_shortcuts`, `security_context_rule`, `keybinds`, `general`,
+`events`, `drm`, `environment` e as opções avançadas de `output`. Cada leitura
+valida domínios, tipos, intervalos e valores contra `umbriel config schema
+--json`; cada gravação valida o candidato completo com `umbriel config validate`
+e só então troca atomicamente o fragmento, atualiza o include opcional e executa
+`umbriel msg config-reload`, com lock, snapshot de revisão, detecção de mudança
+concorrente e rollback em falha. Listas vazias de domínios coexistentes não são
+escritas, de modo que regras externas nunca são descartadas. Scratchpads geram
+`[[scratchpad]]` nativo, regras `[[window_rule]]` com `match.app_id` e
+`default_scratchpad`, e atalhos no mapa `keybinds` como
+`acorde = { action = "scratchpad-toggle <nome>" }`, sem metadados próprios.
+
+A propriedade externa é precisa por chave: `input.focus` e `input.cursor`
+(configuração nativa e cursor da Hydra), cores do tema, efeitos e
+scratchpads/atalhos gerados pela Hydra ou pelo Edge Shelf são identificados pelo
+arquivo proprietário e bloqueados no draft e na gravação. Listas coexistentes
+(`window_rule`, `layer_rule`, `scratchpad`, `workspace`, `input.device`) permitem
+novas entradas sem tocar nas externas, com unicidade por nome/seletor, e
+`keybinds` coexiste por acorde; `security_context_rule` e `global_shortcuts`
+ficam sob propriedade externa quando outro arquivo já os define. `S.isOwned(path)`
+responde pelas chaves concorrentes, `S.options` entrega o array de opções do
+schema e o erro de conflito identifica o arquivo e o campo sem modificar
+arquivos desconhecidos. Os testes isolados do backend ficam em
+`python3 -B Scripts/python/tests/test_umbriel_studio.py -v`.
 
 ### Configuração nativa da sessão
 
@@ -433,16 +735,20 @@ do workspace focado, inclusive quando vazio. Queries de outputs ocorrem no start
 quando aparece um output desconhecido e após alterações feitas pela Hydra, sem polling.
 
 Arquivos gerenciados ficam em `$XDG_CONFIG_HOME/umbriel/hydra/`:
-`keybinds.toml`, `settings.toml`, `outputs.toml`, `visual.toml`, `theme.toml`
+`keybinds.toml`, `settings.toml`, `studio.toml`, `outputs.toml`, `visual.toml`, `theme.toml`
 e, quando gerado, `cursor.toml`. Includes pessoais são preservados;
-`settings.toml`, visual/tema/outputs usam includes opcionais.
+`settings.toml`, `studio.toml`, visual/tema/outputs usam includes opcionais.
 O candidato completo é validado com `umbriel config validate -c ...`
 antes da troca atômica e de `umbriel msg config-reload`; se validar ou recarregar
 falhar, o conteúdo anterior é restaurado.
 
-A aba **Tela → Arranjo de Monitores** usa outputs, modos e escalas reais da
-Umbriel. Mantém confirmação e rollback do layout. O template Umbriel consome
-roles já resolvidos de Material/Classic/Tinted; não altera o engine de paletas.
+Em **Configurações → Tela e Som → Tela**, o grupo **Arranjo de monitores** usa
+outputs, modos e escalas reais da Umbriel. Mantém confirmação e rollback do
+layout. O grupo **Estúdio de saída** expõe opções nativas por saída
+(**Comportamento da saída**, **HDR e cor**, **VRR e efeitos visuais**, **Layout e
+áreas de trabalho**) com **Estado em tempo de execução** e o mesmo salvamento
+validado. O template Umbriel consome roles já resolvidos de
+Material/Classic/Tinted; não altera o engine de paletas.
 
 **Blur por trás** continua controlando a opção da Hydra. Regras específicas
 casam background/popupmenu/dock/notificações/OSD/toast/launcher-overlay e
@@ -454,7 +760,7 @@ de screenshot nunca entram nessas regras. A avaliação visual no desktop instal
 
 ## Edge Shelf (Umbriel)
 
-Em **Configurações → Barra → Edge Shelf**, ative a prateleira com a barra
+Em **Configurações → Ambiente de Trabalho → Barra → Edge Shelf**, ative a prateleira com a barra
 **Emoldurada**. Ela fica oculta em outros estilos sem apagar os favoritos.
 Adicione ou remova apps pelo menu de contexto do Launcher; reordene ou remova
 em Configurações, onde cada app reúne ícone, nome, identificação e ações compactas.
@@ -474,8 +780,9 @@ invocada segue o comportamento nativo do Umbriel, sem alinhamento X/Y forçado.
 
 ## Superfícies Tinted
 
-Em **Configurações → Esquema de cores → Cores**, ative cores do papel de
-parede e escolha **Clássico** ou **Tinted** junto ao método de geração.
+Em **Configurações → Aparência → Esquema de cores → Cores**, ative **Usar
+cores do papel de parede** e escolha **Clássico** ou **Tinted** em **Estilo das
+superfícies**.
 O padrão continua **Clássico**; Tinted é um pós-processamento que mistura
 sutilmente a primária nas superfícies, antes dos templates da Hydra e dos apps.
 A troca regenera `colors.json` e anima a UI sem reiniciar a shell.
@@ -508,7 +815,7 @@ controles elevados/hover em container máximo e seleção em containers de accen
 Ações primárias mantêm `primary/on_primary`; scrims e transparência configurável
 continuam independentes dessa hierarquia.
 
-Em **Wallpaper → Paleta de Cores**, a receita contextual combina o arquivo
+Em **Seletor de papel de parede → Personalizações → Paleta de cores**, a receita contextual combina o arquivo
 selecionado, modelo, Material Spec, até quatro seeds ranqueadas e Classic/Tinted.
 Trocar a receita recalcula a base e descarta edits manuais; Reset restaura a base
 gerada. O mock preview acompanha essa paleta sem aplicar o tema à sessão.
@@ -530,7 +837,7 @@ Fruit Salad, Rainbow, Monochrome e métodos Hydra também o mantêm quando 2025 
 selecionado. Smart mantém seu seletor Content/Monochrome e usa esse fallback.
 O preview informa separadamente o spec solicitado e o efetivo.
 
-Os mesmos seletores estão em **Configurações → Cores** e na receita contextual.
+Os mesmos seletores estão em **Configurações → Aparência → Esquema de cores → Cores** e na receita contextual.
 Favoritos novos guardam modelo, estilo, seed e spec; antigos sem spec usam 2021
 para preservar sua aparência, sem seed usam 0 e sem estilo mantêm o atual.
 `m3-vibrant` continua separado da heurística Hydra legada `vibrant`.
@@ -547,7 +854,7 @@ explicitamente, não substitui silenciosamente o spec por 2021.
 
 ## Templates de aplicativos
 
-Ative as integrações em **Configurações → Cores → Templates**. Os templates
+Ative as integrações em **Configurações → Aparência → Esquema de cores → Modelos**. Os templates
 recebem a paleta final de wallpaper (Material 2021/2025, Classic/Tinted) ou as
 cores autorais do esquema predefinido. Disponibilizar o arquivo não muda
 automaticamente a preferência de tema do aplicativo.

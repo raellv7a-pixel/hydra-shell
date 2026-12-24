@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import qs.Commons
 import qs.Services.Compositor
-import qs.Services.UI
 
 /**
 * IdleService — native idle detection via ext-idle-notify-v1 Wayland protocol.
@@ -194,11 +193,7 @@ Singleton {
       root._screenOffActive = true;
       root.screenOffRequested();
     } else if (stage === "lock") {
-      if (Settings.data.idle.lockCommand)
-        Quickshell.execDetached(["sh", "-c", Settings.data.idle.lockCommand]);
-      if (PanelService.lockScreen && !PanelService.lockScreen.active) {
-        PanelService.lockScreen.active = true;
-      }
+      CompositorService.lock(Settings.data.idle.lockCommand);
       root.lockRequested();
     } else if (stage === "suspend") {
       if (Settings.data.idle.suspendCommand)

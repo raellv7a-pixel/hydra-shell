@@ -83,6 +83,7 @@ DashboardCard {
     anchors.bottomMargin: Style.marginS
     count: calendarSwipe.count
     currentIndex: calendarSwipe.currentIndex
+    labels: [panelRoot.tr("weather"), panelRoot.tr("calendar"), panelRoot.tr("screenUsage"), panelRoot.tr("timer")]
     onSelected: index => calendarSwipe.currentIndex = index
   }
 }

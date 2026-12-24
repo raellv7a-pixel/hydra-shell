@@ -62,25 +62,6 @@ DashboardCard {
           anchors.margins: Style.marginM
           spacing: Style.marginM
 
-          Item {
-            Layout.preferredWidth: Math.round(24 * panelRoot.panelUnit)
-            Layout.fillHeight: true
-
-            TextMetrics {
-              id: dndIconMetrics
-              font: dndIcon.font
-              text: dndIcon.text
-            }
-
-            NIcon {
-              id: dndIcon
-              anchors.verticalCenter: parent.verticalCenter
-              x: Math.round((parent.width - dndIconMetrics.tightBoundingRect.width) / 2) - dndIconMetrics.tightBoundingRect.x
-              icon: NotificationService.doNotDisturb ? "bell-off" : "bell"
-              pointSize: Style.fontSizeL
-              color: NotificationService.doNotDisturb ? HydraColor.mError : HydraColor.mPrimary
-            }
-          }
 
           ColumnLayout {
             Layout.fillWidth: true
@@ -92,7 +73,7 @@ DashboardCard {
               text: panelRoot.tr("dnd")
               color: HydraColor.mOnSurface
               font.weight: Style.fontWeightSemiBold
-              elide: Text.ElideRight
+              wrapMode: Text.WordWrap
             }
 
             NText {
@@ -104,6 +85,7 @@ DashboardCard {
 
           NIconButton {
             icon: NotificationService.doNotDisturb ? "toggle-right" : "toggle-left"
+            tooltipText: panelRoot.tr("dnd")
             baseSize: Math.round(30 * panelRoot.panelUnit)
             onClicked: NotificationService.doNotDisturb = !NotificationService.doNotDisturb
           }
@@ -140,7 +122,7 @@ DashboardCard {
             }
 
             NText {
-              text: panelRoot.tr("openHistory")
+              text: panelRoot.tr("historyLabel")
               color: HydraColor.mOnSurfaceVariant
               pointSize: Style.fontSizeXS
             }
@@ -148,6 +130,7 @@ DashboardCard {
 
           NIconButton {
             icon: "x"
+            tooltipText: panelRoot.tr("clearNotifications")
             baseSize: Math.round(30 * panelRoot.panelUnit)
             enabled: NotificationService.historyModel.count > 0
             onClicked: NotificationService.clearHistory()
@@ -174,7 +157,7 @@ DashboardCard {
 
           NText {
             Layout.fillWidth: true
-            text: panelRoot.tr("openHistory")
+            text: panelRoot.tr("historyLabel")
             color: HydraColor.mOnSurface
             font.weight: Style.fontWeightSemiBold
             elide: Text.ElideRight
@@ -197,39 +180,12 @@ DashboardCard {
           verticalAlignment: Text.AlignVCenter
         }
 
-        Flickable {
-          visible: NotificationService.historyModel.count > 0
+        NotificationCenter {
           Layout.fillWidth: true
           Layout.fillHeight: true
-          contentWidth: width
-          contentHeight: notificationDetailsColumn.implicitHeight
-          clip: true
-          boundsBehavior: Flickable.StopAtBounds
-
-          ColumnLayout {
-            id: notificationDetailsColumn
-            width: parent.width
-            spacing: Style.marginS
-
-            Repeater {
-              model: NotificationService.historyModel
-
-              ColumnLayout {
-                // Plain wrapper: Repeater doesn't reliably inject the `index`
-                // context property into a delegate whose root type has other
-                // required properties (NotificationRow requires panelRoot via
-                // DashboardCard). Keeping index/model resolution in this
-                // wrapper's own scope and forwarding it explicitly avoids that.
-                Layout.fillWidth: true
-
-                NotificationRow {
-                  panelRoot: notificationsDetailsCard.panelRoot
-                  Layout.fillWidth: true
-                  notificationData: NotificationService.historyModel.get(index)
-                }
-              }
-            }
-          }
+          visible: NotificationService.historyModel.count > 0
+          panelRoot: notificationsDetailsCard.panelRoot
+          compact: false
         }
       }
     }

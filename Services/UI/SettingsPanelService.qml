@@ -14,8 +14,8 @@ Singleton {
   // Reference to the window (set by SettingsPanelWindow)
   property var settingsWindow: null
 
-  // Requested tab when opening
-  property int requestedTab: 0
+  // Last explicit tab requested when opening (-1 means unspecified)
+  property int requestedTab: -1
 
   // Requested subtab when opening (-1 means no specific subtab)
   property int requestedSubTab: -1
@@ -23,19 +23,36 @@ Singleton {
   // Requested entry for search navigation
   property var requestedEntry: null
 
-  // Session-only expansion state survives page loaders being destroyed.
-  property var umbrielGroupState: ({ keybinds: true, overview: false, switcher: false, interaction: false, corners: false, sharing: false })
+  // Grouped pages retain the active internal tab while page loaders come and go.
+  property var settingsGroupActive: ({})
 
-  // Grouped pages retain their open sections while category loaders come and go.
-  property var settingsGroupStates: ({})
+  // Per-tab scroll offsets survive page reloads and are restored on return.
+  property var settingsGroupScroll: ({})
 
   signal windowOpened
   signal windowClosed
+
+  function _resolveSettingsScreen(screen) {
+    return PanelService.resolveDestination("settings", screen);
+  }
+
+  function _routeSettingsWindow(screen) {
+    if (!settingsWindow)
+      return;
+    const policy = PanelService.routingEntry("settings").policy;
+    // Pointer routing keeps an already-open window where the user placed it.
+    if (policy === "pointer" && settingsWindow.visible)
+      return;
+    const target = _resolveSettingsScreen(screen);
+    if (target)
+      settingsWindow.screen = target;
+  }
 
   function openToEntry(entry, screen) {
     if (Settings.data.ui.settingsPanelMode === "window") {
       requestedEntry = entry;
       if (settingsWindow) {
+        _routeSettingsWindow(screen);
         settingsWindow.visible = true;
         isWindowOpen = true;
         windowOpened();
@@ -46,11 +63,10 @@ Singleton {
         Logger.w("SettingsPanelService", "Screen parameter required for panel mode");
         return;
       }
+      screen = _resolveSettingsScreen(screen);
       var settingsPanel = PanelService.getPanel("settingsPanel", screen);
-      if (settingsPanel) {
-        settingsPanel.requestedEntry = entry;
-        settingsPanel.open();
-      }
+      if (settingsPanel)
+        settingsPanel.openToEntry(entry);
     }
   }
 
@@ -58,38 +74,40 @@ Singleton {
   // Respects user's settingsPanelMode setting (window vs panel)
   // For panel mode, screen parameter is required
   function openToTab(tab, subTab, screen) {
-    const tabId = tab !== undefined ? tab : 0;
     const subTabId = subTab !== undefined ? subTab : -1;
+    requestedTab = tab !== undefined ? tab : -1;
+    requestedSubTab = subTabId;
 
     if (Settings.data.ui.settingsPanelMode === "window") {
-      requestedTab = tabId;
-      requestedSubTab = subTabId;
       if (settingsWindow) {
+        _routeSettingsWindow(screen);
         settingsWindow.visible = true;
         isWindowOpen = true;
         windowOpened();
-        settingsWindow.navigateTo(tabId, subTabId);
+        settingsWindow.navigateTo(tab, subTabId);
       }
     } else {
       if (!screen) {
         Logger.w("SettingsPanelService", "Screen parameter required for panel mode");
         return;
       }
+      screen = _resolveSettingsScreen(screen);
       var settingsPanel = PanelService.getPanel("settingsPanel", screen);
       if (settingsPanel) {
-        settingsPanel.openToTab(tabId, subTabId);
+        settingsPanel.openToTab(tab, subTabId);
       }
     }
   }
 
-  function openWindow(tab) {
-    requestedTab = tab !== undefined ? tab : 0;
+  function openWindow(tab, screen) {
+    requestedTab = tab !== undefined ? tab : -1;
     requestedSubTab = -1;
     if (settingsWindow) {
+      _routeSettingsWindow(screen);
       settingsWindow.visible = true;
       isWindowOpen = true;
       windowOpened();
-      settingsWindow.navigateTo(requestedTab, -1);
+      settingsWindow.navigateTo(tab, -1);
     }
   }
 
@@ -112,25 +130,25 @@ Singleton {
   // Unified toggle: opens to tab/subtab if closed, closes if open
   // Respects settingsPanelMode setting
   function toggle(tab, subTab, screen) {
-    const tabId = tab !== undefined ? tab : 0;
     const subTabId = subTab !== undefined ? subTab : -1;
 
     if (Settings.data.ui.settingsPanelMode === "window") {
       if (isWindowOpen) {
         closeWindow();
       } else {
-        openToTab(tabId, subTabId);
+        openToTab(tab, subTabId, screen);
       }
     } else {
       if (!screen) {
         Logger.w("SettingsPanelService", "Screen parameter required for panel mode");
         return;
       }
+      screen = _resolveSettingsScreen(screen);
       var settingsPanel = PanelService.getPanel("settingsPanel", screen);
       if (settingsPanel?.isPanelOpen) {
         settingsPanel.close();
       } else {
-        settingsPanel?.openToTab(tabId, subTabId);
+        settingsPanel?.openToTab(tab, subTabId);
       }
     }
   }
@@ -142,6 +160,7 @@ Singleton {
     } else {
       if (!screen)
         return;
+      screen = _resolveSettingsScreen(screen);
       var settingsPanel = PanelService.getPanel("settingsPanel", screen);
       settingsPanel?.close();
     }

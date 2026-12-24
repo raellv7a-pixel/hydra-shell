@@ -7,6 +7,25 @@ Item {
 
   required property var panelRoot
 
+  readonly property bool motionActive: {
+    const allowed = panelRoot && panelRoot.motionAllowed !== undefined
+      ? panelRoot.motionAllowed
+      : (Style.motionEnabled && !Style.minimalMotion && !HydraColor.isTransitioning);
+    return !!allowed && panelRoot && !panelRoot.dashboardPerformanceMode;
+  }
+  readonly property var timerModes: [
+    {
+      "key": "countdown",
+      "label": panelRoot.tr("countdown"),
+      "icon": "hourglass"
+    },
+    {
+      "key": "stopwatch",
+      "label": panelRoot.tr("stopwatch"),
+      "icon": "stopwatch"
+    }
+  ]
+
   function parseDuration(value) {
     const text = String(value || "").trim().toLowerCase();
     if (text === "")
@@ -52,43 +71,32 @@ Item {
     Time.timerTotalSeconds = seconds;
   }
 
+  function selectMode(index) {
+    if (Time.timerRunning)
+      return;
+    const stopwatch = index === 1;
+    if (Time.timerStopwatchMode === stopwatch)
+      return;
+    Time.timerReset();
+    Time.timerStopwatchMode = stopwatch;
+    if (!stopwatch)
+      timerPage.setCountdown(durationInput.text);
+  }
+
+
   ColumnLayout {
     anchors.fill: parent
     anchors.margins: Style.marginM
     spacing: Style.marginS
 
-    NTabBar {
-      id: timerModeTabs
-      Layout.fillWidth: true
-      tabHeight: Math.round(28 * panelRoot.panelUnit)
-      distributeEvenly: true
+    DashboardTabs {
+      Layout.preferredHeight: Math.round(28 * panelRoot.panelUnit)
       enabled: !Time.timerRunning
+      opacity: enabled ? 1 : 0.55
+      entries: timerPage.timerModes
       currentIndex: Time.timerStopwatchMode ? 1 : 0
-      onCurrentIndexChanged: {
-        const stopwatch = currentIndex === 1;
-        if (Time.timerStopwatchMode === stopwatch)
-          return;
-        Time.timerReset();
-        Time.timerStopwatchMode = stopwatch;
-        if (!stopwatch)
-          timerPage.setCountdown(durationInput.text);
-      }
-
-      NTabButton {
-        text: panelRoot.tr("countdown")
-        icon: "hourglass"
-        pointSize: Style.fontSizeXS
-        tabIndex: 0
-        checked: timerModeTabs.currentIndex === 0
-      }
-
-      NTabButton {
-        text: panelRoot.tr("stopwatch")
-        icon: "stopwatch"
-        pointSize: Style.fontSizeXS
-        tabIndex: 1
-        checked: timerModeTabs.currentIndex === 1
-      }
+      motionActive: timerPage.motionActive
+      onActivated: index => timerPage.selectMode(index)
     }
 
     NText {
@@ -100,6 +108,7 @@ Item {
       font.family: Settings.data.ui.fontFixed
       font.weight: Style.fontWeightBold
       color: Time.timerSoundPlaying ? HydraColor.mError : HydraColor.mPrimary
+      elide: Text.ElideNone
     }
 
     Item {
@@ -120,6 +129,14 @@ Item {
         width: parent.width * Math.max(0, Math.min(1, Time.timerRemainingSeconds / Math.max(1, Time.timerTotalSeconds)))
         radius: height / 2
         color: Time.timerSoundPlaying ? HydraColor.mError : HydraColor.mPrimary
+
+        Behavior on width {
+          enabled: timerPage.motionActive
+          NumberAnimation {
+            duration: Style.animationNormal
+            easing.type: Easing.OutCubic
+          }
+        }
       }
     }
 
@@ -158,6 +175,7 @@ Item {
 
         NButton {
           required property var modelData
+          luminous: true
           Layout.preferredHeight: Math.round(34 * panelRoot.panelUnit)
           text: modelData.label
           outlined: true
@@ -180,6 +198,10 @@ Item {
         Layout.preferredHeight: Math.round(36 * panelRoot.panelUnit)
         text: Time.timerSoundPlaying ? panelRoot.tr("dismissAlarm") : Time.timerRunning ? panelRoot.tr("pause") : panelRoot.tr("start")
         icon: Time.timerSoundPlaying ? "bell-off" : Time.timerRunning ? "player-pause" : "player-play"
+        backgroundColor: Time.timerSoundPlaying ? HydraColor.mError : HydraColor.mPrimary
+        textColor: Time.timerSoundPlaying ? HydraColor.mOnError : HydraColor.mOnPrimary
+        hoverColor: Time.timerSoundPlaying ? HydraColor.mError : HydraColor.mPrimary
+        textHoverColor: Time.timerSoundPlaying ? HydraColor.mOnError : HydraColor.mOnPrimary
         enabled: Time.timerSoundPlaying || Time.timerStopwatchMode || Time.timerRemainingSeconds > 0
         onClicked: {
           if (Time.timerSoundPlaying)
@@ -194,6 +216,7 @@ Item {
       NButton {
         Layout.fillWidth: true
         Layout.preferredHeight: Math.round(36 * panelRoot.panelUnit)
+        luminous: true
         text: panelRoot.tr("reset")
         icon: "refresh"
         outlined: true

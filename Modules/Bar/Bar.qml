@@ -10,6 +10,7 @@ import "Widgets"
 import qs.Modules.Notification
 import qs.Modules.Panels.Settings
 import qs.Services.Compositor
+import qs.Services.Hardware
 import qs.Services.Media
 import qs.Services.UI
 import qs.Widgets
@@ -81,6 +82,29 @@ Item {
   // Bar widgets (per-screen) - initial configuration
   // Note: Updates are handled via Connections to BarService.widgetsRevisionChanged
   readonly property var barWidgets: Settings.getBarWidgetsForScreen(screen?.name)
+
+  // Transient privacy indicator for Umbriel sharing controls. It is never
+  // persisted or registered: it appears only while the sharing controls and
+  // the Umbriel screen source are present, and only if the user has not
+  // configured a PrivacyIndicator widget in any section of this screen.
+  readonly property bool transientPrivacyIndicator: {
+    if (Settings.data.umbriel?.showSharingControls !== true || !PrivacyIndicatorService.umbrielScreenNodePresent)
+      return false;
+    if (BarService.widgetsRevision < 0)
+      return false;
+    const widgets = Settings.getBarWidgetsForScreen(screen?.name);
+    if (!widgets)
+      return true;
+    const sections = [widgets.left, widgets.center, widgets.right];
+    for (var i = 0; i < sections.length; i++) {
+      const list = sections[i] || [];
+      for (var j = 0; j < list.length; j++) {
+        if (list[j] && list[j].id === "PrivacyIndicator")
+          return false;
+      }
+    }
+    return true;
+  }
 
   // Stable ListModels for each section - prevents Repeater recreation on settings changes
   property ListModel leftWidgetsModel: ListModel {}
@@ -193,9 +217,7 @@ Item {
         return false;
       }
 
-      var monitors = Settings.data.bar.monitors || [];
-      var result = monitors.length === 0 || monitors.includes(root.screen.name);
-      return result;
+      return PanelService.visibleOnMonitors("bar", root.screen.name);
     }
 
     sourceComponent: Item {
@@ -516,6 +538,23 @@ Item {
     }
   }
 
+  // Transient indicator shared by both bar orientations; hideInactive is forced
+  // true so it only reserves space for active devices or the present source.
+  Component {
+    id: transientPrivacyIndicatorComponent
+
+    PrivacyIndicator {
+      screen: root.screen
+      widgetId: "PrivacyIndicator"
+      section: "right"
+      sectionWidgetIndex: -1
+      sectionWidgetsCount: 0
+      widgetSettings: ({
+                         "hideInactive": true
+                       })
+    }
+  }
+
   // For vertical bars
   Component {
     id: verticalBarComponent
@@ -619,6 +658,15 @@ Item {
         RecordingStatus {
           screen: root.screen
           Layout.alignment: Qt.AlignHCenter
+        }
+
+        Loader {
+          active: root.transientPrivacyIndicator
+          visible: active
+          sourceComponent: transientPrivacyIndicatorComponent
+          Layout.alignment: Qt.AlignHCenter
+          Layout.preferredWidth: item ? item.implicitWidth : 0
+          Layout.preferredHeight: item ? item.implicitHeight : 0
         }
 
         Repeater {
@@ -751,6 +799,15 @@ Item {
         RecordingStatus {
           screen: root.screen
           Layout.alignment: Qt.AlignVCenter
+        }
+
+        Loader {
+          active: root.transientPrivacyIndicator
+          visible: active
+          sourceComponent: transientPrivacyIndicatorComponent
+          Layout.alignment: Qt.AlignVCenter
+          Layout.preferredWidth: item ? item.implicitWidth : 0
+          Layout.preferredHeight: item ? item.implicitHeight : 0
         }
 
         Repeater {

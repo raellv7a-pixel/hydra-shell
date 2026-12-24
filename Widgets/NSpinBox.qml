@@ -20,6 +20,11 @@ RowLayout {
   property int baseSize: Style.baseWidgetSize
   property var defaultValue: undefined
   property string settingsPath: ""
+  property bool luminous: Luminous.inSettings(root)
+
+  readonly property int _buttonSpan: Math.round((root.baseSize - 4) / 2) * 2
+  property color _luminousSurface: root.hovering ? Luminous.hover : Luminous.surface
+  property color _luminousBorder: valueInput.activeFocus ? Luminous.accent : Luminous.outline
 
   // Convenience properties for common naming
   property alias minimum: root.from
@@ -42,6 +47,22 @@ RowLayout {
   readonly property string indicatorTooltip: defaultValue !== undefined ? I18n.tr("panels.indicator.default-value", {
                                                                                     "value": String(defaultValue)
                                                                                   }) : ""
+
+  Behavior on _luminousSurface {
+    enabled: root.luminous && Luminous.motion
+    ColorAnimation {
+      duration: Luminous.fast
+      easing.type: Easing.OutCubic
+    }
+  }
+
+  Behavior on _luminousBorder {
+    enabled: root.luminous && Luminous.motion
+    ColorAnimation {
+      duration: Luminous.fast
+      easing.type: Easing.OutCubic
+    }
+  }
 
   Timer {
     id: repeatTimer
@@ -93,10 +114,10 @@ RowLayout {
     id: spinBoxContainer
     Layout.margins: Style.borderS
     implicitWidth: 120
-    implicitHeight: Math.round((root.baseSize - 4) / 2) * 2
-    radius: Style.iRadiusS
-    color: HydraColor.mSurfaceVariant
-    border.color: valueInput.activeFocus ? HydraColor.mPrimary : HydraColor.mOutline
+    implicitHeight: root.luminous ? Luminous.height : root._buttonSpan
+    radius: root.luminous ? Luminous.radius : Style.iRadiusS
+    color: root.luminous ? root._luminousSurface : HydraColor.mSurfaceVariant
+    border.color: root.luminous ? root._luminousBorder : (valueInput.activeFocus ? HydraColor.mPrimary : HydraColor.mOutline)
     border.width: valueInput.activeFocus ? Style.borderM : Style.borderS
 
     // Mouse area for hover and scroll
@@ -129,7 +150,7 @@ RowLayout {
     Item {
       id: decreaseButton
       height: parent.height
-      width: height
+      width: root.luminous ? root._buttonSpan : height
       anchors.top: parent.top
       anchors.bottom: parent.bottom
       anchors.left: parent.left
@@ -137,10 +158,10 @@ RowLayout {
 
       NStateLayer {
         anchors.centerIn: parent
-        width: parent.height
+        width: root.luminous ? parent.width : parent.height
         height: width
         radius: spinBoxContainer.radius
-        stateColor: HydraColor.mPrimary
+        stateColor: root.luminous ? Luminous.accent : HydraColor.mPrimary
         hovering: decreaseArea.containsMouse
         pressed: decreaseArea.pressed
         enabled: decreaseArea.enabled
@@ -150,7 +171,7 @@ RowLayout {
         anchors.centerIn: parent
         icon: "chevron-left"
         pointSize: Style.fontSizeS
-        color: HydraColor.mPrimary
+        color: root.luminous ? Luminous.accent : HydraColor.mPrimary
       }
 
       MouseArea {
@@ -173,7 +194,7 @@ RowLayout {
     Item {
       id: increaseButton
       height: parent.height
-      width: height
+      width: root.luminous ? root._buttonSpan : height
       anchors.top: parent.top
       anchors.bottom: parent.bottom
       anchors.right: parent.right
@@ -181,10 +202,10 @@ RowLayout {
 
       NStateLayer {
         anchors.centerIn: parent
-        width: parent.height
+        width: root.luminous ? parent.width : parent.height
         height: width
         radius: spinBoxContainer.radius
-        stateColor: HydraColor.mPrimary
+        stateColor: root.luminous ? Luminous.accent : HydraColor.mPrimary
         hovering: increaseArea.containsMouse
         pressed: increaseArea.pressed
         enabled: increaseArea.enabled
@@ -194,7 +215,7 @@ RowLayout {
         anchors.centerIn: parent
         icon: "chevron-right"
         pointSize: Style.fontSizeS
-        color: HydraColor.mPrimary
+        color: root.luminous ? Luminous.accent : HydraColor.mPrimary
       }
 
       MouseArea {

@@ -85,7 +85,8 @@ scale = 1.25
             self.assertTrue(all(rule['blur_optimized'] is False for rule in data['layer_rule']))
             self.assertTrue(all('blur_popups' not in rule for rule in data['layer_rule']))
             rule = data['window_rule'][0]
-            self.assertTrue(re.fullmatch(rule['match']['app_id'], 'dev.noctalia.noctalia-qs'))
+            self.assertTrue(re.fullmatch(rule['match']['app_id'], 'org.hydra.Shell'))
+            self.assertFalse(re.fullmatch(rule['match']['app_id'], 'dev.noctalia.noctalia-qs'))
             self.assertFalse(re.fullmatch(rule['match']['title'], 'Hydra Docs - Firefox'))
             self.assertEqual(rule['blur_ignore_alpha'], 0.5)
             self.assertFalse(rule['blur_optimized'])

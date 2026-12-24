@@ -16,6 +16,10 @@ DashboardCard {
   readonly property var rangeStats: ScreenTimeService.getRangeStats(activeRangeDays)
   readonly property var allApps: rangeStats.topApps || []
   readonly property int maxAppSeconds: ScreenTimeService.getMaxAppSeconds(allApps)
+  readonly property bool loading: !ScreenTimeService.isLoaded
+  readonly property bool hasUsage: !loading && Number(rangeStats.totalSeconds || 0) > 0
+  readonly property string rangeLabel: panelRoot.tr(activeRangeDays === 1 ? "today" : activeRangeDays === 3 ? "threeDays" : activeRangeDays === 7 ? "sevenDays" : "fourteenDays")
+  readonly property string emptyMessage: activeRangeDays === 1 ? panelRoot.tr("screenUsageEmpty") : panelRoot.tr("screenUsageRangeEmpty")
 
   clip: true
 
@@ -34,6 +38,7 @@ DashboardCard {
         baseSize: Math.round(30 * panelRoot.panelUnit)
         activeFocusOnTab: true
         tooltipText: panelRoot.tr("back")
+        tooltipDirection: "top"
         onClicked: panelRoot.activeDetailView = ""
       }
 
@@ -44,24 +49,29 @@ DashboardCard {
 
         NText {
           Layout.fillWidth: true
+          Layout.minimumWidth: 0
           text: panelRoot.tr("screenUsage")
           pointSize: Style.fontSizeXL
           font.weight: Style.fontWeightSemiBold
           color: HydraColor.mOnSurface
-          elide: Text.ElideRight
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+          Accessible.role: Accessible.Heading
         }
 
         NText {
           Layout.fillWidth: true
-          text: panelRoot.tr(activeRangeDays === 1 ? "today" : activeRangeDays === 3 ? "threeDays" : activeRangeDays === 7 ? "sevenDays" : "fourteenDays")
+          Layout.minimumWidth: 0
+          text: screenUsageDetails.rangeLabel
           pointSize: Style.fontSizeXS
           color: HydraColor.mOnSurfaceVariant
-          elide: Text.ElideRight
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
         }
       }
 
       NText {
-        text: screenUsageDetails.rangeStats.totalFormatted
+        text: screenUsageDetails.loading ? "—" : screenUsageDetails.rangeStats.totalFormatted
         pointSize: Style.fontSizeL
         font.weight: Style.fontWeightBold
         font.family: Settings.data.ui.fontFixed
@@ -99,9 +109,75 @@ DashboardCard {
       }
     }
 
+    DashboardCard {
+      panelRoot: screenUsageDetails.panelRoot
+      visible: screenUsageDetails.loading
+      Layout.fillWidth: true
+      Layout.fillHeight: true
+      color: Style.materialFill(HydraColor.mSurfaceContainerHigh)
+      radius: Style.radiusS
+
+      ColumnLayout {
+        anchors.centerIn: parent
+        width: Math.min(parent.width - Style.margin2M, Math.round(240 * screenUsageDetails.panelRoot.panelUnit))
+        spacing: Style.marginS
+
+        NIcon {
+          Layout.alignment: Qt.AlignHCenter
+          icon: "hourglass-empty"
+          pointSize: Style.fontSizeXL
+          color: HydraColor.mOnSurfaceVariant
+        }
+
+        NText {
+          Layout.fillWidth: true
+          text: panelRoot.tr("screenUsageLoading")
+          pointSize: Style.fontSizeS
+          color: HydraColor.mOnSurfaceVariant
+          horizontalAlignment: Text.AlignHCenter
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+        }
+      }
+    }
+
+    DashboardCard {
+      panelRoot: screenUsageDetails.panelRoot
+      visible: !screenUsageDetails.loading && !screenUsageDetails.hasUsage
+      Layout.fillWidth: true
+      Layout.fillHeight: true
+      color: Style.materialFill(HydraColor.mSurfaceContainerHigh)
+      radius: Style.radiusS
+
+      ColumnLayout {
+        anchors.centerIn: parent
+        width: Math.min(parent.width - Style.margin2M, Math.round(250 * screenUsageDetails.panelRoot.panelUnit))
+        spacing: Style.marginS
+
+        NIcon {
+          Layout.alignment: Qt.AlignHCenter
+          icon: "chart-line"
+          pointSize: Style.fontSizeXL
+          color: HydraColor.mOnSurfaceVariant
+          opacity: 0.8
+        }
+
+        NText {
+          Layout.fillWidth: true
+          text: screenUsageDetails.emptyMessage
+          pointSize: Style.fontSizeS
+          color: HydraColor.mOnSurfaceVariant
+          horizontalAlignment: Text.AlignHCenter
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+        }
+      }
+    }
+
     // Main Scrollable Area for Metrics, Charts and App List
     Flickable {
       id: detailsFlickable
+      visible: !screenUsageDetails.loading && screenUsageDetails.hasUsage
       Layout.fillWidth: true
       Layout.fillHeight: true
       contentWidth: width
@@ -137,9 +213,12 @@ DashboardCard {
               spacing: Style.marginXXXS
 
               NText {
+                Layout.fillWidth: true
                 text: activeRangeDays === 1 ? panelRoot.tr("totalToday") : panelRoot.tr("totalRange")
                 color: HydraColor.mOnSurfaceVariant
                 pointSize: Style.fontSizeXS
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
               }
 
               NText {
@@ -157,11 +236,14 @@ DashboardCard {
               spacing: Style.marginXXXS
 
               NText {
+                Layout.fillWidth: true
                 text: panelRoot.tr("dailyAverage")
                 color: HydraColor.mOnSurfaceVariant
                 pointSize: Style.fontSizeXS
                 horizontalAlignment: Text.AlignRight
                 Layout.alignment: Qt.AlignRight
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
               }
 
               NText {
@@ -181,9 +263,12 @@ DashboardCard {
               spacing: Style.marginXXXS
 
               NText {
+                Layout.fillWidth: true
                 text: panelRoot.tr("appsTracked")
                 color: HydraColor.mOnSurfaceVariant
                 pointSize: Style.fontSizeXS
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
               }
 
               NText {
@@ -201,11 +286,14 @@ DashboardCard {
               spacing: Style.marginXXXS
 
               NText {
+                Layout.fillWidth: true
                 text: panelRoot.tr("peakHours")
                 color: HydraColor.mOnSurfaceVariant
                 pointSize: Style.fontSizeXS
                 horizontalAlignment: Text.AlignRight
                 Layout.alignment: Qt.AlignRight
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
               }
 
               NText {
@@ -245,14 +333,17 @@ DashboardCard {
 
                 NText {
                   Layout.fillWidth: true
+                  Layout.minimumWidth: 0
                   text: panelRoot.tr("dailyActivity")
                   color: HydraColor.mOnSurface
                   font.weight: Style.fontWeightSemiBold
                   pointSize: Style.fontSizeS
+                  wrapMode: Text.WordWrap
+                  elide: Text.ElideNone
                 }
 
                 NText {
-                  text: panelRoot.tr(screenUsageDetails.activeRangeDays === 1 ? "today" : screenUsageDetails.activeRangeDays === 3 ? "threeDays" : screenUsageDetails.activeRangeDays === 7 ? "sevenDays" : "fourteenDays")
+                  text: screenUsageDetails.rangeLabel
                   color: HydraColor.mOnSurfaceVariant
                   pointSize: Style.fontSizeXXS
                 }
@@ -293,7 +384,7 @@ DashboardCard {
                         color: modelData.isToday ? HydraColor.mPrimary : Qt.alpha(HydraColor.mPrimary, 0.45)
 
                         Behavior on height {
-                          enabled: !screenUsageDetails.panelRoot.dashboardPerformanceMode && Style.animationNormal > 0
+                          enabled: screenUsageDetails.motionActive && Style.animationNormal > 0
                           NumberAnimation {
                             duration: Style.animationNormal
                             easing.type: Easing.OutCubic
@@ -316,12 +407,6 @@ DashboardCard {
               }
             }
 
-            Rectangle {
-              Layout.fillWidth: true
-              Layout.preferredHeight: 1
-              color: Qt.alpha(HydraColor.mOutline, 0.12)
-            }
-
             // Chart B: 24h Hourly Activity Distribution
             ColumnLayout {
               Layout.fillWidth: true
@@ -332,10 +417,13 @@ DashboardCard {
 
                 NText {
                   Layout.fillWidth: true
+                  Layout.minimumWidth: 0
                   text: panelRoot.tr("hourlyActivity")
                   color: HydraColor.mOnSurface
                   font.weight: Style.fontWeightSemiBold
                   pointSize: Style.fontSizeS
+                  wrapMode: Text.WordWrap
+                  elide: Text.ElideNone
                 }
 
                 NText {
@@ -384,7 +472,7 @@ DashboardCard {
                       color: isPeak ? HydraColor.mPrimary : Qt.alpha(HydraColor.mPrimary, 0.45)
 
                       Behavior on height {
-                        enabled: !screenUsageDetails.panelRoot.dashboardPerformanceMode && Style.animationNormal > 0
+                        enabled: screenUsageDetails.motionActive && Style.animationNormal > 0
                         NumberAnimation {
                           duration: Style.animationNormal
                           easing.type: Easing.OutCubic
@@ -465,10 +553,13 @@ DashboardCard {
 
               NText {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 text: panelRoot.tr("allApps")
                 color: HydraColor.mOnSurface
                 font.weight: Style.fontWeightSemiBold
                 pointSize: Style.fontSizeS
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
               }
 
               NText {
@@ -498,12 +589,13 @@ DashboardCard {
             NText {
               Layout.fillWidth: true
               visible: screenUsageDetails.allApps.length === 0
-              text: panelRoot.tr("screenUsageEmpty")
+              text: screenUsageDetails.emptyMessage
               color: HydraColor.mOnSurfaceVariant
               pointSize: Style.fontSizeS
               horizontalAlignment: Text.AlignHCenter
               verticalAlignment: Text.AlignVCenter
               wrapMode: Text.WordWrap
+              elide: Text.ElideNone
               Layout.preferredHeight: Math.round(80 * panelRoot.panelUnit)
             }
           }

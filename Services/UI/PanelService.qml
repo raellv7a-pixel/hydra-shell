@@ -4,12 +4,12 @@ import QtQuick
 import Quickshell
 import qs.Commons
 import qs.Services.Compositor
+import "ScreenRouting.js" as ScreenRouting
 
 Singleton {
   id: root
 
-  // A ref. to the lockScreen, so it's accessible from anywhere.
-  property var lockScreen: null
+  readonly property QtObject lockScreen: CompositorService.lockScreen
 
   // Panels
   property var registeredPanels: ({})
@@ -135,6 +135,9 @@ Singleton {
 
   // Native Dashboard entry point for bar widgets and IPC; never opens a legacy panel.
   function openDashboardView(screen, view, anchor, toggle = false) {
+    screen = resolveDestination("controlCenter", screen);
+    if (anchor && !anchorMatchesScreen(anchor, screen))
+      anchor = null;
     const panel = getPanel("controlCenterPanel", screen, false);
     if (!panel)
       return false;
@@ -163,6 +166,171 @@ Singleton {
     return primaryCandidate || firstScreen || null;
   }
 
+  // -----------------------------------------------------
+  // Screen routing
+  // -----------------------------------------------------
+  readonly property var singleRoutingComponents: ["launcher", "controlCenter", "settings", "panels"]
+
+  function _screens() {
+    return Quickshell.screens || [];
+  }
+
+  function connectedScreenNames() {
+    return ScreenRouting.connectedNames(_screens());
+  }
+
+  function screenByName(name) {
+    if (!name)
+      return null;
+    var screens = _screens();
+    for (var i = 0; i < screens.length; i++) {
+      if (screens[i] && screens[i].name === name)
+        return screens[i];
+    }
+    return null;
+  }
+
+  function primaryScreen() {
+    return ScreenRouting.primaryScreen(_screens()) || findFallbackScreen();
+  }
+
+  function primaryScreenName() {
+    var primary = primaryScreen();
+    return primary && primary.name ? String(primary.name) : "";
+  }
+
+  function focusedScreenName() {
+    var focused = CompositorService.getFocusedScreen();
+    return focused && focused.name ? String(focused.name) : "";
+  }
+
+  function routingEntry(componentKey) {
+    var routing = Settings.data && Settings.data.routing ? Settings.data.routing : null;
+    var entry = routing && componentKey ? routing[componentKey] : null;
+    return ScreenRouting.normalizeSingle(entry);
+  }
+
+  function resolveDestinationDetailed(componentKey, requestedScreen) {
+    var requestedName = requestedScreen && requestedScreen.name ? String(requestedScreen.name) : focusedScreenName();
+    return ScreenRouting.resolveSingleDetailed(routingEntry(componentKey), requestedName, connectedScreenNames(), primaryScreenName());
+  }
+
+  function resolveDestination(componentKey, requestedScreen) {
+    var detailed = resolveDestinationDetailed(componentKey, requestedScreen);
+    var target = detailed.screen ? screenByName(detailed.screen) : null;
+    if (target)
+      return target;
+    if (requestedScreen)
+      return requestedScreen;
+    return findFallbackScreen();
+  }
+
+  function resolvePanelScreen(panelName, screen) {
+    if (!screen)
+      return screen;
+    var componentKey = ScreenRouting.componentKeyForPanel(panelName);
+    if (!componentKey)
+      return screen;
+    return resolveDestination(componentKey, screen);
+  }
+
+  function routingMonitors(componentKey) {
+    if (componentKey === "bar")
+      return ScreenRouting.toNameList(Settings.data.bar.monitors || []);
+    if (componentKey === "dock")
+      return ScreenRouting.toNameList(Settings.data.dock.monitors || []);
+    if (componentKey === "notifications")
+      return ScreenRouting.toNameList(Settings.data.notifications.monitors || []);
+    if (componentKey === "osd")
+      return ScreenRouting.toNameList(Settings.data.osd.monitors || []);
+    if (componentKey === "widgets") {
+      var routing = Settings.data.routing;
+      return ScreenRouting.toNameList(routing && routing.widgets && routing.widgets.monitors ? routing.widgets.monitors : []);
+    }
+    return [];
+  }
+
+  function setRoutingMonitors(componentKey, names) {
+    var list = ScreenRouting.toNameList(names || []);
+    if (componentKey === "bar") {
+      Settings.data.bar.monitors = list;
+    } else if (componentKey === "dock") {
+      Settings.data.dock.monitors = list;
+    } else if (componentKey === "notifications") {
+      Settings.data.notifications.monitors = list;
+    } else if (componentKey === "osd") {
+      Settings.data.osd.monitors = list;
+    } else if (componentKey === "widgets" && Settings.data.routing && Settings.data.routing.widgets) {
+      Settings.data.routing.widgets.monitors = list;
+    }
+  }
+
+  function setSingleRouting(componentKey, policy, output) {
+    var routing = Settings.data && Settings.data.routing ? Settings.data.routing : null;
+    if (!routing)
+      return;
+    var normalized = ScreenRouting.normalizeSingle({
+                                                     "policy": policy,
+                                                     "output": output
+                                                   });
+    if (componentKey === "launcher") {
+      routing.launcher.policy = normalized.policy;
+      routing.launcher.output = normalized.output;
+    } else if (componentKey === "controlCenter") {
+      routing.controlCenter.policy = normalized.policy;
+      routing.controlCenter.output = normalized.output;
+    } else if (componentKey === "settings") {
+      routing.settings.policy = normalized.policy;
+      routing.settings.output = normalized.output;
+    } else if (componentKey === "panels") {
+      routing.panels.policy = normalized.policy;
+      routing.panels.output = normalized.output;
+    }
+  }
+
+  function monitorSelection(componentKey) {
+    return ScreenRouting.monitorSelection(routingMonitors(componentKey), connectedScreenNames());
+  }
+
+  function visibleOnMonitors(componentKey, screenName) {
+    return ScreenRouting.visibleOnMonitors(routingMonitors(componentKey), screenName || "", connectedScreenNames());
+  }
+
+  function routingComponentEnabled(componentKey) {
+    if (componentKey === "dock")
+      return Settings.data.dock.enabled !== false;
+    if (componentKey === "notifications")
+      return Settings.data.notifications.enabled !== false;
+    if (componentKey === "osd")
+      return Settings.data.osd.enabled !== false;
+    if (componentKey === "widgets")
+      return Settings.data.desktopWidgets.enabled === true;
+    return true;
+  }
+
+  function isRoutingTargetScreen(screenName) {
+    if (!screenName)
+      return false;
+    for (var i = 0; i < singleRoutingComponents.length; i++) {
+      var key = singleRoutingComponents[i];
+      var entry = routingEntry(key);
+      if (entry.policy === "pointer")
+        continue;
+      var detailed = resolveDestinationDetailed(key, null);
+      if (detailed.screen === screenName)
+        return true;
+    }
+    return false;
+  }
+
+  function anchorMatchesScreen(anchor, screen) {
+    if (!anchor || !screen || !screen.name)
+      return true;
+    if (!anchor.screen || !anchor.screen.name)
+      return true;
+    return anchor.screen.name === screen.name;
+  }
+
   // Returns a panel (loads it on-demand if not yet loaded)
   // By default, if panel not found on screen, tries other screens (favoring 0x0)
   // Pass fallback=false to disable this behavior
@@ -178,6 +346,7 @@ Singleton {
       return null;
     }
 
+    screen = resolvePanelScreen(name, screen);
     var panelKey = `${name}-${screen.name}`;
 
     // Check if panel is already loaded
@@ -217,20 +386,21 @@ Singleton {
 
   // Check if panels can be shown on a given screen (has bar enabled or allowPanelsOnScreenWithoutBar)
   function canShowPanelsOnScreen(screen) {
-    const name = screen?.name || "";
-    const monitors = Settings.data.bar.monitors || [];
+    if (!screen)
+      return false;
     const allowPanelsOnScreenWithoutBar = Settings.data.general.allowPanelsOnScreenWithoutBar;
-    return allowPanelsOnScreenWithoutBar || monitors.length === 0 || monitors.includes(name);
+    return allowPanelsOnScreenWithoutBar || visibleOnMonitors("bar", screen.name) || isRoutingTargetScreen(screen.name);
   }
 
   // Find a screen that can show panels
   function findScreenForPanels() {
-    for (let i = 0; i < Quickshell.screens.length; i++) {
-      if (canShowPanelsOnScreen(Quickshell.screens[i])) {
-        return Quickshell.screens[i];
+    const screens = _screens();
+    for (let i = 0; i < screens.length; i++) {
+      if (canShowPanelsOnScreen(screens[i])) {
+        return screens[i];
       }
     }
-    return null;
+    return findFallbackScreen();
   }
 
   // Timer to switch from Exclusive to OnDemand keyboard focus on Hyprland
@@ -302,6 +472,7 @@ Singleton {
 
   // Open launcher panel (handles both normal and overlay mode)
   function openLauncher(screen, fromOverview = false) {
+    screen = resolveDestination("launcher", screen);
     if (!fromOverview) clearLauncherOwnership();
     if (CompositorService.overviewActive && !fromOverview)
       CompositorService.closeOverview();
@@ -330,6 +501,7 @@ Singleton {
 
   // Toggle launcher panel
   function toggleLauncher(screen) {
+    screen = resolveDestination("launcher", screen);
     if (Settings.data.appLauncher.overviewLayer) {
       if (overlayLauncherOpen && overlayLauncherScreen === screen) {
         closeOverlayLauncher();
@@ -386,6 +558,7 @@ Singleton {
   // These methods work for both normal (SmartPanel) and overlay modes
 
   function isLauncherOpen(screen) {
+    screen = resolveDestination("launcher", screen);
     if (Settings.data.appLauncher.overviewLayer) {
       return overlayLauncherOpen && overlayLauncherScreen === screen;
     } else {
@@ -395,6 +568,7 @@ Singleton {
   }
 
   function getLauncherSearchText(screen) {
+    screen = resolveDestination("launcher", screen);
     if (Settings.data.appLauncher.overviewLayer) {
       return overlayLauncherCore ? overlayLauncherCore.searchText : "";
     } else {
@@ -404,6 +578,7 @@ Singleton {
   }
 
   function setLauncherSearchText(screen, text) {
+    screen = resolveDestination("launcher", screen);
     if (Settings.data.appLauncher.overviewLayer) {
       if (overlayLauncherCore)
         overlayLauncherCore.setSearchText(text);
@@ -415,6 +590,7 @@ Singleton {
   }
 
   function openLauncherWithSearch(screen, searchText, fromOverview = false) {
+    screen = resolveDestination("launcher", screen);
     if (Settings.data.appLauncher.overviewLayer) {
       // Install the query when the core is constructed, not in a late callback
       // that can overwrite characters already typed by the user.
@@ -436,11 +612,12 @@ Singleton {
   function openLauncherFromOverview(screen, searchText) {
     if (!CompositorService.overviewActive || !Settings.data.umbriel.typeToLaunch) return;
     launcherOpenedFromOverview = true;
-    overviewLauncherScreen = screen;
-    openLauncherWithSearch(screen, searchText, true);
+    overviewLauncherScreen = resolveDestination("launcher", screen);
+    openLauncherWithSearch(overviewLauncherScreen, searchText, true);
   }
 
   function closeLauncher(screen) {
+    screen = resolveDestination("launcher", screen);
     if (Settings.data.appLauncher.overviewLayer) {
       closeOverlayLauncher();
     } else {

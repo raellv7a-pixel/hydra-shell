@@ -7,6 +7,10 @@ import qs.Services.UI
 FocusScope {
   id: root
 
+  readonly property bool _inSettings: Luminous.inSettings(root)
+  readonly property color _defaultBg: root._inSettings ? Luminous.surface : HydraColor.smartAlpha(HydraColor.mSurfaceContainerHigh)
+  readonly property bool _panelDefaultSurface: root._inSettings && Qt.colorEqual(root.colorBg, root._defaultBg)
+
   property real baseSize: Style.baseWidgetSize
   property bool applyUiScale: true
 
@@ -17,11 +21,11 @@ FocusScope {
   property bool handleWheel: false
   property bool hovering: false
 
-  property color colorBg: HydraColor.smartAlpha(HydraColor.mSurfaceContainerHigh)
-  property color colorFg: HydraColor.mPrimary
-  property color colorBgHover: root.colorBg
+  property color colorBg: root._defaultBg
+  property color colorFg: root._panelDefaultSurface ? HydraColor.mOnSurface : HydraColor.mPrimary
+  property color colorBgHover: root._panelDefaultSurface ? Luminous.hover : root.colorBg
   property color colorFgHover: root.colorFg
-  property color colorBorder: "transparent"
+  property color colorBorder: root._panelDefaultSurface ? Luminous.outline : "transparent"
   property color colorBorderHover: root.colorBorder
   property real customRadius: -1 // -1 means use default (iRadiusL), otherwise use this value
   property bool keyboardPressed: false
@@ -84,15 +88,9 @@ FocusScope {
     pressed: buttonMouse.pressed || root.keyboardPressed
     focus: true
     focusPolicy: Qt.StrongFocus
-    radius: Math.min((customRadius >= 0 ? customRadius : Style.iRadiusL), width / 2)
+    radius: Math.min((customRadius >= 0 ? customRadius : (root._inSettings ? Luminous.radius : Style.iRadiusL)), width / 2)
     border.color: root.enabled && root.hovering ? colorBorderHover : colorBorder
     border.width: Style.borderS
-
-    TextMetrics {
-      id: iconMetrics
-      font: iconItem.font
-      text: iconItem.text
-    }
 
     NIcon {
       id: iconItem
@@ -100,9 +98,9 @@ FocusScope {
       pointSize: Style.toOdd(visualButton.width * 0.48)
       applyUiScale: root.applyUiScale
       color: root.enabled && root.hovering ? colorFgHover : colorFg
-      // Pixel-perfect centering
-      x: Math.round((visualButton.width - iconMetrics.tightBoundingRect.width) / 2) - iconMetrics.tightBoundingRect.x
-      y: Style.pixelAlignCenter(visualButton.height, contentHeight)
+      // The icon renderer owns its optical box for both Hugeicons SVGs and Tabler glyphs.
+      x: Math.round((visualButton.width - width) / 2)
+      y: Style.pixelAlignCenter(visualButton.height, height)
 
       Behavior on color {
         enabled: !HydraColor.isTransitioning

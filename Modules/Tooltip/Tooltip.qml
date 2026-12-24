@@ -20,7 +20,7 @@ PopupWindow {
   property int maxWidth: 340
 
   property int animationDuration: Style.animationFast
-  property real animationScale: 0.85
+  property real animationScale: Style.minimalMotion ? 1 : 0.85
 
   // Font scale calculation matching NText behavior
   readonly property real gridFontScale: {
@@ -101,8 +101,8 @@ PopupWindow {
       from: root.animationScale
       to: 1.0
       duration: root.animationDuration
-      easing.type: Easing.OutBack
-      easing.overshoot: 1.2
+      easing.type: Style.feedbackCurve
+      easing.overshoot: Style.feedbackOvershoot(1.2)
     }
   }
 

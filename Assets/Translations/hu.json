@@ -1359,7 +1359,7 @@
       "settings-enable-windows-search-description": "Aktív ablakok keresése és fókuszálása.",
       "settings-enable-windows-search-label": "Ablakkeresés engedélyezése",
       "settings-grid-view-description": "Elemek megjelenítése rács elrendezésben lista helyett.",
-      "settings-icon-mode-description": "Natív rendszerikonok használata a Tabler ikonok helyett.",
+      "settings-icon-mode-description": "Natív rendszerikonok használata a Hugeicons ikonok helyett.",
       "settings-icon-mode-label": "Natív ikonok használata",
       "settings-ignore-mouse-input-description": "Az egérműveletek és a görgő letiltása az indítóban.",
       "settings-ignore-mouse-input-label": "Egérbemenet figyelmen kívül hagyása",
@@ -1419,7 +1419,7 @@
       "weather-show-effects-label": "Időjárási effektek megjelenítése",
       "weather-show-in-calendar-description": "A napi időjárás-előrejelzés megjelenítése közvetlenül a naptárnézetben.",
       "weather-show-in-calendar-label": "Időjárás megjelenítése a naptárban",
-      "weather-talia-mascot-always-description": "Talia hangulatjelek használata a Tabler ikonok helyett.",
+      "weather-talia-mascot-always-description": "Talia hangulatjelek használata a Hugeicons ikonok helyett.",
       "weather-talia-mascot-always-label": "Mindig jelenítse meg a Talia időjárás hangulatjeleket"
     },
     "lock-screen": {

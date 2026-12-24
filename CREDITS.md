@@ -13,7 +13,7 @@ open-source projects and contributors.
 - **MrDowntempo** - Creator of the Noctalia Owl and moon logo (upstream branding, no longer shipped)
 - **[SaberJ2X](https://www.reddit.com/user/SaberJ64/)** - Creator of Talia, the Noctalia mascot
 - **[iNiR / iRiS](https://github.com/snowarch/inir)** (snowarch, GPL-3.0) - Settings organization, category artwork references and the Liquid Glass, Frost, Aurora, Obsidian, Lume, Afterglow, Y2K and Washi visual concepts. Washi's paper/pigment direction also acknowledges iNiR's Gakuseei/Ricelin references. Hydra's material recipes, contrast/refraction and procedural finish shaders, source sharing and settings integration are independently authored; no GPL source, shaders, textures or other assets were copied. Hydra retains its MIT implementation, controls, palette engine, state and layouts.
-- **[Ryoku Arch](https://github.com/Ryoku-dev/ryoku)** - Technical reference for independent screen-time tracking, hourly history and Digital Wellbeing information hierarchy. The inspected source is GPL-3.0; Hydra's service and dashboard implementation are independently authored, with no Ryoku source or assets copied.
+- **[Ryoku Arch](https://github.com/Ryoku-dev/ryoku)** - Technical reference for independent screen-time tracking, hourly history, Digital Wellbeing information hierarchy, spring motion and continuous panel surfaces. The inspected source is GPL-3.0; Hydra's implementations are independently authored, with no Ryoku source or assets copied.
 
 ## Core Framework
 
@@ -47,7 +47,8 @@ open-source projects and contributors.
 - **[MaterialFox](https://github.com/muckSponge/MaterialFox)** was evaluated only; no CSS was incorporated and no optional export was added because its internal Firefox-variable contract is not versioned/stable for this integration.
 
 ## Icons
-- **[Tabler Icons](https://tabler.io/icons)** - Icon set used throughout the shell
+- **[Hugeicons Free](https://github.com/hugeicons/hugeicons)** (MIT) - Primary monochrome interface icons.
+- **[Tabler Icons](https://tabler.io/icons)** (MIT) - Compatibility glyphs for saved choices and symbols outside the Hugeicons mapping.
 - **[Google Material Symbols Rounded](https://github.com/google/material-design-icons)** (Apache-2.0) - Bundled full-repertoire filled static font for `NColorIcon`. Modified font notice, pinned upstream revision, reproduction instructions and license are in `Assets/Fonts/material-symbols/`.
 - **[Riyan Resdian on Noun Project](https://thenounproject.com/creator/yaicon/)** - Plug icon
 

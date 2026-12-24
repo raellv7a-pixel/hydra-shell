@@ -9,7 +9,7 @@ import qs.Widgets
 
 ColumnLayout {
   id: root
-  spacing: Style.marginL
+  spacing: Style.marginM
   Layout.fillWidth: true
 
   property var screen
@@ -17,38 +17,79 @@ ColumnLayout {
   signal openMainFolderPicker
   signal openMonitorFolderPicker(string monitorName)
 
-  NToggle {
-    label: I18n.tr("panels.wallpaper.settings-enable-management-label")
-    description: I18n.tr("panels.wallpaper.settings-enable-management-description")
-    checked: Settings.data.wallpaper.enabled
-    onToggled: checked => Settings.data.wallpaper.enabled = checked
-    defaultValue: Settings.getDefaultValue("wallpaper.enabled")
+  Component {
+    id: wallpaperSelectorAction
+    NIconButton {
+      icon: "wallpaper-selector"
+      tooltipText: I18n.tr("tooltips.wallpaper-selector")
+      baseSize: Math.round(Luminous.height / Style.uiScaleRatio)
+      implicitWidth: Luminous.height
+      implicitHeight: Luminous.height
+      customRadius: Luminous.radius
+      colorBg: Luminous.surface
+      colorBgHover: Luminous.hover
+      colorFg: HydraColor.mOnSurface
+      colorFgHover: HydraColor.mOnSurface
+      colorBorder: Luminous.outline
+      colorBorderHover: Luminous.outline
+      onClicked: PanelService.getPanel("wallpaperPanel", root.screen)?.toggle()
+    }
+  }
+
+  Rectangle {
+    id: editorialHero
+    Layout.fillWidth: true
+    implicitHeight: editorialRow.implicitHeight + Style.margin2M
+    radius: Luminous.radius
+    color: "transparent"
+    gradient: Gradient {
+      orientation: Gradient.Horizontal
+      GradientStop { position: 0.0; color: Qt.alpha(Luminous.accent, 0.14) }
+      GradientStop { position: 0.5; color: Qt.alpha(Luminous.accent, 0.05) }
+      GradientStop { position: 1.0; color: "transparent" }
+    }
+
+    RowLayout {
+      id: editorialRow
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      anchors.leftMargin: Style.marginM
+      spacing: Style.marginM
+
+      NSettingsWallpaperPreview {
+        compact: true
+        screen: root.screen
+        visible: root.width >= Math.round(600 * Style.uiScaleRatio)
+        Layout.alignment: Qt.AlignVCenter
+      }
+
+      NToggle {
+        luminous: true
+        label: I18n.tr("panels.wallpaper.settings-enable-management-label")
+        description: I18n.tr("panels.wallpaper.settings-enable-management-description")
+        checked: Settings.data.wallpaper.enabled
+        onToggled: checked => Settings.data.wallpaper.enabled = checked
+        defaultValue: Settings.getDefaultValue("wallpaper.enabled")
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+      }
+    }
   }
 
   ColumnLayout {
     enabled: Settings.data.wallpaper.enabled
-    spacing: Style.marginL
+    spacing: Style.marginM
     Layout.fillWidth: true
 
     NSettingsSection {
-      title: I18n.tr("settings.content.selector")
-      icon: "layout-grid"
-      RowLayout {
-
-        NLabel {
-          label: I18n.tr("tooltips.wallpaper-selector")
-          description: I18n.tr("panels.wallpaper.settings-selector-description")
-          Layout.alignment: Qt.AlignTop
-        }
-
-        NIconButton {
-          icon: "wallpaper-selector"
-          tooltipText: I18n.tr("tooltips.wallpaper-selector")
-          onClicked: PanelService.getPanel("wallpaperPanel", root.screen)?.toggle()
-        }
-      }
+      luminous: true
+      title: I18n.tr("tooltips.wallpaper-selector")
+      icon: "wallpaper-selector"
+      headerAction: wallpaperSelectorAction
 
       NComboBox {
+        luminous: true
         label: I18n.tr("common.position")
         description: I18n.tr("panels.wallpaper.settings-selector-position-description")
         Layout.fillWidth: true
@@ -92,6 +133,7 @@ ColumnLayout {
       }
 
       NComboBox {
+        luminous: true
         label: I18n.tr("panels.wallpaper.settings-view-mode-label")
         description: I18n.tr("panels.wallpaper.settings-view-mode-description")
         Layout.fillWidth: true
@@ -115,11 +157,13 @@ ColumnLayout {
       }
     }
     NSettingsSection {
+      luminous: true
       title: I18n.tr("settings.content.library")
       icon: "folder"
 
       NTextInputButton {
         id: wallpaperPathInput
+        luminous: true
         label: I18n.tr("panels.wallpaper.settings-folder-label")
         description: I18n.tr("panels.wallpaper.settings-folder-description")
         text: Settings.data.wallpaper.directory
@@ -131,6 +175,7 @@ ColumnLayout {
       }
 
       NToggle {
+        luminous: true
         label: I18n.tr("panels.wallpaper.settings-monitor-specific-label")
         description: I18n.tr("panels.wallpaper.settings-monitor-specific-description")
         checked: Settings.data.wallpaper.enableMultiMonitorDirectories
@@ -167,6 +212,7 @@ ColumnLayout {
 
               NTextInputButton {
                 id: monitorDirInput
+                luminous: true
                 text: WallpaperService.getMonitorDirectory(modelData.name)
                 buttonIcon: "folder-open"
                 buttonTooltip: I18n.tr("panels.wallpaper.settings-monitor-specific-tooltip")
@@ -182,9 +228,11 @@ ColumnLayout {
   }
 
   NSettingsSection {
+    luminous: true
     title: I18n.tr("settings.content.image-processing")
     icon: "photo"
     NToggle {
+      luminous: true
       label: I18n.tr("panels.wallpaper.settings-use-original-images-label")
       description: I18n.tr("panels.wallpaper.settings-use-original-images-description")
       checked: Settings.data.wallpaper.useOriginalImages
@@ -205,6 +253,7 @@ ColumnLayout {
       }
 
       NButton {
+        luminous: true
         icon: "trash"
         text: I18n.tr("panels.wallpaper.settings-clear-cache-button")
         outlined: true
@@ -217,6 +266,7 @@ ColumnLayout {
   }
 
   NSettingsSection {
+    luminous: true
     title: I18n.tr("settings.content.overview")
     icon: "layout-dashboard"
     visible: CompositorService.isUmbriel
@@ -225,6 +275,7 @@ ColumnLayout {
     Layout.fillWidth: true
 
     NToggle {
+      luminous: true
       label: I18n.tr("panels.wallpaper.settings-enable-overview-label")
       description: I18n.tr("panels.wallpaper.settings-enable-overview-description")
       checked: Settings.data.wallpaper.enabled && Settings.data.wallpaper.overviewEnabled
@@ -233,6 +284,7 @@ ColumnLayout {
     }
 
     NValueSlider {
+      luminous: true
       Layout.fillWidth: true
       visible: Settings.data.wallpaper.overviewEnabled
       label: I18n.tr("panels.wallpaper.settings-overview-blur-strength-label")
@@ -248,6 +300,7 @@ ColumnLayout {
     }
 
     NValueSlider {
+      luminous: true
       Layout.fillWidth: true
       visible: Settings.data.wallpaper.overviewEnabled
       label: I18n.tr("panels.wallpaper.settings-overview-tint-label")

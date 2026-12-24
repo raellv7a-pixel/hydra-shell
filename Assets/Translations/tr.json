@@ -1359,7 +1359,7 @@
       "settings-enable-windows-search-description": "Etkin pencereleri ara ve odakla.",
       "settings-enable-windows-search-label": "Pencere aramasını etkinleştir",
       "settings-grid-view-description": "Öğeleri liste yerine ızgara düzeninde görüntüle.",
-      "settings-icon-mode-description": "Tabler simgeleri yerine yerel sistem simgelerini kullanın.",
+      "settings-icon-mode-description": "Hugeicons simgeleri yerine yerel sistem simgelerini kullanın.",
       "settings-icon-mode-label": "Yerel simgeleri kullan",
       "settings-ignore-mouse-input-description": "Başlatıcıda fare etkileşimini ve kaydırma tekerleğini devre dışı bırak.",
       "settings-ignore-mouse-input-label": "Fare girişini yoksay",

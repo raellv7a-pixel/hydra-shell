@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Commons
+import qs.Services.Power
 
 // Bounded, deferred material sample; replay never changes global preferences.
 ColumnLayout {
@@ -12,9 +13,10 @@ ColumnLayout {
     Layout.fillWidth: true
     NText {
       Layout.fillWidth: true
-      text: I18n.tr("settings.content.shared.appearance-preview")
-      pointSize: Style.fontSizeS
-      color: HydraColor.mOnSurfaceVariant
+      text: I18n.tr("settings.content.shared.preview-demo-title")
+      pointSize: Style.fontSizeM
+      font.weight: Style.fontWeightSemiBold
+      color: HydraColor.mOnSurface
       wrapMode: Text.WordWrap
     }
     NIconButton {
@@ -55,13 +57,10 @@ ColumnLayout {
         color: HydraColor.mSurfaceContainer
         radius: Style.radiusM
       }
-      Rectangle {
-        width: parent.width * 0.45
-        height: parent.height * 0.7
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        radius: Style.radiusL
-        color: HydraColor.mSecondaryContainer
+      Loader {
+        anchors.fill: parent
+        active: !PowerProfileService.hydraPerformanceMode
+        sourceComponent: NGlyphBackground {}
       }
       NDropShadow {
         anchors.fill: surface
@@ -88,9 +87,11 @@ ColumnLayout {
           spacing: Style.marginM
           RowLayout {
             Layout.fillWidth: true
-            NColorIcon {
+            NSettingsIcon {
               icon: "settings-user-interface"
               size: 24 * Style.uiScaleRatio
+              pointSize: Style.fontSizeM
+              color: HydraColor.mPrimary
             }
             NText {
               text: I18n.tr("panels.user-interface.visual-variant-" + Style.visualVariant)
@@ -100,13 +101,22 @@ ColumnLayout {
               wrapMode: Text.WordWrap
             }
           }
+          NText {
+            Layout.fillWidth: true
+            text: I18n.tr("settings.content.shared.preview-demo-badge")
+            pointSize: Style.fontSizeXS
+            color: HydraColor.mOnSurfaceVariant
+            wrapMode: Text.WordWrap
+          }
           NToggle {
-            label: I18n.tr("panels.user-interface.tooltips-label")
+            enabled: false
+            label: I18n.tr("settings.content.shared.preview-demo-toggle")
             checked: true
           }
           NValueSlider {
+            enabled: false
             Layout.fillWidth: true
-            label: I18n.tr("panels.user-interface.material-lighting-label")
+            label: I18n.tr("settings.content.shared.preview-demo-slider")
             from: 0
             to: 1
             value: 0.65
@@ -131,7 +141,7 @@ ColumnLayout {
 
   NText {
     Layout.fillWidth: true
-    text: I18n.tr("settings.content.shared.preview-local-description")
+    text: I18n.tr("settings.content.shared.preview-demo-hint")
     pointSize: Style.fontSizeXS
     color: HydraColor.mOnSurfaceVariant
     wrapMode: Text.WordWrap

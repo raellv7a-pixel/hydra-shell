@@ -76,7 +76,7 @@ DashboardCard {
           NText {
             text: screenUsageDetailRow.appData?.percent !== undefined ? screenUsageDetailRow.appData.percent + "%" : ""
             color: HydraColor.mOnSurfaceVariant
-            pointSize: Style.fontSizeXXS
+            pointSize: Style.fontSizeXS
             font.weight: Style.fontWeightMedium
             visible: text !== ""
           }
@@ -117,7 +117,7 @@ DashboardCard {
         opacity: 0.9
 
         Behavior on width {
-          enabled: !screenUsageDetailRow.panelRoot.dashboardPerformanceMode && Style.animationNormal > 0
+          enabled: (screenUsageDetailRow.panelRoot.motionAllowed !== undefined ? screenUsageDetailRow.panelRoot.motionAllowed : (Style.motionEnabled && !Style.minimalMotion && !HydraColor.isTransitioning)) && !screenUsageDetailRow.panelRoot.dashboardPerformanceMode && Style.animationNormal > 0
           NumberAnimation {
             duration: Style.animationNormal
             easing.type: Easing.OutCubic

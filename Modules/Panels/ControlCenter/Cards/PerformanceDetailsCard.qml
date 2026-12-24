@@ -12,6 +12,18 @@ DashboardCard {
   detailTransitionDirection: "right"
   clip: true
 
+  readonly property string currentDiskPath: {
+    const configured = Settings.data.controlCenter.diskPath || "/";
+    if (SystemStatService.diskPercents[configured] !== undefined)
+      return configured;
+    const keys = Object.keys(SystemStatService.diskPercents || {});
+    return keys.length > 0 ? keys[0] : configured;
+  }
+  readonly property var currentDiskHistory: {
+    const histories = SystemStatService.diskHistories;
+    return histories && histories[performanceDetailsCard.currentDiskPath] ? histories[performanceDetailsCard.currentDiskPath] : [];
+  }
+
   ColumnLayout {
     anchors.fill: parent
     anchors.margins: Style.marginL
@@ -30,11 +42,14 @@ DashboardCard {
 
       NText {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         text: panelRoot.tr("performance")
         pointSize: Style.fontSizeXL
         font.weight: Style.fontWeightSemiBold
         color: HydraColor.mOnSurface
-        elide: Text.ElideRight
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+        Accessible.role: Accessible.Heading
       }
 
       NText {
@@ -56,9 +71,12 @@ DashboardCard {
         Layout.fillWidth: true
         titleText: panelRoot.tr("cpu")
         valueText: panelRoot.percentText(SystemStatService.cpuUsage)
+        numericValue: SystemStatService.cpuUsage
+        numericSuffix: "%"
         detailText: Math.round(SystemStatService.cpuTemp) + "°C · " + SystemStatService.cpuFreq
         iconName: "cpu"
         fillColor: SystemStatService.cpuColor
+        history: SystemStatService.cpuHistory
       }
 
       DetailMetricTile {
@@ -66,9 +84,12 @@ DashboardCard {
         Layout.fillWidth: true
         titleText: panelRoot.tr("ram")
         valueText: panelRoot.percentText(SystemStatService.memPercent)
+        numericValue: SystemStatService.memPercent
+        numericSuffix: "%"
         detailText: panelRoot.formatGb(SystemStatService.memGb) + " / " + panelRoot.formatGb(SystemStatService.memTotalGb)
         iconName: "device-desktop-analytics"
         fillColor: SystemStatService.memColor
+        history: SystemStatService.memHistory
       }
 
       DetailMetricTile {
@@ -76,9 +97,12 @@ DashboardCard {
         Layout.fillWidth: true
         titleText: panelRoot.tr("disk")
         valueText: panelRoot.percentText(panelRoot.primaryDiskPercent())
+        numericValue: panelRoot.primaryDiskPercent()
+        numericSuffix: "%"
         detailText: panelRoot.diskLabel(Settings.data.controlCenter.diskPath || "/")
         iconName: "database"
         fillColor: SystemStatService.getDiskColor(Settings.data.controlCenter.diskPath || "/")
+        history: performanceDetailsCard.currentDiskHistory
       }
 
       DetailMetricTile {
@@ -90,6 +114,7 @@ DashboardCard {
         detailText: panelRoot.gpuNameText()
         iconName: "device-desktop"
         fillColor: SystemStatService.gpuColor
+        history: SystemStatService.gpuAvailable ? SystemStatService.gpuTempHistory : []
       }
     }
 
@@ -113,9 +138,11 @@ DashboardCard {
         spacing: Style.marginS
 
         NText {
+          Layout.fillWidth: true
           text: panelRoot.tr("resources")
           color: HydraColor.mOnSurface
           font.weight: Style.fontWeightSemiBold
+          elide: Text.ElideNone
         }
 
         ResourceLine {

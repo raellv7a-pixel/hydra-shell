@@ -7,19 +7,22 @@ import qs.Widgets
 
 ColumnLayout {
   id: root
-  spacing: Style.marginL
+  spacing: Style.marginM
   Layout.fillWidth: true
   enabled: Settings.data.wallpaper.enabled
 
   property var screen
 
   NSettingsSection {
+    luminous: true
     title: I18n.tr("settings.content.framing")
     icon: "crop"
     NSettingsWallpaperPreview {
       screen: root.screen
     }
     NComboBox {
+      luminous: true
+      Layout.fillWidth: true
       label: I18n.tr("panels.wallpaper.look-feel-fill-mode-label")
       description: I18n.tr("panels.wallpaper.look-feel-fill-mode-description")
       model: WallpaperService.fillModeModel
@@ -36,6 +39,7 @@ ColumnLayout {
       }
 
       NColorPicker {
+        luminous: true
         screen: root.screen
         selectedColor: Settings.data.wallpaper.fillColor
         onColorSelected: color => Settings.data.wallpaper.fillColor = color
@@ -43,6 +47,7 @@ ColumnLayout {
     }
   }
   NSettingsSection {
+    luminous: true
     title: I18n.tr("settings.content.transitions")
     icon: "player-play"
     ColumnLayout {
@@ -54,32 +59,42 @@ ColumnLayout {
         description: I18n.tr("panels.wallpaper.look-feel-transition-type-description")
       }
 
-      Repeater {
-        model: WallpaperService.allTransitions
+      GridLayout {
+        Layout.fillWidth: true
+        columns: width >= 690 * Style.uiScaleRatio ? 3 : (width >= 430 * Style.uiScaleRatio ? 2 : 1)
+        uniformCellWidths: true
+        columnSpacing: Style.margin2L
+        rowSpacing: Style.marginM
 
-        NCheckbox {
-          required property string modelData
-          label: {
-            var key = "wallpaper.transitions." + modelData;
-            return I18n.tr(key);
-          }
-          labelSize: Style.fontSizeM
-          checked: Settings.data.wallpaper.transitionType.includes(modelData)
-          onToggled: checked => {
-            var arr = Array.from(Settings.data.wallpaper.transitionType);
-            if (checked) {
-              if (!arr.includes(modelData))
-                arr.push(modelData);
-            } else {
-              arr = arr.filter(k => k !== modelData);
+        Repeater {
+          model: WallpaperService.allTransitions
+
+          NCheckbox {
+            luminous: true
+            required property string modelData
+            label: {
+              var key = "wallpaper.transitions." + modelData;
+              return I18n.tr(key);
             }
-            Settings.data.wallpaper.transitionType = arr;
+            labelSize: Style.fontSizeM
+            checked: Settings.data.wallpaper.transitionType.includes(modelData)
+            onToggled: checked => {
+              var arr = Array.from(Settings.data.wallpaper.transitionType);
+              if (checked) {
+                if (!arr.includes(modelData))
+                  arr.push(modelData);
+              } else {
+                arr = arr.filter(k => k !== modelData);
+              }
+              Settings.data.wallpaper.transitionType = arr;
+            }
           }
         }
       }
     }
 
     NToggle {
+      luminous: true
       label: I18n.tr("panels.wallpaper.look-feel-skip-startup-transition-label")
       description: I18n.tr("panels.wallpaper.look-feel-skip-startup-transition-description")
       checked: Settings.data.wallpaper.skipStartupTransition
@@ -87,6 +102,7 @@ ColumnLayout {
     }
 
     NValueSlider {
+      luminous: true
       Layout.fillWidth: true
       label: I18n.tr("panels.wallpaper.look-feel-transition-duration-label")
       description: I18n.tr("panels.wallpaper.look-feel-transition-duration-description")
@@ -101,6 +117,7 @@ ColumnLayout {
     }
 
     NValueSlider {
+      luminous: true
       Layout.fillWidth: true
       label: I18n.tr("panels.wallpaper.look-feel-edge-smoothness-label")
       description: I18n.tr("panels.wallpaper.look-feel-edge-smoothness-description")

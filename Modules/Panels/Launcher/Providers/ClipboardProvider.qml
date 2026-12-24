@@ -462,6 +462,10 @@ Item {
     return item && !!item.clipboardId;
   }
 
+  function isItemPinned(item) {
+    return canPinItem(item) && ClipboardService.isPinned(String(item.clipboardId));
+  }
+
   function togglePinItem(item) {
     if (!canPinItem(item))
       return;

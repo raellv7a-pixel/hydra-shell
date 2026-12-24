@@ -31,34 +31,30 @@ FloatingWindow {
   // Navigate to a specific tab and optional subtab.
   // Works whether the window is already visible or just becoming visible.
   function navigateTo(tab, subTab) {
-    const tabId = tab !== undefined ? tab : 0;
+    const tabId = tab !== undefined ? tab : SettingsPanel.Tab.General;
     const subTabId = (subTab !== undefined && subTab !== null && subTab >= 0) ? subTab : -1;
     if (isInitialized) {
       settingsContent.navigateToTab(tabId, subTabId);
-    } else {
-      settingsContent.requestedTab = tabId;
-      if (subTabId >= 0)
-        settingsContent._pendingSubTab = subTabId;
-      settingsContent.initialize();
-      isInitialized = true;
-      // Legacy tab bars reset to their first subtab. Grouped pages own their
-      // expansion state and must not jump past their navigation chips on open.
-      if (subTabId < 0 && settingsContent.activeTabContent && !settingsContent.activeTabContent.navigateToSettingsGroup)
-        settingsContent.setSubTabIndex(0);
+      return;
     }
+    settingsContent.requestedTab = tabId;
+    settingsContent.requestedSubTab = subTabId;
+    settingsContent.initialize();
+    isInitialized = true;
+    // Legacy tab bars reset to their first subtab. Grouped pages own their
+    // expansion state and must not jump past their navigation chips on open.
+    if (subTabId < 0 && settingsContent.activeTabContent && !settingsContent.activeTabContent.navigateToSettingsGroup)
+      settingsContent.setSubTabIndex(0);
   }
 
   // Navigate to a search result entry.
   // Works whether the window is already visible or just becoming visible.
   function navigateToEntry(entry) {
-    if (isInitialized) {
-      Qt.callLater(() => settingsContent.navigateToResult(entry));
-    } else {
-      settingsContent.requestedTab = entry.tab;
-      settingsContent.initialize();
-      Qt.callLater(() => settingsContent.navigateToResult(entry));
+    if (!isInitialized) {
+      settingsContent.initialize(entry);
       isInitialized = true;
     }
+    settingsContent.navigateToResult(entry);
   }
 
   // Sync visibility with service
@@ -76,18 +72,6 @@ FloatingWindow {
     sequence: "Escape"
     enabled: !PanelService.isKeybindRecording
     onActivated: SettingsPanelService.closeWindow()
-  }
-
-  Shortcut {
-    sequence: "Ctrl+Tab"
-    enabled: !PanelService.isKeybindRecording
-    onActivated: settingsContent.selectNextTab()
-  }
-
-  Shortcut {
-    sequence: "Ctrl+Shift+Tab"
-    enabled: !PanelService.isKeybindRecording
-    onActivated: settingsContent.selectPreviousTab()
   }
 
   Instantiator {

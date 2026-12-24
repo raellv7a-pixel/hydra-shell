@@ -12,6 +12,7 @@ Item {
   required property string providerName
   property string screenName: ""
   property string applyingVideoId: ""
+  property var pendingApply: null
 
   readonly property int resultCount: providerService?.currentResults?.length || 0
 
@@ -51,6 +52,32 @@ Item {
     }
   }
 
+  function applyTargetMatches(requested, actual) {
+    return requested === undefined || requested === null || requested === "" || requested === actual;
+  }
+
+  Connections {
+    target: WallpaperService
+
+    function onWallpaperConfirmed(screenName, path) {
+      const pending = root.pendingApply;
+      if (!pending || pending.path !== path || !root.applyTargetMatches(pending.screenName, screenName)) {
+        return;
+      }
+      root.pendingApply = null;
+      ToastService.showNotice(root.providerName, I18n.tr("wallpaper.live-video.applied"), "check", 3000);
+    }
+
+    function onWallpaperApplyFailed(screenName, path, error) {
+      const pending = root.pendingApply;
+      if (!pending || pending.path !== path || !root.applyTargetMatches(pending.screenName, screenName)) {
+        return;
+      }
+      root.pendingApply = null;
+      ToastService.showError(root.providerName, error || I18n.tr("wallpaper.selector.apply-failed"));
+    }
+  }
+
   function downloadAndApply(item) {
     if (applyingVideoId !== "") {
       return;
@@ -70,8 +97,11 @@ Item {
                                     if (path === "" || !WallpaperService.isApplyIntentCurrent(applyTicket)) {
                                       return;
                                     }
+                                    root.pendingApply = {
+                                      "path": path,
+                                      "screenName": targetScreen
+                                    };
                                     WallpaperService.changeWallpaper(path, targetScreen, appearance);
-                                    ToastService.showNotice(root.providerName, I18n.tr("wallpaper.live-video.applied"), "check", 3000);
                                   });
   }
 

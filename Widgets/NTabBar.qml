@@ -14,6 +14,7 @@ Rectangle {
   property real margins: 0
   property real tabHeight: Style.baseWidgetSize
   property bool distributeEvenly: false
+  property bool luminous: Luminous.inSettings(root)
   default property alias content: tabRow.children
 
   onDistributeEvenlyChanged: _applyDistribution()
@@ -69,8 +70,20 @@ Rectangle {
   Layout.margins: 0
   implicitWidth: tabRow.implicitWidth + (margins * 2)
   implicitHeight: tabHeight + (margins * 2)
-  color: HydraColor.mSurfaceContainerHigh
-  radius: Style.iRadiusL
+  color: root.luminous ? "transparent" : HydraColor.mSurfaceContainerHigh
+  radius: root.luminous ? Luminous.radius : Style.iRadiusL
+
+  Rectangle {
+    id: luminousRail
+    visible: root.luminous
+    x: tabRow.x
+    y: tabRow.y + tabRow.height - height
+    width: tabRow.width
+    height: Math.max(1, Math.round(1 * Style.uiScaleRatio))
+    color: Luminous.outline
+    opacity: 0.55
+    Accessible.ignored: true
+  }
 
   RowLayout {
     id: tabRow

@@ -313,7 +313,8 @@ umbriel)
         *) CACHE_HOME="$HOME/.cache" ;;
     esac
     SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-    python3 "$SCRIPT_DIR/../python/umbriel_config.py" theme "$CACHE_HOME/hydra/umbriel-theme.toml"
+    SOURCE_FILE="$CACHE_HOME/hydra/umbriel-theme.toml"
+    python3 "$SCRIPT_DIR/../python/umbriel_config.py" theme "$SOURCE_FILE"
     ;;
 
 btop)

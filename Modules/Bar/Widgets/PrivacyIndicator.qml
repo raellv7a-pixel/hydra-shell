@@ -38,6 +38,7 @@ Item {
   readonly property bool micActive: PrivacyIndicatorService.micActive
   readonly property bool camActive: PrivacyIndicatorService.camActive
   readonly property bool scrActive: PrivacyIndicatorService.scrActive
+  readonly property bool scrSourcePresent: PrivacyIndicatorService.umbrielScreenNodePresent
   readonly property var micApps: PrivacyIndicatorService.micApps
   readonly property var camApps: PrivacyIndicatorService.camApps
   readonly property var scrApps: PrivacyIndicatorService.scrApps
@@ -46,9 +47,9 @@ Item {
   readonly property color inactiveColor: Qt.alpha(HydraColor.mOnSurfaceVariant, 0.3)
   readonly property color micColor: micActive ? HydraColor.mPrimary : inactiveColor
   readonly property color camColor: camActive ? HydraColor.mPrimary : inactiveColor
-  readonly property color scrColor: scrActive ? HydraColor.mPrimary : inactiveColor
+  readonly property color scrColor: scrActive ? HydraColor.mPrimary : scrSourcePresent ? HydraColor.mOnSurfaceVariant : inactiveColor
 
-  readonly property bool isPrivacyVisible: !hideInactive || micActive || camActive || scrActive
+  readonly property bool isPrivacyVisible: !hideInactive || micActive || camActive || scrActive || scrSourcePresent
 
   // Content dimensions for implicit sizing
   readonly property real contentWidth: isVertical ? capsuleHeight : Math.round(layout.implicitWidth + Style.margin2M)
@@ -79,6 +80,8 @@ Item {
       parts.push(scrApps.length > 0 ? I18n.tr("tooltips.privacy-indicator-screen", {
                                                 "apps": scrApps.join(", ")
                                               }) : I18n.tr("tooltips.privacy-indicator-screen-active"));
+    } else if (scrSourcePresent) {
+      parts.push(I18n.tr("panels.umbriel.sharing-indicator-idle-tooltip"));
     }
 
     if (cameraDetectionState === "limited")
@@ -147,7 +150,7 @@ Item {
           color: root.camColor
         }
         NIcon {
-          visible: root.scrActive || !root.hideInactive
+          visible: root.scrActive || root.scrSourcePresent || !root.hideInactive
           icon: root.scrActive ? "screen-share" : "screen-share-off"
           color: root.scrColor
         }
@@ -163,7 +166,7 @@ Item {
     onClicked: mouse => {
       if (mouse.button === Qt.RightButton) {
         PanelService.showContextMenu(contextMenu, root, screen);
-      } else if (root.scrActive && Settings.data.umbriel.showSharingControls) {
+      } else if (root.visible && Settings.data.umbriel.showSharingControls) {
         TooltipService.hide();
         PanelService.getPanel("screenSharePrivacyPanel", screen)?.toggle(root);
       }

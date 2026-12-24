@@ -853,7 +853,7 @@ SmartPanel {
                           width: notificationDelegate.iconSize
                           height: notificationDelegate.iconSize
                           radius: Math.min(Style.radiusL, width / 2)
-                          imagePath: model.cachedImage || model.originalImage || ""
+                          imagePath: model.cachedImage || model.originalImage || model.appIcon || ""
                           borderColor: "transparent"
                           borderWidth: 0
                           fallbackIcon: "bell"

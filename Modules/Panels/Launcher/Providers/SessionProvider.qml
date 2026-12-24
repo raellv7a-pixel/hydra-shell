@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import qs.Commons
 import qs.Services.Compositor
-import qs.Services.UI
 
 Item {
   id: root
@@ -158,9 +157,7 @@ Item {
       Qt.callLater(() => {
                      switch (action) {
                        case "lock":
-                       if (PanelService.lockScreen && !PanelService.lockScreen.active) {
-                         PanelService.lockScreen.active = true;
-                       }
+                       CompositorService.lock();
                        break;
                        case "suspend":
                        if (Settings.data.general.lockOnSuspend) {

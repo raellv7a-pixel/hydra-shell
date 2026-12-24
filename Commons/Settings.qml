@@ -701,6 +701,8 @@ Singleton {
       property real screenRadiusRatio: 1.0
       property real animationSpeed: 1.0
       property bool animationDisabled: false
+      property string animationProfile: "classic"
+      property real animationIntensity: 0.65
       property bool compactLockScreen: false
       property bool lockScreenAnimations: false
       property bool lockOnSuspend: true
@@ -762,6 +764,7 @@ Singleton {
       property bool panelsAttachedToBar: true
       property string settingsPanelMode: "window" // "centered", "attached", "window"
       property bool settingsPanelSideBarCardStyle: false
+      property string settingsIconStyle: "tabler" // "tabler" | "colored"
     }
 
     // location
@@ -822,6 +825,13 @@ Singleton {
       property list<string> transitionType: ["fade", "disc", "stripes", "wipe", "pixelate", "honeycomb"]
       property bool skipStartupTransition: false
       property real transitionEdgeSmoothness: 0.05
+      // X-Wallpaper (skwd-walld) engine options. Transition is one of the 44
+      // wall-proto IDs or "random"; duration is clamped to 50..10000 ms.
+      property string xwallpaperTransition: "crossfade"
+      property int xwallpaperDurationMs: 900
+      property bool xwallpaperPaused: false
+      property bool xwallpaperMute: true
+      property int xwallpaperVolume: 100
       property string panelPosition: "follow_bar"
       // Active source tab of the wallpaper panel: "local" | "wallhaven" | "moewalls" | "motionbgs"
       property string wallpaperSource: "local"
@@ -944,9 +954,36 @@ Singleton {
       property string profileCoverBorderColor5: "#a6e3a1"
 
       // Visualizer / slider effects
-      property string mediaVisualizerEffect: "bars"
+      property string mediaVisualizerEffect: "silk"
       property string audioSliderEffect: "wave"
       property string microphoneSliderEffect: "pulse"
+      property bool microphoneVisualizerEnabled: false
+
+      property JsonObject motionOptions: JsonObject {
+        property real intensity: 1
+        property real speed: 1
+        property real smoothing: 1
+        property real sensitivity: 1
+        property real bassGain: 1
+        property real midGain: 1
+        property real trebleGain: 1
+        property real opacity: 1
+        property real density: 1
+        property real thickness: 1
+        property real glow: 1
+        property int attack: 45
+        property int release: 260
+        property int peakHold: 120
+        property int bands: 32
+        property string colorMode: "theme"
+        property string customColor: "#4f8cff"
+        property string frequency: "balanced"
+        property bool pointer: true
+        property bool ambient: true
+        property string silence: "rest"
+        property bool profilePulse: false
+        property string preset: "luminous"
+      }
 
       // System controls subcontrols
       property bool audioControlsEnabled: true
@@ -1233,6 +1270,30 @@ Singleton {
       property list<string> monitors: [] // holds osd visibility per monitor
     }
 
+    // screen routing: bar/dock/notifications/osd reuse their existing monitor
+    // lists; single-entry panels and desktop widgets keep their own policy.
+    property JsonObject routing: JsonObject {
+      property JsonObject widgets: JsonObject {
+        property list<string> monitors: []
+      }
+      property JsonObject launcher: JsonObject {
+        property string policy: "pointer" // "pointer", "primary", "output"
+        property string output: ""
+      }
+      property JsonObject controlCenter: JsonObject {
+        property string policy: "pointer"
+        property string output: ""
+      }
+      property JsonObject settings: JsonObject {
+        property string policy: "pointer"
+        property string output: ""
+      }
+      property JsonObject panels: JsonObject {
+        property string policy: "pointer"
+        property string output: ""
+      }
+    }
+
     // show keys (evtest-based real-time key display OSD)
     property JsonObject showKeys: JsonObject {
       // Off by default: reads raw /dev/input/eventN, a deliberate opt-in security tradeoff (see README).
@@ -1403,6 +1464,14 @@ Singleton {
     }
 
     return path;
+  }
+
+  function setControlCenterMotionOptions(nextOptions) {
+    const options = adapter.controlCenter.motionOptions;
+    for (const key of Object.keys(nextOptions)) {
+      if (options[key] !== nextOptions[key])
+        options[key] = nextOptions[key];
+    }
   }
 
   // -----------------------------------------------------

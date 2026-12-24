@@ -1,159 +1,239 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import qs.Commons
 import qs.Services.System
-import qs.Services.UI
 import qs.Widgets
 
-NBox {
+Rectangle {
   id: root
 
-  property ShellScreen screen: null
-  readonly property string screenName: screen?.name || ""
-  property int wallpaperRevision: 0
-  readonly property string wallpaperPath: {
-    root.wallpaperRevision;
-    return WallpaperService.getWallpaper(root.screenName);
-  }
-  readonly property bool solidWallpaper: WallpaperService.isSolidColorPath(wallpaperPath)
-  signal wallpaperRequested
-  signal colorsRequested
-
   Layout.fillWidth: true
-  implicitHeight: overviewRow.implicitHeight + Style.margin2XL
-  color: HydraColor.mSurfaceContainerLow
-  forceOpaque: true
-  border.width: 0
-  radius: Style.radiusL
+  implicitHeight: Math.max(Math.round(255 * Style.uiScaleRatio), content.implicitHeight + Style.marginXL * 2)
+  radius: Luminous.radius
+  color: Luminous.surface
+  clip: true
 
-  Connections {
-    target: WallpaperService
-    function onWallpaperChanged(screenName, path) {
-      if (screenName === root.screenName)
-        root.wallpaperRevision++;
-    }
+  readonly property real sideMargin: 30 * Style.uiScaleRatio
+  readonly property bool narrowBanner: root.width < 660 * Style.uiScaleRatio
+  readonly property int portraitSide: Math.round((root.narrowBanner ? 72 : 88) * Style.uiScaleRatio)
+  readonly property int portraitBorder: Style.borderS
+  readonly property int portraitPadding: Style.marginXS
+  readonly property int portraitInset: root.portraitBorder + root.portraitPadding
+  readonly property int portraitRadius: Math.round(root.portraitSide * 0.24)
+  readonly property int portraitGap: Math.round(16 * Style.uiScaleRatio)
+  readonly property int portraitHoverDuration: Math.max(1, Math.round(180 * Style.motionTimeScale))
+  readonly property real monogramPointSize: Math.max(1, Math.round(((root.portraitSide - 2 * root.portraitInset) / Math.max(0.01, Style.uiScaleRatio)) * 0.46))
+  readonly property string avatarPath: {
+    const path = Settings.preprocessPath(Settings.data.general.avatarImage);
+    return typeof path === "string" ? path : "";
+  }
+  readonly property string profileInitial: {
+    const name = (HostService.displayName || "").trim();
+    return name.length > 0 ? name.charAt(0).toUpperCase() : "?";
   }
 
-  RowLayout {
-    id: overviewRow
+  function displayValue(value) {
+    return value && value.length > 0 ? value : I18n.tr("panels.general.profile-system-info-unavailable");
+  }
+
+  ProfileHalftone {
     anchors.fill: parent
-    anchors.margins: Style.marginXL
-    spacing: Style.marginXL
+  }
 
-    NBox {
-      Layout.preferredWidth: root.width * 0.36
-      Layout.preferredHeight: Layout.preferredWidth * 9 / 16
-      visible: root.width >= 680 * Style.uiScaleRatio
-      color: root.solidWallpaper ? WallpaperService.getSolidColor(root.wallpaperPath) : HydraColor.mSurfaceContainerHigh
-      forceOpaque: true
-      border.width: 0
-      radius: Style.radiusM
+  ProfileSystemInfo {
+    id: info
+  }
 
-      NImageRounded {
-        anchors.fill: parent
-        radius: Style.radiusM
-        imagePath: root.solidWallpaper ? "" : root.wallpaperPath
-        fallbackIcon: root.solidWallpaper ? "" : "settings-wallpaper"
-        imageSourceSize: Qt.size(Math.round(width), Math.round(height))
-        Accessible.ignored: true
-      }
-    }
+  ColumnLayout {
+    id: content
+    anchors.left: parent.left
+    anchors.leftMargin: root.sideMargin
+    anchors.verticalCenter: parent.verticalCenter
+    width: Math.max(0, root.width * 0.6 - root.sideMargin)
+    spacing: Style.marginS
 
-    ColumnLayout {
+    RowLayout {
       Layout.fillWidth: true
-      Layout.minimumWidth: 0
-      spacing: Style.marginL
+      spacing: root.portraitGap
 
-      RowLayout {
-        Layout.fillWidth: true
-        spacing: Style.marginM
+      Rectangle {
+        id: portraitFrame
+
+        Layout.preferredWidth: root.portraitSide
+        Layout.preferredHeight: root.portraitSide
+        Layout.alignment: Qt.AlignVCenter
+        radius: root.portraitRadius
+        color: HydraColor.mSurfaceContainerHigh
+        border.width: root.portraitBorder
+        border.color: contourColor
+        Accessible.ignored: true
+
+        property color contourColor: portraitHover.hovered
+          ? HydraColor.mPrimary
+          : HydraColor.blend(HydraColor.mSurfaceContainerHigh, HydraColor.mPrimary, 0.55)
+
+        Behavior on contourColor {
+          enabled: Luminous.motion
+          ColorAnimation {
+            duration: root.portraitHoverDuration
+            easing.type: Easing.OutCubic
+          }
+        }
+
+        gradient: Gradient {
+          GradientStop { position: 0.0; color: HydraColor.mSurfaceContainerHigh }
+          GradientStop { position: 1.0; color: HydraColor.mSurfaceContainerHighest }
+        }
 
         NImageRounded {
-          Layout.preferredWidth: Style.baseWidgetSize * 1.5 * Style.uiScaleRatio
-          Layout.preferredHeight: Layout.preferredWidth
-          radius: width / 2
-          imagePath: Settings.preprocessPath(Settings.data.general.avatarImage)
-          fallbackIcon: "person"
-          imageSourceSize: Qt.size(Math.round(width), Math.round(height))
+          id: portrait
+
+          anchors.fill: parent
+          anchors.margins: root.portraitInset
+          radius: Math.max(0, portraitFrame.radius - root.portraitInset)
+          imagePath: root.avatarPath
+          borderWidth: 0
           Accessible.ignored: true
         }
 
-        ColumnLayout {
-          Layout.fillWidth: true
-          Layout.minimumWidth: 0
-          spacing: Style.marginXXS
-          NText {
-            Layout.fillWidth: true
-            text: I18n.tr("system.welcome-back")
-            pointSize: Style.fontSizeM
-            color: HydraColor.mOnSurfaceVariant
-            wrapMode: Text.WordWrap
-          }
-          NText {
-            Layout.fillWidth: true
-            text: HostService.displayName
-            pointSize: Style.fontSizeXXL
-            font.weight: Style.fontWeightSemiBold
-            elide: Text.ElideRight
-          }
+        NText {
+          anchors.fill: portrait
+          visible: root.avatarPath.length === 0 || portrait.status !== Image.Ready
+          horizontalAlignment: Text.AlignHCenter
+          verticalAlignment: Text.AlignVCenter
+          text: root.profileInitial
+          pointSize: root.monogramPointSize
+          font.weight: Style.fontWeightBold
+          color: HydraColor.mOnSurface
+          elide: Text.ElideNone
+          wrapMode: Text.NoWrap
+          Accessible.ignored: true
+        }
+
+        HoverHandler {
+          id: portraitHover
+          blocking: false
         }
       }
 
+      ColumnLayout {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        spacing: Style.marginXXS
+
+        NText {
+          Layout.fillWidth: true
+          Layout.minimumWidth: 0
+          text: HostService.displayName
+          pointSize: Style.fontSizeXXXL + 6
+          font.weight: Style.fontWeightBold
+          color: HydraColor.mOnSurface
+          elide: Text.ElideRight
+          wrapMode: Text.NoWrap
+        }
+
+        RowLayout {
+          Layout.fillWidth: true
+          Layout.minimumWidth: 0
+          spacing: Style.marginXS
+
+          Image {
+            visible: HostService.osLogo !== ""
+            source: HostService.osLogo
+            sourceSize.height: Math.round(32 * Style.uiScaleRatio)
+            Layout.preferredWidth: Math.round(18 * Style.uiScaleRatio)
+            Layout.preferredHeight: Math.round(18 * Style.uiScaleRatio)
+            Layout.alignment: Qt.AlignVCenter
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            mipmap: true
+            asynchronous: true
+            Accessible.ignored: true
+          }
+
+          NText {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            text: {
+              const parts = [];
+              if (HostService.osPretty)
+                parts.push(HostService.osPretty);
+              parts.push(root.displayValue(info.kernel));
+              return parts.join(" · ");
+            }
+            pointSize: Style.fontSizeS
+            color: HydraColor.mOnSurfaceVariant
+            elide: Text.ElideRight
+            wrapMode: Text.NoWrap
+          }
+        }
+      }
+    }
+
+    GridLayout {
+      Layout.fillWidth: true
+      Layout.topMargin: Style.marginXS
+      columns: 2
+      columnSpacing: Style.marginM
+      rowSpacing: Style.marginXXS
+
+      NText {
+        text: I18n.tr("panels.about.system-cpu")
+        pointSize: Style.fontSizeS
+        color: HydraColor.mOnSurfaceVariant
+        Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+      }
       NText {
         Layout.fillWidth: true
-        text: ["Hydra", HostService.osPretty, root.screen ? root.screen.width + " × " + root.screen.height : ""].filter(value => value !== "").join(" · ")
-        color: HydraColor.mOnSurfaceVariant
+        Layout.minimumWidth: 0
+        text: root.displayValue(info.cpu)
         pointSize: Style.fontSizeS
+        color: HydraColor.mOnSurface
         wrapMode: Text.WordWrap
       }
 
-      Flow {
-        Layout.fillWidth: true
-        spacing: Style.marginS
-
-        NButton {
-          text: I18n.tr("common.wallpaper")
-          icon: "settings-wallpaper"
-          backgroundColor: HydraColor.mSecondaryContainer
-          textColor: HydraColor.mOnSecondaryContainer
-          activeFocusOnTab: true
-          Accessible.role: Accessible.Button
-          Accessible.name: text
-          Accessible.onPressAction: clicked()
-          Keys.onReturnPressed: clicked()
-          Keys.onSpacePressed: clicked()
-          onClicked: root.wallpaperRequested()
-          Rectangle {
-            anchors.fill: parent
-            radius: Style.iRadiusS
-            color: "transparent"
-            border.width: parent.activeFocus ? Style.borderM : 0
-            border.color: HydraColor.mPrimary
-          }
-        }
-
-        NButton {
-          text: I18n.tr("panels.color-scheme.title")
-          icon: "settings-color-scheme"
-          backgroundColor: HydraColor.mSurfaceContainerHigh
-          textColor: HydraColor.mOnSurface
-          activeFocusOnTab: true
-          Accessible.role: Accessible.Button
-          Accessible.name: text
-          Accessible.onPressAction: clicked()
-          Keys.onReturnPressed: clicked()
-          Keys.onSpacePressed: clicked()
-          onClicked: root.colorsRequested()
-          Rectangle {
-            anchors.fill: parent
-            radius: Style.iRadiusS
-            color: "transparent"
-            border.width: parent.activeFocus ? Style.borderM : 0
-            border.color: HydraColor.mPrimary
-          }
-        }
+      NText {
+        text: I18n.tr("panels.about.system-gpu")
+        pointSize: Style.fontSizeS
+        color: HydraColor.mOnSurfaceVariant
+        Layout.alignment: Qt.AlignLeft | Qt.AlignTop
       }
+      NText {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        text: root.displayValue(info.gpu)
+        pointSize: Style.fontSizeS
+        color: HydraColor.mOnSurface
+        wrapMode: Text.WordWrap
+      }
+
+      NText {
+        text: I18n.tr("panels.about.system-memory")
+        pointSize: Style.fontSizeS
+        color: HydraColor.mOnSurfaceVariant
+        Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+      }
+      NText {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        text: root.displayValue(info.ram)
+        pointSize: Style.fontSizeS
+        color: HydraColor.mOnSurface
+        wrapMode: Text.WordWrap
+      }
+    }
+
+    NText {
+      Layout.fillWidth: true
+      Layout.minimumWidth: 0
+      Layout.topMargin: Style.marginXS
+      text: info.age !== "" ? I18n.tr("panels.general.profile-installation-age", {
+        days: Number(info.age)
+      }) : I18n.tr("panels.general.profile-installation-age-unavailable")
+      pointSize: Style.fontSizeS
+      color: HydraColor.mOnSurfaceVariant
+      elide: Text.ElideRight
+      wrapMode: Text.NoWrap
     }
   }
 }

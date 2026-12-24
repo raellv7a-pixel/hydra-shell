@@ -26,6 +26,7 @@ DashboardCard {
       spacing: Style.marginS
 
       NIcon {
+        Layout.alignment: Qt.AlignTop
         icon: "puzzle"
         pointSize: Style.fontSizeXL
         color: panelRoot.componentAccent("shortcuts")
@@ -33,18 +34,25 @@ DashboardCard {
 
       ColumnLayout {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         spacing: Style.marginXXS
 
         NText {
+          Layout.fillWidth: true
           text: I18n.tr("common.shortcuts")
           font.weight: Style.fontWeightSemiBold
           color: panelRoot.componentText("shortcuts", true)
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
         }
 
         NText {
+          Layout.fillWidth: true
           text: shortcutsCard.totalShortcuts > 0 ? (shortcutsCard.totalShortcuts + " " + I18n.tr("common.active").toLowerCase()) : I18n.tr("panels.dashboard.settings")
           pointSize: Style.fontSizeS
           color: panelRoot.componentText("shortcuts", false)
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
         }
       }
     }
@@ -109,14 +117,37 @@ DashboardCard {
             }
           }
         }
+
+        Item {
+          Layout.fillWidth: true
+          Layout.fillHeight: true
+        }
       }
 
-      NText {
+      ColumnLayout {
         anchors.centerIn: parent
+        width: Math.min(parent.width, Math.round(220 * shortcutsCard.panelRoot.panelUnit))
+        spacing: Style.marginS
         visible: shortcutsCard.totalShortcuts === 0
-        text: I18n.tr("panels.dashboard.noExtensionWidgets")
-        pointSize: Style.fontSizeS
-        color: panelRoot.componentText("shortcuts", false)
+
+        NIcon {
+          Layout.alignment: Qt.AlignHCenter
+          icon: "puzzle"
+          pointSize: Style.fontSizeL
+          color: panelRoot.componentText("shortcuts", false)
+          opacity: 0.7
+          Accessible.ignored: true
+        }
+
+        NText {
+          Layout.fillWidth: true
+          text: panelRoot.tr("noExtensionWidgets")
+          pointSize: Style.fontSizeS
+          color: panelRoot.componentText("shortcuts", false)
+          horizontalAlignment: Text.AlignHCenter
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+        }
       }
     }
   }

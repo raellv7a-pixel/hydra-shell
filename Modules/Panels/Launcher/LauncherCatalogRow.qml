@@ -63,7 +63,7 @@ Item {
     width: Style.marginM
     height: width
     rotation: 45
-    color: panelLoader.status === Loader.Ready ? panelLoader.item.panelColor : HydraColor.mSurfaceContainerHigh
+    color: panelLoader.item?.panelColor ?? HydraColor.mSurfaceContainerHigh
     visible: root.columns > 1 && root.panelColumn >= 0
     x: root.panelColumn >= 0 ? (root.panelColumn + 0.5) * root.cellWidth + root.panelColumn * Style.marginM - width / 2 : 0
     y: panelLoader.y - height / 2
@@ -74,7 +74,7 @@ Item {
     id: panelLoader
     y: cards.y + cards.height + root.panelGap
     width: root.width
-    height: status === Loader.Ready ? item.height : 0
+    height: item?.height ?? 0
     active: root.panelColumn >= 0
     sourceComponent: LauncherAppActionsPanel {
       width: panelLoader.width

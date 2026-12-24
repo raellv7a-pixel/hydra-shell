@@ -9,25 +9,24 @@ Always reuse these tested primitives instead of assembling ad-hoc combinations (
 
 ### `NSettingsGroupCard`
 - **Path:** `Widgets/NSettingsGroupCard.qml`
-- **Purpose:** Collapsible settings section card with icon chip, title, description, and expandable content body.
-- **When to reuse:** Settings pages, configuration dialogs, complex accordion groups.
-- **When NOT to reuse:** Compact popups, dense widgets, or non-expandable cards.
-- **Category mark:** Uses `NColorIcon`; prominent heading, wrapped description, visible keyboard focus and accessible checked state. Collapsing preserves loaded controls and owner-managed expansion state. Optional `summary` replaces the description while collapsed; body appearance fades without height animation.
+- **Purpose:** Standalone collapsible disclosure card retained for isolated demonstrations and specialist flows; it is not used to wrap grouped settings pages.
+- **When NOT to reuse:** Grouped settings pages (use `NSettingsGroupPage` fixed tabs) or surfaces that would duplicate an `NSettingsSection` heading inside another card.
+- **Category mark:** Uses `NSettingsIcon`; visible keyboard focus and accessible checked state. Collapsing preserves loaded controls and owner-managed expansion state.
 
 ### `NSettingsGroupPage`
 - **Path:** `Widgets/NSettingsGroupPage.qml`
-- **Purpose:** Shared vertical settings page with `groups`, stable `pageKey`, session expansion state and search/deep-link reveal hooks.
-- **Optional overview:** Supply `header: Component { ... }` for content preceding navigation. The default is absent; do not use this to replace the page's scroll or controls.
-- **Navigation:** `jump(key)` and search reveal open the destination without closing other groups. `toggle(key, open)` changes only that group's session state.
-- **Live summaries:** Bind the `summaries` map by group key; keep `groups` stable so summary changes do not recreate editors.
-- **Example consumer:** `Modules/Panels/Settings/Tabs/GeneralTab.qml`.
+- **Purpose:** Shared grouped settings page with a fixed optional `header`, fixed `NSettingsGroupNav` tabs and one scroll per active internal tab. It owns `pageKey`, stable `groups`, the active tab state in `SettingsPanelService`, and per-tab scroll offsets.
+- **Optional header:** Supply `header: Component { ... }` for content fixed above navigation (for example the General quick-access overview or Umbriel transaction/ownership state). The default is absent.
+- **Navigation:** `selectGroup(key)` / `jump(key)` select an internal tab; `revealSettingsGroup(key)` and `navigateToSettingsGroup(index)` are the search and IPC hooks. Only the active tab is visible; visited tabs remain loaded and hidden so values and scroll positions survive switching. `scrollView` exposes the active `NScrollView` to `SettingsContent`; its property change notification is emitted automatically.
+- **Groups:** Keep `groups` descriptors stable (`key`, `labelKey` or `title`, `icon`, `content`, optional `available`) so value changes do not recreate focused controls. Do not add collapsed summaries.
+- **Example consumers:** `Modules/Panels/Settings/Tabs/GeneralTab.qml`, `Modules/Panels/Settings/Tabs/Umbriel/UmbrielTab.qml`.
 
 ### `NSettingsGroupNav`
 - **Path:** `Widgets/NSettingsGroupNav.qml`
-- **Purpose:** Horizontal jump chip navigation for quickly scrolling to sections within a settings page.
-- **When to reuse:** At the top of settings pages with multiple collapsible cards.
-- **When NOT to reuse:** Traditional tab navigation or single-topic dialogs.
-- **Keyboard:** Enter/Space activates the destination; Left/Right and Home/End move focus between chips.
+- **Purpose:** Fixed, wrapping internal tab navigation with exclusive selection. Each tab is a tonal rounded card; only one group is selected.
+- **When to reuse:** At the top of grouped settings pages inside `NSettingsGroupPage`. Never use scrolling jump chips.
+- **API:** `groups`, `selectedKey` and `groupSelected(key)`; `expandedGroups` remains accepted for legacy consumers. Pass `selectedKey` for explicit selection.
+- **Keyboard:** Enter/Space/Return activates; Left/Right/Up/Down and Home/End move focus between tabs; Tab order follows the page.
 
 ### `NBox`
 - **Path:** `Widgets/NBox.qml`
@@ -43,7 +42,7 @@ Always reuse these tested primitives instead of assembling ad-hoc combinations (
 
 ### `NSettingsSection`
 - **Path:** `Widgets/NSettingsSection.qml`
-- **Purpose:** Open semantic subsection with colored icon, title, optional description and consistently aligned controls; no background, border, accordion or nested indentation.
+- **Purpose:** Open semantic subsection with an `NSettingsIcon` heading mark, optional description and consistently aligned controls; no background, border, accordion or nested indentation.
 - **When to reuse:** Grouping complete related controls within a major settings group. Its default content accepts visual controls and supporting nonvisual objects such as file pickers.
 
 | Property | Type | Default | Purpose |
@@ -54,14 +53,21 @@ Always reuse these tested primitives instead of assembling ad-hoc combinations (
 | `content` | default data alias | empty | Controls and supporting objects; existing handlers stay with their owner. |
 
 ### Settings examples
-- **`NSettingsAppearancePreview`:** Bounded read-only illustration of scale, corners, surfaces and shadows. Replay is local and disabled when Style motion durations are zero. Only the illustration loader is visibility-gated; actual form editors remain loaded.
+- **`NSettingsAppearancePreview`:** Bounded, clearly labelled demonstration sample of scale, corners, surfaces and shadows. Sample controls are disabled and non-interactive; replay is local and disabled when Style motion durations are zero. Only the illustration loader is visibility-gated; actual form editors remain loaded.
 - **`NSettingsWallpaperPreview`:** Bounded read-only wallpaper framing illustration; `screen` supplies monitor geometry. Uses slot lookup rather than inheriting/creating a monitor wallpaper entry. Centering/tile size are illustrative at sample resolution. No transition engine or wallpaper action is instantiated.
+
+### `NSettingsIcon`
+- **Path:** `Widgets/NSettingsIcon.qml`
+- **Purpose:** Settings-panel-only icon renderer. Renders monochrome Tabler `NIcon` by default or colored `NColorIcon` artwork when `ui.settingsIconStyle === "colored"`.
+- **API:** `icon`, `size`, `pointSize`, `color`, `applyUiScale`.
+- **When to reuse:** Settings categories, page/tab navigation, page headers and `NSettingsSection`/preview headings.
+- **When NOT to reuse:** Operational actions (keep `NIcon` monochrome), Launcher categories/folders, or other panels; they keep their explicit `NColorIcon`/`NIcon` choice.
 
 ### `NColorIcon`
 - **Path:** `Widgets/NColorIcon.qml`; semantic catalog: `Commons/ColoredIcons.qml`.
 - **API:** `icon` is a semantic key; `size` sets square implicit dimensions and defaults to `Style.baseWidgetSize * Style.uiScaleRatio`.
 - **Purpose:** Filled Material Symbols Rounded artwork on an iRiS-style colored gradient tile. Bundled font; no INIR checkout, system-font installation or runtime download required.
-- **When to reuse:** Settings categories and future category/folder panels (`folder-tools`, `folder-productivity`, `folder-creativity`, `folder-games` and related catalog keys).
+- **When to reuse:** Launcher folders/category filters and optional colored Settings artwork rendered through `NSettingsIcon` (`folder-tools`, `folder-productivity`, `folder-creativity`, `folder-games` and related catalog keys).
 - **When NOT to reuse:** Every action button, status indicator or system tray icon. Keep `NIcon` for monochrome actions and semantic state colors.
 - **Fallback:** Unmapped keys use the actual existing Tabler symbol; a font-load failure is logged and also uses Tabler.
 - **Artwork scope:** Fixed identity hues are icon assets, not Hydra UI color tokens. See `docs/UI_DESIGN.md` §2 and the bundled font attribution/license.
@@ -118,7 +124,7 @@ Always reuse these tested primitives instead of assembling ad-hoc combinations (
 ### `NComboBox` & `NSearchableComboBox`
 - **Paths:** `Widgets/NComboBox.qml`, `Widgets/NSearchableComboBox.qml`
 - **Purpose:** Dropdown select picker. `NSearchableComboBox` adds a search filter input.
-- **When to reuse:** Selecting from a list of options (fonts, monitor connectors, schemes).
+- **When to reuse:** Selecting from a list of options (fonts, monitor connectors, schemes). The control's preferred width follows its selected content when the row has room, so long localized values are not clipped at the default minimum width.
 - **When NOT to reuse:** Simple 2-3 option binary/ternary choices (use chips or radio buttons).
 
 ### `NCheckbox` & `NRadioButton`
@@ -190,7 +196,7 @@ Always reuse these tested primitives instead of assembling ad-hoc combinations (
 - **Paths:** `Widgets/NTabBar.qml`, `Widgets/NTabButton.qml`, `Widgets/NTabView.qml`
 - **Purpose:** Traditional horizontal tab bar and view container.
 - **When to reuse:** Multi-tab interfaces where vertical scrolling is inappropriate.
-- **Note:** In Settings, prefer `NSettingsGroupNav` and vertical scrolling over nested tab bars.
+- **Note:** Grouped Settings pages use `NSettingsGroupPage` fixed `NSettingsGroupNav` tabs. Nested `NTabBar` is reserved for specialist sub-editors (for example Colors) and must not be used for page-level settings navigation.
 
 ### `NTagFilter`
 - **Path:** `Widgets/NTagFilter.qml`

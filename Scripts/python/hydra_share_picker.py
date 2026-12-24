@@ -36,48 +36,114 @@ def official_picker():
     raise OSError('Official umbriel-share-picker is not installed')
 
 
+def _nonempty_str(value):
+    return isinstance(value, str) and bool(value)
+
+
+def _strict_int(value):
+    return type(value) is int
+
+
 def validate_request(request):
     if not isinstance(request, dict) or type(request.get('multiple')) is not bool:
         raise ValueError('Invalid chooser request')
+    if 'region' in request and type(request['region']) is not bool:
+        raise ValueError('Invalid region flag')
     types = request.get('types')
-    if not isinstance(types, list) or any(kind not in ('monitor', 'window') for kind in types):
+    if not isinstance(types, list) or any(
+            not isinstance(kind, str) or kind not in ('monitor', 'window') for kind in types):
         raise ValueError('Invalid source types')
-    for collection, key in (('outputs', 'name'), ('windows', 'identifier')):
-        if not isinstance(request.get(collection), list):
-            raise ValueError('Missing source list')
-        if any(not isinstance(row, dict) or not isinstance(row.get(key), str) or not row[key]
-               for row in request[collection]):
-            raise ValueError('Invalid source identity')
+    outputs, windows = request.get('outputs'), request.get('windows')
+    if not isinstance(outputs, list) or not isinstance(windows, list):
+        raise ValueError('Missing source list')
+    names = set()
+    for row in outputs:
+        if (not isinstance(row, dict) or not _nonempty_str(row.get('name'))
+                or not isinstance(row.get('title', ''), str)
+                or any(not _strict_int(row[key]) or row[key] <= 0
+                       for key in ('width', 'height') if key in row)
+                or not isinstance(row.get('description', ''), str)
+                or type(row.get('focused', False)) is not bool):
+            raise ValueError('Invalid output source')
+        if row['name'] in names:
+            raise ValueError('Duplicate output source')
+        names.add(row['name'])
+    identifiers = set()
+    for row in windows:
+        if (not isinstance(row, dict) or not _nonempty_str(row.get('identifier'))
+                or not isinstance(row.get('title', ''), str)
+                or not isinstance(row.get('app_id', ''), str)):
+            raise ValueError('Invalid window source')
+        if row['identifier'] in identifiers:
+            raise ValueError('Duplicate window source')
+        identifiers.add(row['identifier'])
     return request
 
 
 def validate_response(request, response):
-    selections = response.get('selections') if isinstance(response, dict) else None
+    if not isinstance(response, dict):
+        raise ValueError('Invalid chooser response')
+    selections = response.get('selections')
     if not isinstance(selections, list) or (not request['multiple'] and len(selections) > 1):
         raise ValueError('Invalid selection count')
-    allowed = {('monitor', row['name']) for row in request['outputs'] if 'monitor' in request['types']}
-    allowed |= {('window', row['identifier']) for row in request['windows'] if 'window' in request['types']}
+    # Legacy selections-only responses default to non-dynamic.
+    dynamic = response.get('dynamic', False)
+    if type(dynamic) is not bool:
+        raise ValueError('Invalid dynamic flag')
+    monitor_allowed = 'monitor' in request['types']
+    allowed = {('monitor', row['name']) for row in request['outputs']} if monitor_allowed else set()
+    if 'window' in request['types']:
+        allowed |= {('window', row['identifier']) for row in request['windows']}
+    region_allowed = monitor_allowed and request.get('region') is True
     seen = set()
     result = []
     for row in selections:
         if not isinstance(row, dict):
             raise ValueError('Invalid selection')
         kind = row.get('kind')
-        key = 'output' if kind == 'monitor' else 'identifier'
-        if not isinstance(kind, str) or not isinstance(row.get(key), str):
-            raise ValueError('Invalid source identity')
-        identity = (kind, row.get(key))
-        if identity not in allowed or identity in seen:
-            raise ValueError('Unknown or duplicate source')
+        if kind == 'monitor':
+            value = row.get('output')
+            if not isinstance(value, str) or ('monitor', value) not in allowed:
+                raise ValueError('Unknown source')
+            identity = ('monitor', value)
+            normalized = {'kind': 'monitor', 'output': value}
+        elif kind == 'window':
+            value = row.get('identifier')
+            if not isinstance(value, str) or ('window', value) not in allowed:
+                raise ValueError('Unknown source')
+            identity = ('window', value)
+            normalized = {'kind': 'window', 'identifier': value}
+        elif kind == 'region':
+            if not region_allowed:
+                raise ValueError('Region selection is not enabled')
+            output = row.get('output')
+            geometry = [row.get(key) for key in ('x', 'y', 'width', 'height')]
+            if (not isinstance(output, str) or ('monitor', output) not in allowed
+                    or any(not _strict_int(value) for value in geometry)
+                    or geometry[0] < 0 or geometry[1] < 0
+                    or geometry[2] <= 0 or geometry[3] <= 0):
+                raise ValueError('Invalid region selection')
+            x, y, width, height = geometry
+            identity = ('region', output, x, y, width, height)
+            normalized = {'kind': 'region', 'output': output,
+                          'x': x, 'y': y, 'width': width, 'height': height}
+        else:
+            raise ValueError('Invalid selection kind')
+        if identity in seen:
+            raise ValueError('Duplicate source')
         seen.add(identity)
-        result.append({'kind': kind, key: identity[1]})
-    return {'selections': result}
+        result.append(normalized)
+    if dynamic and (len(result) != 1 or result[0]['kind'] == 'region'):
+        raise ValueError('Dynamic requires exactly one non-region source')
+    return {'selections': result, 'dynamic': dynamic}
 
 
 def ipc_args():
-    # Preview callers can target their exact isolated instance, never the live shell.
+    # Target this checkout's own shell instance, never another running instance.
     path = os.environ.get('HYDRA_SHARE_PICKER_CONFIG_PATH')
-    return ['qs', '-p', path] if path else ['qs', '-c', 'hydra-shell']
+    if path:
+        return ['qs', '-p', path]
+    return ['qs', '-p', str(Path(__file__).resolve().parents[2])]
 
 
 def choose(request):
@@ -101,6 +167,10 @@ def choose(request):
                 _, uid, _ = struct.unpack('3i', connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
                 if uid != os.getuid():
                     raise OSError('Unexpected chooser peer')
+                # The portal can kill a chooser without running Python cleanup.
+                # The accepted connection no longer needs a filesystem name.
+                os.unlink(path)
+                os.rmdir(temporary)
                 connection.settimeout(6)
                 connection.sendall((json.dumps({'token': token, 'request': request}) + '\n').encode())
                 buffered = b''
@@ -122,20 +192,13 @@ def choose(request):
 
 
 def fallback(raw):
-    child = subprocess.Popen([official_picker()], stdin=subprocess.PIPE, start_new_session=True)
-    try:
-        child.communicate(raw)
-        # Never expose 127: the portal would silently select its first output.
-        return 0 if child.returncode == 0 else 1
-    except BaseException:
-        # Signal only the child explicitly created by this helper, never a group.
-        child.terminate()
-        try:
-            child.wait(timeout=1)
-        except subprocess.TimeoutExpired:
-            child.kill()
-            child.wait()
-        raise
+    # Keep the PID the portal owns, even when it forcibly cancels the chooser.
+    picker = official_picker()
+    with os.fdopen(os.memfd_create('hydra-chooser'), 'w+b') as request:
+        request.write(raw)
+        request.seek(0)
+        os.dup2(request.fileno(), 0)
+    os.execv(picker, [picker])
 
 
 def main():

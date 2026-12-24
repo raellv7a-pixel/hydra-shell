@@ -15,8 +15,11 @@ Slider {
   property var tooltipText
   property string tooltipDirection: "auto"
   property bool hovering: false
+  property bool luminous: Luminous.inSettings(root)
+  property var referenceValue
+  readonly property bool effortStyle: root.luminous && root.horizontal
 
-  readonly property color effectiveFillColor: enabled ? fillColor : HydraColor.mOutline
+  readonly property color effectiveFillColor: enabled ? (root.luminous ? Luminous.accent : fillColor) : (root.luminous ? Luminous.outline : HydraColor.mOutline)
 
   readonly property real knobDiameter: Math.round((Style.baseWidgetSize * heightRatio * Style.uiScaleRatio) / 2) * 2
   readonly property real handleWidth: Math.max(3, Math.round(4 * Style.uiScaleRatio))
@@ -24,6 +27,8 @@ Slider {
   readonly property real trackHeight: Math.max(6, Math.round(8 * Style.uiScaleRatio))
   readonly property real trackRadius: Math.min(Style.iRadiusL, trackHeight / 2)
   readonly property real cutoutExtra: Math.round((Style.baseWidgetSize * 0.1 * Style.uiScaleRatio) / 2) * 2
+  readonly property real effortThumbSize: Math.round(15 * Style.uiScaleRatio)
+  readonly property real effortTrackHeight: Math.max(3, Math.round(5 * Style.uiScaleRatio))
 
   padding: cutoutExtra / 2
 
@@ -44,7 +49,7 @@ Slider {
     // Background track
     Shape {
       anchors.fill: parent
-      visible: bgContainer.width > 0 && bgContainer.height > 0
+      visible: bgContainer.width > 0 && bgContainer.height > 0 && !root.effortStyle
       preferredRendererType: Shape.CurveRenderer
       asynchronous: true
 
@@ -52,7 +57,7 @@ Slider {
         id: bgPath
         strokeColor: "transparent"
         strokeWidth: 0
-        fillColor: HydraColor.mSurfaceContainerHighest
+        fillColor: root.luminous ? HydraColor.blend(Luminous.surface, Luminous.outline, 0.4) : HydraColor.mSurfaceContainerHighest
 
         readonly property real w: bgContainer.width
         readonly property real h: bgContainer.height
@@ -124,7 +129,7 @@ Slider {
     Shape {
       width: bgContainer.fillWidth
       height: bgContainer.height
-      visible: bgContainer.fillWidth > 0 && bgContainer.height > 0
+      visible: bgContainer.fillWidth > 0 && bgContainer.height > 0 && !root.effortStyle
       preferredRendererType: Shape.CurveRenderer
       asynchronous: true
       clip: true
@@ -187,12 +192,144 @@ Slider {
     // Material 3 gap around the handle
     Rectangle {
       id: knobCutout
+      visible: !root.effortStyle
       implicitWidth: root.handleWidth + root.cutoutExtra
       implicitHeight: root.knobDiameter + root.cutoutExtra
       radius: Math.min(Style.iRadiusL, width / 2)
       color: root.cutoutColor !== undefined ? root.cutoutColor : HydraColor.mSurface
       x: root.visualPosition * (root.availableWidth - root.handleTouchWidth) + (root.handleTouchWidth - width) / 2
       anchors.verticalCenter: parent.verticalCenter
+    }
+
+    // Effort slider concept inspired by Bruno Delorence
+    // https://brunodelorence.com/components/effort-slider
+    // Original Hydra implementation; no upstream code copied.
+    Loader {
+      id: effortTrackLoader
+      anchors.fill: parent
+      active: root.effortStyle
+      visible: active
+      sourceComponent: Item {
+        id: effortTrack
+        width: effortTrackLoader.width
+        height: effortTrackLoader.height
+
+        readonly property real trackX: root.handleTouchWidth / 2
+        readonly property real trackWidth: Math.max(0, width - root.handleTouchWidth)
+        readonly property real trackHeight: root.effortTrackHeight
+        readonly property real trackY: Style.pixelAlignCenter(height, trackHeight)
+        readonly property real fillWidth: (root.mirrored ? 1 - root.visualPosition : root.visualPosition) * trackWidth
+        readonly property color startColor: root.enabled ? Luminous.accent : Luminous.outline
+        readonly property color endColor: root.enabled ? Luminous.echo : Luminous.outline
+
+        readonly property real totalSteps: {
+          if (!(root.stepSize > 0))
+            return 0;
+          const span = Math.abs(root.to - root.from);
+          if (!(span > 0))
+            return 0;
+          const steps = span / root.stepSize;
+          return isFinite(steps) ? steps : 0;
+        }
+        readonly property real minTickSpacing: Math.max(6, Math.round(6 * Style.uiScaleRatio))
+        readonly property int widthMarks: trackWidth > 0 ? Math.max(2, Math.floor(trackWidth / minTickSpacing) + 1) : 0
+        readonly property int targetMarks: Math.min(41, widthMarks)
+        readonly property int tickIntervals: {
+          if (trackWidth <= 0 || root.from === root.to)
+            return 0;
+          const limit = Math.min(40, Math.max(1, targetMarks - 1));
+          if (Number.isInteger(totalSteps) && totalSteps > 0) {
+            if (totalSteps <= limit)
+              return totalSteps;
+            for (let divisor = limit; divisor >= Math.ceil(limit / 2); --divisor) {
+              if (totalSteps % divisor === 0)
+                return divisor;
+            }
+          }
+          if (limit >= 5)
+            return Math.floor(limit / 5) * 5;
+          return limit;
+        }
+        readonly property int tickCount: tickIntervals > 0 ? tickIntervals + 1 : 0
+        readonly property real tickWidth: Math.max(1, Math.round(1.5 * Style.uiScaleRatio))
+        readonly property real tickHeight: Math.max(1, Math.round(7 * Style.uiScaleRatio))
+        readonly property real tickMajorHeight: Math.max(1, Math.round(11 * Style.uiScaleRatio))
+
+        readonly property bool hasReference: {
+          if (typeof root.referenceValue !== "number" || !isFinite(root.referenceValue) || root.to === root.from)
+            return false;
+          const lo = Math.min(root.from, root.to);
+          const hi = Math.max(root.from, root.to);
+          return root.referenceValue >= lo && root.referenceValue <= hi;
+        }
+        readonly property real referenceFraction: hasReference ? (root.referenceValue - root.from) / (root.to - root.from) : 0
+
+        Rectangle {
+          x: effortTrack.trackX
+          y: effortTrack.trackY
+          width: effortTrack.trackWidth
+          height: effortTrack.trackHeight
+          radius: Math.min(Luminous.radius, height / 2)
+          color: root.enabled ? HydraColor.blend(Luminous.surface, Luminous.outline, 0.45) : Qt.alpha(Luminous.outline, 0.35)
+        }
+
+        Item {
+          id: effortFillClip
+          visible: width > 0
+          x: root.mirrored ? effortTrack.trackX + effortTrack.trackWidth - width : effortTrack.trackX
+          y: effortTrack.trackY
+          width: effortTrack.fillWidth
+          height: effortTrack.trackHeight
+          clip: true
+
+          Rectangle {
+            x: effortTrack.trackX - effortFillClip.x
+            y: 0
+            width: effortTrack.trackWidth
+            height: effortTrack.trackHeight
+            radius: Math.min(Luminous.radius, height / 2)
+            gradient: Gradient {
+              orientation: Gradient.Horizontal
+              GradientStop { position: 0.0; color: root.mirrored ? effortTrack.endColor : effortTrack.startColor }
+              GradientStop { position: 1.0; color: root.mirrored ? effortTrack.startColor : effortTrack.endColor }
+            }
+          }
+        }
+
+        Repeater {
+          model: effortTrack.tickCount
+          delegate: Rectangle {
+            required property int index
+            readonly property bool major: index % 5 === 0
+            readonly property real fraction: index / effortTrack.tickIntervals
+            readonly property real visualFraction: root.mirrored ? 1 - fraction : fraction
+            readonly property bool filled: fraction <= root.position + 1e-6
+            x: effortTrack.trackX + visualFraction * effortTrack.trackWidth - width / 2
+            y: Math.round((effortTrack.height - height) / 2)
+            width: effortTrack.tickWidth
+            height: major ? effortTrack.tickMajorHeight : effortTrack.tickHeight
+            radius: width / 2
+            color: {
+              if (!root.enabled)
+                return Qt.alpha(Luminous.outline, 0.55);
+              if (filled)
+                return Qt.alpha(Luminous.surface, 0.7);
+              return HydraColor.blend(Luminous.outline, HydraColor.mOnSurface, 0.24);
+            }
+          }
+        }
+
+        Rectangle {
+          visible: effortTrack.hasReference && effortTrack.trackWidth > 0
+          x: effortTrack.trackX + (root.mirrored ? 1 - effortTrack.referenceFraction : effortTrack.referenceFraction) * effortTrack.trackWidth - width / 2
+          y: Math.round((effortTrack.height - height) / 2)
+          width: Math.max(2, Math.round(2 * Style.uiScaleRatio))
+          height: Math.max(1, Math.round(16 * Style.uiScaleRatio))
+          radius: width / 2
+          color: root.enabled ? Luminous.accent : Luminous.outline
+          opacity: root.enabled ? 0.95 : 0.55
+        }
+      }
     }
   }
 
@@ -203,18 +340,73 @@ Slider {
     anchors.verticalCenter: parent.verticalCenter
 
     Rectangle {
+      visible: root.luminous && !root.effortStyle
+      anchors.centerIn: parent
+      width: root.handleWidth + root.cutoutExtra
+      height: root.knobDiameter + root.cutoutExtra
+      radius: Math.min(Style.iRadiusL, width / 2)
+      color: Qt.alpha(Luminous.echo, 0.3)
+      opacity: root.enabled && (root.sliderActive || root.hovering) ? 1 : 0
+
+      Behavior on opacity {
+        enabled: root.luminous && Luminous.motion
+        NumberAnimation {
+          duration: Luminous.fast
+          easing.type: Easing.OutCubic
+        }
+      }
+    }
+
+    Rectangle {
+      id: effortHalo
+      visible: root.effortStyle
+      anchors.centerIn: parent
+      width: root.effortThumbSize + Math.round(8 * Style.uiScaleRatio)
+      height: width
+      radius: width / 2
+      color: Qt.alpha(root.enabled ? Luminous.echo : Luminous.outline, 0.35)
+      scale: root.enabled ? (root.pressed ? 1.28 : (root.sliderActive || root.hovering ? 1.14 : 0.92)) : 0.9
+      opacity: root.enabled ? (root.pressed ? 0.85 : (root.sliderActive || root.hovering ? 0.7 : 0.25)) : 0.3
+
+      Behavior on scale {
+        enabled: root.luminous && Luminous.motion
+        NumberAnimation {
+          duration: Luminous.fast
+          easing.type: Easing.OutCubic
+        }
+      }
+      Behavior on opacity {
+        enabled: root.luminous && Luminous.motion
+        NumberAnimation {
+          duration: Luminous.fast
+          easing.type: Easing.OutCubic
+        }
+      }
+    }
+
+    Rectangle {
       id: knob
-      implicitWidth: root.pressed ? Math.max(2, root.handleWidth / 2) : root.handleWidth
-      implicitHeight: knobDiameter
+      implicitWidth: root.effortStyle ? root.effortThumbSize : (root.pressed ? Math.max(2, root.handleWidth / 2) : root.handleWidth)
+      implicitHeight: root.effortStyle ? root.effortThumbSize : knobDiameter
       radius: width / 2
       color: effectiveFillColor
-      border.color: "transparent"
-      border.width: 0
+      border.color: root.effortStyle ? Qt.alpha(Luminous.surface, 0.55) : (root.luminous ? Luminous.surface : "transparent")
+      border.width: root.luminous ? Math.max(1, Math.round(1 * Style.uiScaleRatio)) : 0
       anchors.centerIn: parent
 
+      Rectangle {
+        visible: root.effortStyle
+        anchors.centerIn: parent
+        width: Math.max(2, Math.round(root.effortThumbSize * 0.38))
+        height: width
+        radius: width / 2
+        color: root.enabled ? Luminous.surface : Qt.alpha(Luminous.surface, 0.65)
+      }
+
       Behavior on color {
+        enabled: root.luminous ? Luminous.motion : true
         ColorAnimation {
-          duration: Style.animationFast
+          duration: root.luminous ? Luminous.fast : Style.animationFast
         }
       }
     }

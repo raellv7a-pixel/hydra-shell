@@ -36,13 +36,8 @@ ShapePath {
     if (!BarService.effectivelyVisible)
       return false;
 
-    // Check screen-specific configuration
-    var monitors = Settings.data.bar.monitors || [];
-    var screenName = windowRoot?.screen?.name || "";
-
-    // If no monitors specified, show on all screens
-    // If monitors specified, only show if this screen is in the list
-    return monitors.length === 0 || monitors.includes(screenName);
+    // Empty list shows on all screens; an all-disconnected selection falls back too.
+    return PanelService.visibleOnMonitors("bar", windowRoot?.screen?.name || "");
   }
 
   // Corner radius (from Style)
@@ -144,7 +139,7 @@ ShapePath {
   }
 
   // ShapePath configuration
-  strokeWidth: Style.customMaterial && isRenderable ? Style.borderS : -1
+  strokeWidth: Style.customMaterial && isRenderable && backgroundColor.a > 0 ? Style.borderS : -1
   strokeColor: isRenderable ? Qt.rgba(Style.materialEdgeColor.r, Style.materialEdgeColor.g, Style.materialEdgeColor.b, Style.materialEdgeColor.a * opacityFactor) : "transparent"
   fillColor: isRenderable ? Qt.rgba(backgroundColor.r, backgroundColor.g, backgroundColor.b, backgroundColor.a * opacityFactor) : "transparent"
   fillRule: isFramed ? ShapePath.OddEvenFill : ShapePath.WindingFill

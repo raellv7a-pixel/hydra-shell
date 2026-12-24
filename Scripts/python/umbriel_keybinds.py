@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -30,10 +31,12 @@ IPC = {
 }
 
 
-def entry(id, category, label, chord, kind, action, *, repeat=False, locked=False, inhibited=False, cooldown=0):
+def entry(id, category, label, chord, kind, action, *, repeat=False, locked=False, inhibited=False, cooldown=0,
+          release="", submap=""):
     return dict(id=id, category=category, label=label, chord=chord, type=kind,
-                action=action, repeat=repeat, allow_when_locked=locked,
-                allow_when_inhibited=inhibited, cooldown_ms=cooldown)
+                action=action, release=release, submap=submap, repeat=repeat,
+                allow_when_locked=locked, allow_when_inhibited=inhibited,
+                cooldown_ms=cooldown)
 
 
 CATALOG = [
@@ -41,7 +44,7 @@ CATALOG = [
     entry("shell.switcher", "Hydra", "Alternador de janelas", "Alt+Tab", "hydra", "windowSwitcher hold"),
     entry("shell.switcher.previous", "Hydra", "Alternador: anterior", "Alt+Shift+Tab", "hydra", "windowSwitcher holdPrevious"),
     entry("shell.clipboard", "Hydra", "Área de transferência", "Mod+V", "hydra", "launcher clipboard"),
-    entry("shell.settings", "Hydra", "Configurações", "Mod+Comma", "hydra", "settings toggle"),
+    entry("shell.settings", "Hydra", "Configurações", "Mod+comma", "hydra", "settings toggle"),
     entry("shell.control", "Hydra", "Central de controle", "Mod+S", "hydra", "controlCenter toggle"),
     entry("shell.notifications", "Hydra", "Notificações", "Mod+N", "hydra", "notifications toggleHistory"),
     entry("shell.calendar", "Hydra", "Calendário", "Mod+C", "hydra", "calendar toggle"),
@@ -94,19 +97,101 @@ for name, chord, target, function, repeat in (
 ):
     CATALOG.append(entry("media." + name, "Mídia", name.replace("_", " ").title(), chord, "hydra", target + " " + function, locked=True, repeat=repeat))
 
-XF86_KEYS = {row["chord"].lower(): row["chord"] for row in CATALOG if row["chord"].startswith("XF86")}
+XF86_MAP = {
+    "xf86audioraisevolume": "XF86AudioRaiseVolume",
+    "xf86audiolowervolume": "XF86AudioLowerVolume",
+    "xf86audiomute": "XF86AudioMute",
+    "xf86monbrightnessup": "XF86MonBrightnessUp",
+    "xf86monbrightnessdown": "XF86MonBrightnessDown",
+    "xf86audioplay": "XF86AudioPlay",
+    "xf86audiopause": "XF86AudioPause",
+    "xf86audionext": "XF86AudioNext",
+    "xf86audioprev": "XF86AudioPrev",
+    "xf86audiostop": "XF86AudioStop",
+    "xf86audiorecord": "XF86AudioRecord",
+    "xf86audiorewind": "XF86AudioRewind",
+    "xf86audioforward": "XF86AudioForward",
+    "xf86audiomedia": "XF86AudioMedia",
+    "xf86audiomicmute": "XF86AudioMicMute",
+    "xf86kbdleds": "XF86KbdLeds",
+    "xf86kbdbrightnessup": "XF86KbdBrightnessUp",
+    "xf86kbdbrightnessdown": "XF86KbdBrightnessDown",
+    "xf86sleep": "XF86Sleep",
+    "xf86wakeup": "XF86WakeUp",
+    "xf86poweroff": "XF86PowerOff",
+    "xf86eject": "XF86Eject",
+    "xf86back": "XF86Back",
+    "xf86forward": "XF86Forward",
+    "xf86refresh": "XF86Refresh",
+    "xf86search": "XF86Search",
+    "xf86homepage": "XF86HomePage",
+    "xf86mail": "XF86Mail",
+    "xf86calculator": "XF86Calculator",
+    "xf86display": "XF86Display",
+    "xf86favorites": "XF86Favorites",
+    "xf86mycomputer": "XF86MyComputer",
+    "xf86www": "XF86WWW",
+}
 
-MODS = {"super": "Mod", "logo": "Mod", "win": "Mod", "mod": "Mod", "control": "Ctrl", "ctrl": "Ctrl", "alt": "Alt", "shift": "Shift"}
-KEYS = {"esc": "Escape", "escape": "Escape", "enter": "Return", "return": "Return", "space": "Space",
-        "comma": "Comma", "period": "Period", "print": "Print", "left": "Left", "right": "Right", "up": "Up", "down": "Down",
-        "tab": "Tab", "backspace": "BackSpace", "delete": "Delete", "home": "Home", "end": "End", "insert": "Insert",
-        "pageup": "Prior", "pagedown": "Next", "prior": "Prior", "next": "Next",
-        "wheelup": "WheelUp", "wheeldown": "WheelDown", "wheelleft": "WheelLeft", "wheelright": "WheelRight",
-        "mouseleft": "MouseLeft", "mouseright": "MouseRight", "mousemiddle": "MouseMiddle", "mouseback": "MouseBack", "mouseforward": "MouseForward"}
+MODS = {"super": "Mod", "logo": "Mod", "win": "Mod", "mod": "Mod", "meta": "Mod", "cmd": "Mod",
+        "control": "Ctrl", "ctrl": "Ctrl", "alt": "Alt", "shift": "Shift"}
+KEYS = {
+    "esc": "Escape", "escape": "Escape", "enter": "Return", "return": "Return", "space": "Space",
+    "tab": "Tab", "backspace": "BackSpace", "delete": "Delete", "del": "Delete", "home": "Home", "end": "End",
+    "insert": "Insert", "ins": "Insert", "pageup": "Prior", "pagedown": "Next", "prior": "Prior", "next": "Next",
+    "print": "Print", "capslock": "Caps_Lock", "caps_lock": "Caps_Lock", "numlock": "Num_Lock", "num_lock": "Num_Lock",
+    "iso_left_tab": "ISO_Left_Tab",
+    "left": "Left", "right": "Right", "up": "Up", "down": "Down",
+    "comma": "comma", "period": "period", "minus": "minus", "equal": "equal", "plus": "plus",
+    "bracketleft": "bracketleft", "bracketright": "bracketright", "backslash": "backslash",
+    "semicolon": "semicolon", "apostrophe": "apostrophe", "quote": "apostrophe", "grave": "grave",
+    "quoteleft": "grave", "slash": "slash",
+    ",": "comma", ".": "period", "-": "minus", "=": "equal", "[": "bracketleft", "]": "bracketright",
+    "\\": "backslash", ";": "semicolon", "'": "apostrophe", "`": "grave", "/": "slash",
+    "~": "dead_tilde", "´": "dead_acute", "^": "dead_circumflex",
+    "dead_acute": "dead_acute", "dead_tilde": "dead_tilde", "dead_circumflex": "dead_circumflex",
+    "dead_grave": "dead_grave", "dead_diaeresis": "dead_diaeresis",
+    "exclam": "exclam", "at": "at", "numbersign": "numbersign", "dollar": "dollar", "percent": "percent",
+    "asciicircum": "asciicircum", "ampersand": "ampersand", "asterisk": "asterisk",
+    "parenleft": "parenleft", "parenright": "parenright", "underscore": "underscore",
+    "braceleft": "braceleft", "braceright": "braceright", "bar": "bar", "colon": "colon",
+    "quotedbl": "quotedbl", "less": "less", "greater": "greater", "question": "question", "asciitilde": "asciitilde",
+    "!": "exclam", "@": "at", "#": "numbersign", "$": "dollar", "%": "percent", "&": "ampersand",
+    "*": "asterisk", "(": "parenleft", ")": "parenright", "_": "underscore", "{": "braceleft",
+    "}": "braceright", "|": "bar", ":": "colon", '"': "quotedbl", "<": "less", ">": "greater", "?": "question",
+    "ç": "Ccedilla", "ccedilla": "Ccedilla",
+    "á": "Aacute", "aacute": "Aacute", "à": "Agrave", "agrave": "Agrave",
+    "â": "Acircumflex", "acircumflex": "Acircumflex", "ã": "Atilde", "atilde": "Atilde",
+    "ä": "Adiaeresis", "adiaeresis": "Adiaeresis",
+    "é": "Eacute", "eacute": "Eacute", "è": "Egrave", "egrave": "Egrave",
+    "ê": "Ecircumflex", "ecircumflex": "Ecircumflex", "ë": "Ediaeresis", "ediaeresis": "Ediaeresis",
+    "í": "Iacute", "iacute": "Iacute", "ì": "Igrave", "igrave": "Igrave",
+    "ó": "Oacute", "oacute": "Oacute", "ò": "Ograve", "ograve": "Ograve",
+    "ô": "Ocircumflex", "ocircumflex": "Ocircumflex", "õ": "Otilde", "otilde": "Otilde",
+    "ö": "Odiaeresis", "odiaeresis": "Odiaeresis", "ú": "Uacute", "uacute": "Uacute",
+    "ù": "Ugrave", "ugrave": "Ugrave", "ü": "Udiaeresis", "udiaeresis": "Udiaeresis",
+    "ñ": "Ntilde", "ntilde": "Ntilde", "ß": "ssharp", "sharp": "ssharp",
+    "num0": "KP_0", "num1": "KP_1", "num2": "KP_2", "num3": "KP_3", "num4": "KP_4",
+    "num5": "KP_5", "num6": "KP_6", "num7": "KP_7", "num8": "KP_8", "num9": "KP_9",
+    "num/": "KP_Divide", "num*": "KP_Multiply", "num-": "KP_Subtract", "num+": "KP_Add",
+    "num.": "KP_Decimal", "numenter": "KP_Enter",
+    "kp_0": "KP_0", "kp_1": "KP_1", "kp_2": "KP_2", "kp_3": "KP_3", "kp_4": "KP_4",
+    "kp_5": "KP_5", "kp_6": "KP_6", "kp_7": "KP_7", "kp_8": "KP_8", "kp_9": "KP_9",
+    "kp_divide": "KP_Divide", "kp_multiply": "KP_Multiply", "kp_subtract": "KP_Subtract",
+    "kp_add": "KP_Add", "kp_decimal": "KP_Decimal", "kp_enter": "KP_Enter",
+    "mediaplay": "XF86AudioPlay", "mediapause": "XF86AudioPause", "medianext": "XF86AudioNext",
+    "mediaprev": "XF86AudioPrev", "mediastop": "XF86AudioStop",
+    "volumeup": "XF86AudioRaiseVolume", "volumedown": "XF86AudioLowerVolume", "volumemute": "XF86AudioMute",
+    "micmute": "XF86AudioMicMute",
+    "wheelup": "WheelUp", "wheeldown": "WheelDown", "wheelleft": "WheelLeft", "wheelright": "WheelRight",
+    "mouseleft": "MouseLeft", "mouseright": "MouseRight", "mousemiddle": "MouseMiddle",
+    "mouseback": "MouseBack", "mouseforward": "MouseForward",
+}
 
 
 def chord(value):
-    parts = [part.strip() for part in value.split("+")]
+    text = re.sub(r"(^|\+)num\+(?=$|\+)", r"\1KP_Add", str(value), flags=re.IGNORECASE)
+    parts = [part.strip() for part in text.split("+")]
     if not parts or any(not part for part in parts):
         raise ValueError("Atalho vazio ou incompleto: " + repr(value))
     mods = set()
@@ -115,12 +200,14 @@ def chord(value):
         lower = part.lower()
         if lower in MODS:
             mods.add(MODS[lower])
-        elif len(part) == 1 and part.isascii() and part.isalnum():
-            keys.append(part.upper())
+        elif len(lower) == 1 and lower.isascii() and lower.isalnum():
+            keys.append(lower.upper())
         elif re.fullmatch(r"f(?:[1-9]|1[0-9]|2[0-4])", lower):
             keys.append(lower.upper())
-        elif lower in KEYS or re.fullmatch(r"xf86[a-z0-9]+", lower):
-            keys.append(KEYS.get(lower, XF86_KEYS.get(lower, part)))
+        elif lower in KEYS:
+            keys.append(KEYS[lower])
+        elif re.fullmatch(r"xf86[a-z0-9]+", lower):
+            keys.append(XF86_MAP.get(lower, "XF86" + lower[4:]))
         else:
             raise ValueError("Tecla não suportada: " + part)
     if len(keys) != 1 or (keys[0].startswith(("Wheel", "Mouse")) and not mods):
@@ -132,8 +219,58 @@ def defaults():
     return {"version": VERSION, "overrides": {}, "custom": []}
 
 
-EDITABLE = {"chord", "type", "action", "repeat", "allow_when_locked",
-            "allow_when_inhibited", "cooldown_ms"}
+EDITABLE = {"chord", "type", "action", "release", "submap", "repeat",
+            "allow_when_locked", "allow_when_inhibited", "cooldown_ms", "compact"}
+WHEEL_KEYS = ("WheelUp", "WheelDown", "WheelLeft", "WheelRight")
+
+
+def binding_submap(row):
+    value = row.get("submap", "")
+    return value if isinstance(value, str) else ""
+
+
+def scoped_chord(row):
+    return binding_submap(row), chord(row.get("chord", ""))
+
+
+def validate_submap(value):
+    if not isinstance(value, str):
+        raise ValueError("Submapa de atalho inválido: " + repr(value))
+    if value == "":
+        return ""
+    if (value == "disable" or "]" in value
+            or any(ord(char) < 32 or ord(char) == 127 for char in value)):
+        raise ValueError("Submapa de atalho inválido: " + repr(value))
+    return value
+
+
+def validate_release(value, normalized_chord):
+    if not isinstance(value, str):
+        raise ValueError("Ação de soltura inválida: " + repr(value))
+    if value == "":
+        return ""
+    if not ACTION_RE.fullmatch(value):
+        raise ValueError("Ação de soltura inválida: " + repr(value))
+    if normalized_chord.split("+")[-1] in WHEEL_KEYS:
+        raise ValueError("Ação de soltura exige tecla de teclado ou botão do mouse: " + normalized_chord)
+    return value
+
+
+def compact_blockers(row):
+    blockers = []
+    if row.get("release", "") != "":
+        blockers.append("release")
+    if row.get("submap", "") != "":
+        blockers.append("submap")
+    if row.get("repeat", False) is not True:
+        blockers.append("repeat")
+    if row.get("allow_when_locked", False):
+        blockers.append("allow_when_locked")
+    if row.get("allow_when_inhibited", False):
+        blockers.append("allow_when_inhibited")
+    if row.get("cooldown_ms", 0) != 0:
+        blockers.append("cooldown_ms")
+    return blockers
 
 
 def migrate_state(state):
@@ -168,17 +305,22 @@ def validate_state(state):
             raise ValueError("Atalho personalizado inválido")
         result.append(custom)
     # A newly introduced default must not take a chord already owned by a
-    # personal bind. Explicit switcher overrides still obey normal conflicts.
+    # personal bind in the same binding submap scope. Explicit switcher
+    # overrides still obey normal conflicts.
     result = [row for row in result if not (
         row.get("id") in ("shell.switcher", "shell.switcher.previous")
         and row["id"] not in state["overrides"]
-        and any(other is not row and chord(other.get("chord", "")) == chord(row["chord"])
+        and any(other is not row and scoped_chord(other) == scoped_chord(row)
                 for other in result))]
     for row in result:
         value = chord(row.get("chord", ""))
-        if value in used:
-            raise ValueError("Conflito em " + value + ": " + used[value] + " / " + row.get("label", "sem descrição"))
-        used[value] = row.get("label", "sem descrição")
+        submap = validate_submap(row.get("submap", ""))
+        validate_release(row.get("release", ""), value)
+        scoped = (submap, value)
+        label = f"submap[{submap}],{value}" if submap else value
+        if scoped in used:
+            raise ValueError("Conflito em " + label + ": " + used[scoped] + " / " + row.get("label", "sem descrição"))
+        used[scoped] = row.get("label", "sem descrição")
         kind, action = row.get("type"), row.get("action", "")
         if kind == "hydra":
             parts = action.split(" ") if isinstance(action, str) else []
@@ -192,12 +334,16 @@ def validate_state(state):
                 raise ValueError("Ação Umbriel inválida: " + str(action))
         else:
             raise ValueError("Tipo de ação inválido: " + str(kind))
-        for field in ("repeat", "allow_when_locked", "allow_when_inhibited"):
+        for field in ("repeat", "allow_when_locked", "allow_when_inhibited", "compact"):
             if type(row.get(field, False)) is not bool:
                 raise ValueError("Opção inválida: " + field)
         cooldown = row.get("cooldown_ms", 0)
         if type(cooldown) is not int or not 0 <= cooldown <= 3600000:
             raise ValueError("cooldown_ms fora do intervalo")
+        if row.get("compact", False):
+            blockers = compact_blockers(row)
+            if blockers:
+                raise ValueError("Forma compacta não pode representar: " + ", ".join(blockers))
     return result
 
 
@@ -247,14 +393,27 @@ def generate(state, edge_apps=None):
     lines.append("[keybinds]")
     for row in rows:
         action = row["action"] if row["type"] == "umbriel" else "spawn " + ("qs -c hydra-shell ipc call " + row["action"] if row["type"] == "hydra" else row["action"])
-        values = ["action = " + json.dumps(action, ensure_ascii=False),
-                  "repeat = " + str(row.get("repeat", False)).lower()]
+        key = chord(row["chord"])
+        submap = row.get("submap", "") or ""
+        if submap:
+            key = f"submap[{submap}],{key}"
+        encoded_key = json.dumps(key, ensure_ascii=False)
+        if row.get("compact", False):
+            lines.append(encoded_key + " = " + json.dumps(action, ensure_ascii=False))
+            continue
+        values = ["action = " + json.dumps(action, ensure_ascii=False)]
+        release = row.get("release", "") or ""
+        if release:
+            values.append("release = " + json.dumps(release, ensure_ascii=False))
+        values.append("repeat = " + str(row.get("repeat", False)).lower())
         for field in ("allow_when_locked", "allow_when_inhibited"):
             if row.get(field, False):
                 values.append(field + " = true")
         if row.get("cooldown_ms", 0):
             values.append("cooldown_ms = " + str(row["cooldown_ms"]))
-        lines.append(json.dumps(chord(row["chord"])) + " = { " + ", ".join(values) + " }")
+        if submap:
+            values.append("submap = " + json.dumps(submap, ensure_ascii=False))
+        lines.append(encoded_key + " = { " + ", ".join(values) + " }")
     return "\n".join(lines) + "\n"
 
 
@@ -263,6 +422,127 @@ MASTER = CONFIG_DIR / "config.toml"
 OWNED = CONFIG_DIR / "hydra" / "keybinds.toml"
 STATE = CONFIG_DIR / "hydra" / "keybinds.json"
 INCLUDE = "hydra/keybinds.toml"
+
+
+def shell_dir():
+    return Path(__file__).resolve().parents[2]
+
+
+def hydra_autostart_command():
+    root = shell_dir()
+    runtime = root / "Scripts" / "bash" / "hydra-runtime.sh"
+    return "bash " + shlex.quote(str(runtime)) + " exec -p " + shlex.quote(str(root))
+
+
+def is_hydra_autostart(entry):
+    if not isinstance(entry, str):
+        return False
+    text = entry.strip()
+    if not text:
+        return False
+    if re.search(r"(?:^|[\s/;&|])hydra-runtime\.sh\b", text) and re.search(r"\bexec\b", text):
+        return True
+    if re.search(r"(?:^|[\s/;&|])(?:qs|quickshell)(?:\s|$)", text) and "hydra-shell" in text:
+        return True
+    return False
+
+
+def normalize_autostart(autostart):
+    command = hydra_autostart_command()
+    result = []
+    placed = False
+    for entry in autostart:
+        if is_hydra_autostart(entry):
+            if not placed:
+                result.append(command)
+                placed = True
+            continue
+        result.append(entry)
+    if not placed:
+        result.append(command)
+    return result
+
+
+def _find_equals(statement):
+    quote = None
+    escaped = False
+    for index, char in enumerate(statement):
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\" and quote == '"':
+                escaped = True
+            elif char == quote:
+                quote = None
+            continue
+        if char in "\"'":
+            quote = char
+        elif char == "#":
+            return -1
+        elif char == "=":
+            return index
+    return -1
+
+
+def _find_autostart_span(text):
+    from umbriel_includes import _scan_array_end
+    from umbriel_config import statements
+    section = ()
+    for start, end, statement in statements(text):
+        stripped = statement.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("["):
+            try:
+                probe = tomllib.loads(statement + "\n__hydra_probe__ = 0\n")
+            except tomllib.TOMLDecodeError:
+                section = ("<invalid>",)
+                continue
+            path = []
+            node = probe
+            while isinstance(node, dict) and "__hydra_probe__" not in node:
+                key = next(iter(node))
+                path.append(key)
+                node = node[key]
+            section = tuple(path)
+            continue
+        equals = _find_equals(statement)
+        if equals < 0:
+            continue
+        try:
+            parsed = tomllib.loads(statement[:equals].strip() + " = 0")
+        except tomllib.TOMLDecodeError:
+            continue
+        path = []
+        node = parsed
+        while isinstance(node, dict) and len(node) == 1:
+            key = next(iter(node))
+            path.append(key)
+            node = node[key]
+        if section + tuple(path) != ("general", "autostart"):
+            continue
+        index = equals + 1
+        while index < len(statement) and statement[index] in " \t\r\n":
+            index += 1
+        if index >= len(statement) or statement[index] != "[":
+            return None
+        end_index = _scan_array_end(statement, index)
+        if end_index is None:
+            return None
+        return start + index, start + end_index, statement[index:end_index]
+    return None
+
+
+def master_has_include(master):
+    try:
+        data = tomllib.loads(master)
+    except tomllib.TOMLDecodeError:
+        return False
+    includes = data.get("include", {})
+    if not isinstance(includes, dict):
+        return False
+    files = includes.get("files", [])
+    return isinstance(files, list) and all(isinstance(item, str) for item in files) and INCLUDE in files
 
 
 def with_include(master, included):
@@ -288,25 +568,30 @@ def with_include(master, included):
     autostart = general.get("autostart", [])
     if not isinstance(autostart, list) or any(not isinstance(item, str) for item in autostart):
         raise ValueError("[general].autostart inválido")
-    if not any("qs -c hydra-shell" in item for item in autostart):
-        general_section = re.search(r"(?m)^\[general\]\s*(?:\#.*)?$", master)
-        new_line = "autostart = " + json.dumps(autostart + ["qs -c hydra-shell -d"])
-        if general_section:
-            end = re.search(r"(?m)^\[", master[general_section.end():])
-            boundary = general_section.end() + end.start() if end else len(master)
-            contents = master[general_section.end():boundary]
-            if "autostart" in general:
-                match = re.search(r"(?m)^autostart\s*=\s*\[(?:[^\]\"]|\"(?:\\.|[^\"])*\")*\]", contents)
-                if not match:
-                    raise ValueError("Não foi possível editar [general].autostart com segurança")
-                contents = contents[:match.start()] + new_line + contents[match.end():]
-            else:
-                contents = "\n" + new_line + contents
-            master = master[:general_section.end()] + contents + master[boundary:]
-        elif "general" in data:
-            raise ValueError("Não foi possível editar [general] com segurança")
+    expected_autostart = normalize_autostart(autostart)
+    if expected_autostart != autostart:
+        if "general" in data and "autostart" in general:
+            span = _find_autostart_span(master)
+            if span is None:
+                raise ValueError("Não foi possível editar [general].autostart com segurança")
+            start, end, old_array = span
+            from umbriel_includes import _format_array
+            newline = "\r\n" if "\r\n" in master else "\n"
+            replacement = _format_array(expected_autostart, old_array, newline)
+            master = master[:start] + replacement + master[end:]
         else:
-            master = master.rstrip() + "\n\n[general]\n" + new_line + "\n"
+            general_section = re.search(r"(?m)^\[general\]\s*(?:\#.*)?$", master)
+            new_line = "autostart = " + json.dumps(expected_autostart, ensure_ascii=False)
+            if general_section:
+                end = re.search(r"(?m)^\[", master[general_section.end():])
+                boundary = general_section.end() + end.start() if end else len(master)
+                contents = master[general_section.end():boundary]
+                contents = "\n" + new_line + contents
+                master = master[:general_section.end()] + contents + master[boundary:]
+            elif "general" in data:
+                raise ValueError("Não foi possível editar [general] com segurança")
+            else:
+                master = master.rstrip() + "\n\n[general]\n" + new_line + "\n"
     section = re.search(r"(?m)^\[include\]\s*(?:\#.*)?$", master)
     if section:
         end = re.search(r"(?m)^\[", master[section.end():])
@@ -340,19 +625,24 @@ def atomic(path, text):
         temp.unlink(missing_ok=True)
 
 
-def commit(state, edge_apps=None, expected_state=None, *, reload_config=True):
+def commit(state, edge_apps=None, expected_state=None, *, reload_config=True, immutable_master=False):
     generated = generate(state, edge_apps=edge_apps)
     if MASTER.is_symlink() or OWNED.is_symlink() or STATE.is_symlink():
         raise ValueError("Recusando substituir configuração Umbriel por link simbólico")
     OWNED.parent.mkdir(parents=True, exist_ok=True)
     with (OWNED.parent / ".config.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        _commit_locked(state, generated, expected_state, reload_config)
+        _commit_locked(state, generated, expected_state, reload_config, immutable_master)
 
 
-def _commit_locked(state, generated, expected_state, reload_config):
+def _commit_locked(state, generated, expected_state, reload_config, immutable_master=False):
     had_master = MASTER.exists()
-    old_master = MASTER.read_text() if had_master else '[general]\nautostart = ["qs -c hydra-shell -d"]\n'
+    old_master = MASTER.read_text() if had_master else '[general]\nautostart = [' + json.dumps(hydra_autostart_command(), ensure_ascii=False) + ']\n'
+    if immutable_master:
+        if not had_master or not master_has_include(old_master):
+            raise ValueError("Sincronização automática exige config.toml com include hydra/keybinds.toml")
+        if not STATE.exists():
+            raise ValueError("Sincronização automática exige estado de atalhos existente")
     old_owned = OWNED.read_text() if OWNED.exists() else None
     old_state = STATE.read_text() if STATE.exists() else None
     if expected_state is not None:
@@ -367,7 +657,7 @@ def _commit_locked(state, generated, expected_state, reload_config):
     final_master = old_master
     saved_state = json.dumps(state, ensure_ascii=False, indent=2) + "\n"
     try:
-        final_master = with_include(old_master, INCLUDE)
+        final_master = old_master if immutable_master else with_include(old_master, INCLUDE)
         from umbriel_config import settings_sources
         owners, sources = settings_sources(old_master, CONFIG_DIR, ('keybinds',), 'keybinds.toml')
         if owners:
@@ -388,7 +678,7 @@ def _commit_locked(state, generated, expected_state, reload_config):
         if (STATE.read_text() if STATE.exists() else None) != old_state:
             raise ValueError("keybinds.json mudou durante a validação; tente novamente")
         atomic(OWNED, generated)
-        if not had_master or final_master != old_master:
+        if not immutable_master and (not had_master or final_master != old_master):
             atomic(MASTER, final_master)
         atomic(STATE, saved_state)
         if reload_config:
@@ -401,7 +691,7 @@ def _commit_locked(state, generated, expected_state, reload_config):
                 OWNED.unlink()
             else:
                 atomic(OWNED, old_owned)
-        if MASTER.exists() and MASTER.read_text() == final_master and (not had_master or final_master != old_master):
+        if not immutable_master and MASTER.exists() and MASTER.read_text() == final_master and (not had_master or final_master != old_master):
             if had_master:
                 atomic(MASTER, old_master)
             else:
@@ -433,14 +723,18 @@ def main():
         if (not STATE.exists() or json.loads(STATE.read_text()).get("version") != VERSION or not OWNED.exists()
                 or OWNED.read_text() != generate(state)
                 or with_include(master, INCLUDE) != master):
-            commit(state, reload_config=bool(os.environ.get("UMBRIEL_SOCKET")))
+            commit(state, expected_state=state, reload_config=bool(os.environ.get("UMBRIEL_SOCKET")))
     elif command == "save":
         commit(migrate_state(json.loads(sys.argv[2])),
                expected_state=json.loads(sys.argv[3]) if len(sys.argv) > 3 else None)
     elif command == "sync":
         edge_apps = json.loads(sys.argv[2]) if len(sys.argv) > 2 else None
         state = current_state()
-        commit(state, edge_apps=edge_apps)
+        commit(state, edge_apps=edge_apps, expected_state=state)
+    elif command == "autosync":
+        edge_apps = json.loads(sys.argv[2]) if len(sys.argv) > 2 else None
+        state = current_state()
+        commit(state, edge_apps=edge_apps, expected_state=state, immutable_master=True)
     elif command == "state":
         from umbriel_config import settings_sources
         master = MASTER.read_text() if MASTER.exists() else ""

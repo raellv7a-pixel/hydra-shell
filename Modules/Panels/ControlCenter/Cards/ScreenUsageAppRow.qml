@@ -59,7 +59,7 @@ Item {
       NText {
         text: screenUsageAppRow.appData?.percent !== undefined ? screenUsageAppRow.appData.percent + "%" : ""
         color: HydraColor.mOnSurfaceVariant
-        pointSize: Style.fontSizeXXS
+        pointSize: Style.fontSizeXS
         font.weight: Style.fontWeightRegular
         visible: text !== ""
       }
@@ -89,7 +89,7 @@ Item {
         opacity: 0.9
 
         Behavior on width {
-          enabled: !screenUsageAppRow.panelRoot.dashboardPerformanceMode && Style.animationNormal > 0
+          enabled: (screenUsageAppRow.panelRoot.motionAllowed !== undefined ? screenUsageAppRow.panelRoot.motionAllowed : (Style.motionEnabled && !Style.minimalMotion && !HydraColor.isTransitioning)) && !screenUsageAppRow.panelRoot.dashboardPerformanceMode && Style.animationNormal > 0
           NumberAnimation {
             duration: Style.animationNormal
             easing.type: Easing.OutCubic

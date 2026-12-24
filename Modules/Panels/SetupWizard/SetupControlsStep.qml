@@ -13,13 +13,14 @@ NScrollView {
   signal committed
   signal failed(string message)
 
+  property bool pendingCommit: false
   readonly property bool externallyOwned: UmbrielKeybindStore.externallyOwned
-  readonly property bool busy: UmbrielKeybindStore.busy
-  readonly property bool blocked: !UmbrielKeybindStore.loaded || busy || UmbrielKeybindStore.error !== ""
+  readonly property bool busy: ShortcutStudioStore.busy || UmbrielKeybindStore.busy || pendingCommit
+  readonly property bool studioReady: ShortcutStudioStore.loaded && String(ShortcutStudioStore.error || "") === ""
+  readonly property bool blocked: useRecommended ? (!studioReady || ShortcutStudioStore.busy) : false
   readonly property string summary: useRecommended
-    ? (externallyOwned
-        ? I18n.tr("setup.hydra.controls.summary-external")
-        : I18n.tr("setup.hydra.controls.summary-recommended"))
+    ? StudioText.t("A recommended shortcuts draft will be prepared. Review and apply it in Settings → Global Shortcuts.",
+                   "Um rascunho com atalhos recomendados será preparado. Revise e aplique em Configurações → Atalhos Globais.")
     : I18n.tr("setup.hydra.controls.summary-keep")
 
   SetupShortcuts {
@@ -74,25 +75,60 @@ NScrollView {
   horizontalPolicy: ScrollBar.AlwaysOff
   verticalPolicy: ScrollBar.AlwaysOff
 
-  Component.onCompleted: UmbrielKeybindStore.refreshForOnboarding()
+  Component.onCompleted: {
+    ShortcutStudioStore.init();
+    UmbrielKeybindStore.refreshForOnboarding();
+  }
 
   Connections {
-    target: UmbrielKeybindStore
-    function onCommittedState() {
+    target: ShortcutStudioStore
+    function onLoadedChanged() {
+      if (!root.pendingCommit || !ShortcutStudioStore.loaded)
+        return;
+      root.pendingCommit = false;
+      if (String(ShortcutStudioStore.error || "") !== "" || !root.prepareDraft()) {
+        root.failed(StudioText.t("Could not prepare the recommended shortcuts draft.",
+                                "Não foi possível preparar o rascunho de atalhos recomendados."));
+        return;
+      }
       root.committed();
     }
-    function onSaveFailed(message) {
-      root.failed(message);
+    function onErrorChanged() {
+      if (!root.pendingCommit || String(ShortcutStudioStore.error || "") === "")
+        return;
+      root.pendingCommit = false;
+      root.failed(StudioText.t("Could not prepare the recommended shortcuts draft.",
+                               "Não foi possível preparar o rascunho de atalhos recomendados."));
     }
   }
 
+  function prepareDraft() {
+    if (!ShortcutStudioStore.loaded)
+      return false;
+    const catalog = ShortcutStudioStore.catalog || [];
+    if (catalog.length === 0)
+      return false;
+    ShortcutStudioStore.begin(catalog, StudioText.t("Recommended", "Recomendados"), "");
+    return true;
+  }
+
   function commit() {
-    if (!useRecommended || externallyOwned) {
+    root.pendingCommit = false;
+    if (!useRecommended) {
       root.committed();
       return;
     }
-
-    UmbrielKeybindStore.commitRecommended();
+    if (!ShortcutStudioStore.loaded) {
+      root.pendingCommit = true;
+      ShortcutStudioStore.init();
+      return;
+    }
+    if (String(ShortcutStudioStore.error || "") !== "" || !root.prepareDraft()) {
+      root.failed(StudioText.t("Could not prepare the recommended shortcuts draft.",
+                               "Não foi possível preparar o rascunho de atalhos recomendados."));
+      return;
+    }
+    root.committed();
   }
 
   ColumnLayout {
@@ -207,7 +243,8 @@ NScrollView {
             color: HydraColor.mOnSurface
           }
           NText {
-            text: I18n.tr("setup.hydra.controls.recommended-description")
+            text: StudioText.t("Creates a local draft only. Your Umbriel configuration is not changed until you review and apply it in Settings → Global Shortcuts.",
+                               "Cria apenas um rascunho local. Sua configuração do Umbriel não é alterada até você revisar e aplicar em Configurações → Atalhos Globais.")
             color: HydraColor.mOnSurfaceVariant
             pointSize: Style.fontSizeS
             Layout.fillWidth: true
@@ -349,7 +386,8 @@ NScrollView {
     }
 
     NText {
-      text: I18n.tr("setup.hydra.controls.change-later")
+      text: StudioText.t("Recommended shortcuts stay in the draft until you review and apply them in Settings → Global Shortcuts.",
+                         "Os atalhos recomendados ficam no rascunho até você revisar e aplicar em Configurações → Atalhos Globais.")
       color: HydraColor.mOnSurfaceVariant
       pointSize: Style.fontSizeS
       Layout.fillWidth: true

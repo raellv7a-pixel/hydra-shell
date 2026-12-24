@@ -167,61 +167,162 @@ Singleton {
   // -------------------------------------------------
   // Public API: Get Notification Icon (64x64)
   // -------------------------------------------------
-  function getNotificationIcon(imageUri, appName, summary, callback) {
-    if (!imageUri || imageUri === "") {
+  function getNotificationIcon(imageUri, requestId, callback) {
+    const raw = imageUri === undefined || imageUri === null ? "" : String(imageUri).trim();
+    if (raw === "") {
       callback("", false);
       return;
     }
 
-    // Resolve bare file path for temp check
-    const filePath = imageUri.startsWith("file://") ? imageUri.substring(7) : imageUri;
-
-    // File paths in persistent locations are used directly, not cached
-    if ((imageUri.startsWith("/") || imageUri.startsWith("file://")) && !isTemporaryPath(filePath)) {
-      callback(imageUri, false);
-      return;
-    }
-
-    const cacheKey = generateNotificationKey(imageUri, appName, summary);
-    const cachedPath = notificationsDir + cacheKey + ".png";
-
-    // Temporary file paths are copied to cache before the source is cleaned up
-    if (imageUri.startsWith("/") || imageUri.startsWith("file://")) {
-      processRequest(cacheKey, cachedPath, imageUri, callback, function () {
-        copyTempFileToCache(filePath, cachedPath, cacheKey);
+    const lower = raw.toLowerCase();
+    if (lower.startsWith("image://qsimage/") || lower.startsWith("data:image/")) {
+      if (!isSafeNotificationImageUri(raw)) {
+        callback("", false);
+        return;
+      }
+      const cacheKey = generateNotificationKey(raw, requestId);
+      const cachedPath = notificationsDir + cacheKey + ".png";
+      processRequest(cacheKey, cachedPath, raw, callback, function () {
+        // Notifications always use Qt fallback (image:// URIs can't be read by ImageMagick)
+        queueFallbackProcessing(raw, cachedPath, cacheKey, 64);
       });
       return;
     }
 
-    processRequest(cacheKey, cachedPath, imageUri, callback, function () {
-      // Notifications always use Qt fallback (image:// URIs can't be read by ImageMagick)
-      queueFallbackProcessing(imageUri, cachedPath, cacheKey, 64);
+    if (!raw.startsWith("/") && !lower.startsWith("file://")) {
+      callback("", false);
+      return;
+    }
+
+    const filePath = normalizeLocalImagePath(raw);
+    if (filePath === "") {
+      callback("", false);
+      return;
+    }
+
+    if (!isTemporaryPath(filePath)) {
+      // Only previously cached notification images may be used directly.
+      if (isUnderDirectory(filePath, notificationsDir))
+        callback(raw, false);
+      else
+        callback("", false);
+      return;
+    }
+
+    const cacheKey = generateNotificationKey(raw, requestId);
+    const cachedPath = notificationsDir + cacheKey + ".png";
+    processRequest(cacheKey, cachedPath, raw, callback, function () {
+      cacheTemporaryFile(filePath, cachedPath, cacheKey);
     });
   }
 
-  // Check if a path is in a temporary directory that may be cleaned up
-  function isTemporaryPath(path) {
-    return path.startsWith("/tmp/");
+  function isSafeNotificationImageUri(value) {
+    const uri = String(value || "").trim();
+    const lower = uri.toLowerCase();
+    if (!lower.startsWith("image://qsimage/") && !lower.startsWith("data:image/"))
+      return false;
+    if (uri.indexOf("..") >= 0 || uri.indexOf("\u0000") >= 0)
+      return false;
+    if (uri.indexOf("%") >= 0) {
+      try {
+        if (decodeURIComponent(uri).indexOf("..") >= 0)
+          return false;
+      } catch (e) {
+        return false;
+      }
+    }
+    return true;
   }
 
-  // Copy a temporary file to the cache directory
-  function copyTempFileToCache(sourcePath, destPath, cacheKey) {
-    const srcEsc = sourcePath.replace(/'/g, "'\\''");
-    const dstEsc = destPath.replace(/'/g, "'\\''");
+  function normalizeLocalImagePath(value) {
+    let path = String(value || "").trim();
+    if (path === "" || path.length > 4096)
+      return "";
+    if (path.toLowerCase().startsWith("file://"))
+      path = path.substring(7);
+    else if (path.indexOf("://") >= 0)
+      return "";
+    if (path.indexOf("%") >= 0) {
+      try {
+        path = decodeURIComponent(path);
+      } catch (e) {
+        return "";
+      }
+    }
+    if (!path.startsWith("/") || path.indexOf("\u0000") >= 0 || path.indexOf("\\") >= 0 || path.indexOf("\n") >= 0 || path.indexOf("\r") >= 0)
+      return "";
+    const parts = path.split("/");
+    for (let i = 1; i < parts.length; i++) {
+      if (parts[i] === "" || parts[i] === "." || parts[i] === "..")
+        return "";
+    }
+    return path;
+  }
 
-    const processString = `
+  function isUnderDirectory(filePath, directory) {
+    let dir = String(directory || "");
+    if (dir !== "" && !dir.endsWith("/"))
+      dir += "/";
+    return dir !== "" && filePath.startsWith(dir) && filePath.length > dir.length;
+  }
+
+  // Check if a path is a normalized temporary file that may be copied to cache
+  function isTemporaryPath(path) {
+    return path.length > 5 && path.startsWith("/tmp/") && path.indexOf("..") < 0;
+  }
+
+  function processStringForArgv(argv) {
+    return `
       import QtQuick
       import Quickshell.Io
       Process {
-        command: ["cp", "--", "${srcEsc}", "${dstEsc}"]
+        command: ${JSON.stringify(argv)}
         stdout: StdioCollector {}
         stderr: StdioCollector {}
       }
     `;
+  }
 
+  function cacheTemporaryFile(sourcePath, destPath, cacheKey) {
+    // Reject symlinks and paths that resolve outside /tmp.
+    queueUtilityProcess({
+      name: "ValidateTempPath_" + cacheKey,
+      processString: processStringForArgv(["realpath", "-e", "--", sourcePath]),
+      onComplete: function (exitCode, proc) {
+        const canonical = exitCode === 0 ? String(proc.stdout.text || "").trim() : "";
+        if (canonical === "" || canonical !== sourcePath || !isTemporaryPath(canonical)) {
+          Logger.w("ImageCache", "Rejected temporary image path:", sourcePath);
+          notifyCallbacks(cacheKey, "", false);
+          return;
+        }
+        queueUtilityProcess({
+          name: "ValidateTempFile_" + cacheKey,
+          processString: processStringForArgv(["test", "-f", canonical]),
+          onComplete: function (fileExitCode) {
+            if (fileExitCode !== 0) {
+              Logger.w("ImageCache", "Temporary image is not a regular file:", sourcePath);
+              notifyCallbacks(cacheKey, "", false);
+              return;
+            }
+            copyTempFileToCache(canonical, destPath, cacheKey);
+          },
+          onError: function () {
+            notifyCallbacks(cacheKey, "", false);
+          }
+        });
+      },
+      onError: function () {
+        Logger.e("ImageCache", "Error validating temp image path:", sourcePath);
+        notifyCallbacks(cacheKey, "", false);
+      }
+    });
+  }
+
+  // Copy a temporary file to the cache directory
+  function copyTempFileToCache(sourcePath, destPath, cacheKey) {
     queueUtilityProcess({
                           name: "CopyTempFile_" + cacheKey,
-                          processString: processString,
+                          processString: processStringForArgv(["cp", "--", sourcePath, destPath]),
                           onComplete: function (exitCode) {
                             if (exitCode === 0) {
                               Logger.d("ImageCache", "Temp file cached:", destPath);
@@ -274,11 +375,9 @@ Singleton {
     return Checksum.sha256(keyString);
   }
 
-  function generateNotificationKey(imageUri, appName, summary) {
-    if (imageUri.startsWith("image://qsimage/")) {
-      return Checksum.sha256(appName + "|" + summary);
-    }
-    return Checksum.sha256(imageUri);
+  function generateNotificationKey(imageUri, requestId) {
+    // Provider handles restart at 1 and apps can reuse a temporary path.
+    return Checksum.sha256(requestId + ":" + imageUri);
   }
 
   // -------------------------------------------------
@@ -632,16 +731,7 @@ Singleton {
   }
 
   function getMtime(filePath, callback) {
-    const pathEsc = filePath.replace(/'/g, "'\\''");
-    const processString = `
-      import QtQuick
-      import Quickshell.Io
-      Process {
-        command: ["stat", "-c", "%Y", "${pathEsc}"]
-        stdout: StdioCollector {}
-        stderr: StdioCollector {}
-      }
-    `;
+    const processString = processStringForArgv(["stat", "-c", "%Y", filePath]);
 
     queueUtilityProcess({
                           name: "MtimeProcess",
@@ -657,16 +747,7 @@ Singleton {
   }
 
   function checkFileExists(filePath, callback) {
-    const pathEsc = filePath.replace(/'/g, "'\\''");
-    const processString = `
-      import QtQuick
-      import Quickshell.Io
-      Process {
-        command: ["test", "-f", "${pathEsc}"]
-        stdout: StdioCollector {}
-        stderr: StdioCollector {}
-      }
-    `;
+    const processString = processStringForArgv(["test", "-f", filePath]);
 
     queueUtilityProcess({
                           name: "FileExistsProcess",
@@ -681,16 +762,7 @@ Singleton {
   }
 
   function getImageDimensions(filePath, callback) {
-    const pathEsc = filePath.replace(/'/g, "'\\''");
-    const processString = `
-      import QtQuick
-      import Quickshell.Io
-      Process {
-        command: ["identify", "-ping", "-format", "%w %h", "${pathEsc}[0]"]
-        stdout: StdioCollector {}
-        stderr: StdioCollector {}
-      }
-    `;
+    const processString = processStringForArgv(["identify", "-ping", "-format", "%w %h", filePath + "[0]"]);
 
     queueUtilityProcess({
                           name: "IdentifyProcess",

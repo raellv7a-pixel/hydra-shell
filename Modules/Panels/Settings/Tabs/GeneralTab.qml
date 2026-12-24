@@ -8,37 +8,25 @@ import qs.Widgets
 NSettingsGroupPage {
   id: root
   property ShellScreen screen: null
-  signal wallpaperRequested
-  signal colorsRequested
+  signal wallpaperRequested()
+  signal colorsRequested()
+  signal interfaceRequested()
   pageKey: "general"
-  header: Component {
-    GeneralOverview {
-      screen: root.screen
-      onWallpaperRequested: root.wallpaperRequested()
-      onColorsRequested: root.colorsRequested()
-    }
-  }
   groups: [
     {
       key: "basics",
       labelKey: "panels.general.tab-basics",
       icon: "settings",
       content: basicsContent
-    },
-    {
-      key: "keybinds",
-      labelKey: "panels.general.tab-keybinds",
-      icon: "keyboard",
-      content: keybindsContent
     }
   ]
 
   Component {
     id: basicsContent
-    BasicsSubTab {}
-  }
-  Component {
-    id: keybindsContent
-    KeybindsSubTab {}
+    BasicsSubTab {
+      onWallpaperRequested: root.wallpaperRequested()
+      onColorsRequested: root.colorsRequested()
+      onInterfaceRequested: root.interfaceRequested()
+    }
   }
 }

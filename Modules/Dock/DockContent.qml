@@ -268,13 +268,10 @@ Item {
               height: dockRoot.iconSize
               anchors.centerIn: parent
 
-              scale: launcherMouseArea.containsMouse ? 1.15 : 1.0
-              Behavior on scale {
-                NumberAnimation {
-                  duration: Style.animationNormal
-                  easing.type: Easing.OutBack
-                  easing.overshoot: 1.2
-                }
+              transform: NMotionScale {
+                surface: launcherIconContainer
+                targetScale: launcherMouseArea.containsMouse ? 1.15 : 1
+                classicOvershoot: 1.2
               }
 
               NIcon {
@@ -506,14 +503,6 @@ Item {
               Drag.keys: ["dock-app"]
 
               z: (dockRoot.dragSourceIndex === index) ? 1000 : ((dragging ? 1000 : 0))
-              scale: dragging ? 1.1 : (appButton.hovered ? 1.15 : 1.0)
-              Behavior on scale {
-                NumberAnimation {
-                  duration: Style.animationNormal
-                  easing.type: Easing.OutBack
-                  easing.overshoot: 1.2
-                }
-              }
 
               // Visual shifting logic
               readonly property bool isDragged: dockRoot.dragSourceIndex === index
@@ -538,23 +527,30 @@ Item {
                 }
               }
 
-              transform: Translate {
-                x: !dockRoot.isVertical ? iconContainer.shiftOffset : 0
-                y: dockRoot.isVertical ? iconContainer.shiftOffset : 0
+              transform: [
+                NMotionScale {
+                  surface: iconContainer
+                  targetScale: iconContainer.dragging ? 1.1 : (appButton.hovered ? 1.15 : 1)
+                  classicOvershoot: 1.2
+                },
+                Translate {
+                  x: !dockRoot.isVertical ? iconContainer.shiftOffset : 0
+                  y: dockRoot.isVertical ? iconContainer.shiftOffset : 0
 
-                Behavior on x {
-                  NumberAnimation {
-                    duration: Style.animationFast
-                    easing.type: Easing.OutQuad
+                  Behavior on x {
+                    NumberAnimation {
+                      duration: Style.animationFast
+                      easing.type: Easing.OutQuad
+                    }
+                  }
+                  Behavior on y {
+                    NumberAnimation {
+                      duration: Style.animationFast
+                      easing.type: Easing.OutQuad
+                    }
                   }
                 }
-                Behavior on y {
-                  NumberAnimation {
-                    duration: Style.animationFast
-                    easing.type: Easing.OutQuad
-                  }
-                }
-              }
+              ]
 
               IconImage {
                 id: appIcon

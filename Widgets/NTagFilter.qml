@@ -10,6 +10,7 @@ NCollapsible {
   // Public API
   property var tags: []  // Array of tag strings
   property string selectedTag: ""
+  property bool luminous: Luminous.inSettings(root)
   property alias label: root.label
   property alias description: root.description
   property alias expanded: root.expanded
@@ -35,6 +36,8 @@ NCollapsible {
 
       delegate: NButton {
         text: root.formatTag(modelData)
+        luminous: root.luminous
+        icon: root.luminous && root.selectedTag === modelData ? "check" : ""
         backgroundColor: root.selectedTag === modelData ? HydraColor.mPrimary : HydraColor.mSurfaceVariant
         textColor: root.selectedTag === modelData ? HydraColor.mOnPrimary : HydraColor.mOnSurfaceVariant
         onClicked: root.selectedTag = modelData

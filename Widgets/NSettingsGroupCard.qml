@@ -58,10 +58,11 @@ ColumnLayout {
           anchors.topMargin: Style.marginM
           anchors.bottomMargin: Style.marginM
           spacing: Style.marginM
-          NColorIcon {
+          NSettingsIcon {
             icon: root.icon
             size: Math.round(Style.baseWidgetSize * Style.uiScaleRatio * 0.8)
-            Accessible.ignored: true
+            pointSize: Style.fontSizeL
+            color: HydraColor.mPrimary
           }
           ColumnLayout {
             Layout.fillWidth: true

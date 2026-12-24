@@ -86,9 +86,19 @@ while IFS= read -r -d '' source_path; do
 done < <(git -C "$LAB_DIR" ls-files -z --cached --others --exclude-standard -- '*.qml' '*.js')
 
 # Native type metadata is generated against the installed Qt before preview.
-[[ -f "$LAB_DIR/Native/Input/hydrainput.qmltypes" ]] || die "Build the native input bridge first: Scripts/dev/build-native.sh"
-mkdir -p "$qml_import_root/qs/Native/Input"
-cp "$LAB_DIR/Native/Input/qmldir" "$LAB_DIR/Native/Input/hydrainput.qmltypes" "$qml_import_root/qs/Native/Input/"
+for module in Input Spectrum; do
+  module_dir="$LAB_DIR/Native/$module"
+  [[ -f "$module_dir/qmldir" ]] ||
+    die "Missing Native/$module/qmldir; build the native modules first: Scripts/dev/build-native.sh"
+  qmltypes=()
+  for candidate in "$module_dir"/*.qmltypes; do
+    [[ -f "$candidate" ]] && qmltypes+=("$candidate")
+  done
+  ((${#qmltypes[@]})) ||
+    die "Missing Native/$module/*.qmltypes; build the native modules first: Scripts/dev/build-native.sh"
+  mkdir -p "$qml_import_root/qs/Native/$module"
+  cp -- "$module_dir/qmldir" "${qmltypes[@]}" "$qml_import_root/qs/Native/$module/"
+done
 
 lint_paths=()
 for qml_path in "${changed_qml[@]}"; do

@@ -723,7 +723,11 @@ ColumnLayout {
             { key: "0", name: I18n.tr("setup.hydra.displays.orient-normal") },
             { key: "1", name: I18n.tr("setup.hydra.displays.orient-90") },
             { key: "2", name: I18n.tr("setup.hydra.displays.orient-180") },
-            { key: "3", name: I18n.tr("setup.hydra.displays.orient-270") }
+            { key: "3", name: I18n.tr("setup.hydra.displays.orient-270") },
+            { key: "4", name: I18n.tr("panels.umbriel.output-studio.rotation-flipped") },
+            { key: "5", name: I18n.tr("panels.umbriel.output-studio.rotation-flipped-90") },
+            { key: "6", name: I18n.tr("panels.umbriel.output-studio.rotation-flipped-180") },
+            { key: "7", name: I18n.tr("panels.umbriel.output-studio.rotation-flipped-270") }
           ]
           onSelected: key => {
             if (root.selectedOutput) {

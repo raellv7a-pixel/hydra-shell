@@ -23,7 +23,44 @@ Item {
       launcher.refreshAppPanelActions();
   }
   readonly property bool shellyAvailable: PackageManagerService.available
-  readonly property string shellyError: PackageManagerService.lastError || PackageManagerService.scanError
+  // Scan/bootstrap failures are background metadata and never belong to a
+  // particular app's action panel. Operation errors are scoped by appId.
+  readonly property string shellyError: PackageManagerService.lastError || ""
+
+  function operationErrorFor(item) {
+    const error = PackageManagerService.lastError || "";
+    if (!item || error === "")
+      return "";
+    const errorApp = PackageManagerService.lastErrorAppId || "";
+    if (errorApp === "")
+      return "";
+    const identity = item.appId || getAppKey(item.appData || item);
+    return normalizeAppId(errorApp) === normalizeAppId(identity) ? error : "";
+  }
+
+  function isItemPinned(item) {
+    return !!item && isAppPinned(item.appData || item);
+  }
+
+  function canPinItem(item) {
+    return !!item && !!item.appId && !!appForAppId(item.appId);
+  }
+
+  function togglePinItem(item) {
+    if (!item)
+      return false;
+    if (!item.appId)
+      return false;
+    togglePin(item.appId);
+    return true;
+  }
+
+  function appForAppId(appId) {
+    const identity = normalizeAppId(String(appId || ""));
+    if (identity === "")
+      return null;
+    return entries.find(app => normalizeAppId(getAppKey(app)) === identity) || null;
+  }
   readonly property var availableUpdates: LauncherPackage.indexRecords(PackageManagerService.updateRecords)
   readonly property var appImagePackages: LauncherPackage.indexRecords(PackageManagerService.installedPackages.appimages)
   // The privileged work runs in PackageManagerService so it survives the
@@ -729,7 +766,7 @@ Item {
     const app = item.appData || item;
     const packageInfo = operation === "update" ? getUpdateForApp(app) : getPackageForApp(app);
     if (!packageInfo) {
-      PackageManagerService.reject(I18n.tr("launcher.app-actions.package-unverified"));
+      PackageManagerService.reject(I18n.tr("launcher.app-actions.package-unverified"), item.appId || getAppKey(app));
       return;
     }
 

@@ -1,0 +1,14 @@
+# Hydra multicolor gradient border — vertical flow (top to bottom).
+# Include this file, then select [effects] border = "hydra-gradient-vertical".
+[effects.preset.hydra-gradient-vertical]
+kind = "border"
+shader = "shader.glsl"
+palette = true
+padding = 24
+speed = 1.0
+animated = true
+
+[effects.preset.hydra-gradient-vertical.light]
+spread = 48
+intensity = 1.0
+threshold = 0.45

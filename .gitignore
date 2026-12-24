@@ -37,5 +37,6 @@ patch_*.py
 .beads/proxieddb/
 *.gate.lock*
 
-# Generated native QML bridge (rebuild against the installed Qt ABI).
+# Generated native QML bridges (rebuild against the installed Qt ABI).
 /Native/Input/
+/Native/Spectrum/

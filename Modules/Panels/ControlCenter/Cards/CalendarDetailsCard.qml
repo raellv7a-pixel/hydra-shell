@@ -25,16 +25,20 @@ DashboardCard {
         icon: "chevron-left"
         baseSize: Math.round(30 * panelRoot.panelUnit)
         tooltipText: panelRoot.tr("back")
+        tooltipDirection: "top"
         onClicked: panelRoot.activeDetailView = ""
       }
 
       NText {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         text: panelRoot.tr("calendar")
         pointSize: Style.fontSizeXL
         font.weight: Style.fontWeightSemiBold
         color: HydraColor.mOnSurface
-        elide: Text.ElideRight
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+        Accessible.role: Accessible.Heading
       }
 
       NText {

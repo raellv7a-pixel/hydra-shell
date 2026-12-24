@@ -31,10 +31,10 @@ there; the CLI needs no server and is the first choice.
 
 Auto-generated from the Prowl index, refreshed on each `overview`/`init`. Prefer retrieving from Prowl (and reading the cited files) over grepping or relying on training memory; this is the current shape of the repo.
 
-- size: 901 files, 86613 symbols, 6013 edges (resolved 4495, external deps 460, unresolved 1058)
-- languages: qml:619 json:80 python:64 bash:36 markdown:30 javascript:29 css:13 toml:11
-- subsystems: Modules/Panels(305,qml) · Widgets(64,qml) · Modules/Bar(45,qml) · Commons/Migrations(28,qml) · Services/UI(22,qml) · Modules/ScreenToolkit(21,qml) · Services/System(15,qml) · Modules/MainScreen(14,qml)
-- entrypoints: shell.qml · Modules/Cards/MediaCard.qml · Modules/Panels/Settings/Bar/WidgetSettings/CustomButtonSettings.qml · Modules/Panels/SessionMenu/SessionMenu.qml · Modules/Panels/Wallpaper/WallhavenSettingsPopup.qml · Modules/Panels/Settings/Bar/WidgetSettings/ClockSettings.qml · Modules/Panels/Settings/DesktopWidgets/WidgetSettings/ClockSettings.qml · Modules/ScreenToolkit/Panel.qml · (+73 more)
+- size: 1263 files, 109864 symbols, 8306 edges (resolved 6102, external deps 891, unresolved 1313)
+- languages: qml:818 python:101 markdown:87 json:84 javascript:81 bash:39 toml:20 css:13
+- subsystems: Modules/Panels(479,qml) · Widgets(75,qml) · Modules/Bar(45,qml) · Commons/Migrations(28,qml) · Services/UI(23,qml) · Modules/ScreenToolkit(21,qml) · Modules/MainScreen(16,qml) · Services/System(15,qml)
+- entrypoints: shell.qml · Modules/Panels/Wallpaper/Components/WallpaperPanelHeader.qml · Modules/Cards/MediaCard.qml · Modules/Panels/Settings/Bar/WidgetSettings/CustomButtonSettings.qml · Modules/Panels/SessionMenu/SessionMenu.qml · Modules/Panels/Wallpaper/WallhavenSettingsPopup.qml · Modules/Panels/Wallpaper/Components/WallpaperPreviewPane.qml · Modules/Panels/Settings/Bar/WidgetSettings/ClockSettings.qml · (+75 more)
 - central files (most depended-on): Commons/Settings.qml · Commons/Logger.qml · Commons/HydraColor.qml · Commons/Style.qml · Commons/I18n.qml
 - read these guides first: README.md · AGENTS.md · docs/AI_DEVELOPMENT.md · docs/UI_DESIGN.md
 
@@ -58,8 +58,12 @@ Depth on demand: `prowl find|def|outline|references <name>`, `search <text>`, `c
 
 For any user-visible surface, panel, settings, dialog, widget, or layout work:
 
+Read [Luminous UI](docs/LUMINOUS_UI.md) before planning. Use its Settings references, component selection and acceptance checklist for every new or edited Shell surface. Do not opt unrelated panels into Settings behavior.
+
 1. **Mandatory core guidance:** Read `docs/UI_DESIGN.md` (authoritative design policy) and load `.agents/skills/hydra-ui-design` (operational rules, real tokens, component catalog, and panel contracts).
 2. **Supporting design reference:** Consult `.agents/skills/material-3` for Material Design 3 semantic color roles, container hierarchy, and tonal principles (reference only; do not import Jetpack Compose or Kotlin implementations). Consult `.agents/skills/qt-ui-design` for display ergonomics and perceptual design principles.
 3. **Technical implementation:** Consult `.agents/skills/qt-qml` for QML coding best practices, binding efficiency, and Loader lifecycle. Hydra's verified architecture and Quickshell components always take precedence over generic Qt advice.
 
-See `docs/AI_DEVELOPMENT.md` for operational commands and recovery details.
+4. **Review:** Use `.agents/skills/qt-qml-review/SKILL.md` for QML review and `.agents/skills/impeccable/SKILL.md` for hierarchy, usability and polish. Preserve Hydra's native components and visual identity.
+
+All harnesses share `.agents/skills/`. If discovery is unavailable, read the relevant `SKILL.md` directly. See `docs/AI_DEVELOPMENT.md` for the skill guide, official links, operational commands and recovery details.

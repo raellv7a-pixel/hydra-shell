@@ -2,12 +2,33 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Commons
+import qs.Services.Compositor
 import qs.Widgets
 
 ColumnLayout {
   id: root
   spacing: Style.marginL
   width: parent.width
+
+  Component.onCompleted: {
+    if (typeof CompositorService !== "undefined" && CompositorService.isUmbriel && typeof ShortcutStudioStore !== "undefined" && !ShortcutStudioStore.loaded && !ShortcutStudioStore.busy)
+      ShortcutStudioStore.refresh();
+  }
+
+  function _assign(name, keybinds) {
+    if (!keybinds || keybinds.length === undefined)
+      return;
+    const next = [];
+    for (let i = 0; i < keybinds.length && next.length < 2; ++i) {
+      const value = keybinds[i];
+      const chord = value === undefined || value === null ? "" : String(value).trim();
+      if (chord !== "" && next.indexOf(chord) === -1)
+        next.push(chord);
+    }
+    if (next.length === 0)
+      return;
+    Settings.data.general.keybinds[name] = next;
+  }
 
   // Keybinds section
   NLabel {
@@ -25,7 +46,7 @@ ColumnLayout {
       currentKeybinds: Settings.data.general.keybinds.keyUp
       defaultKeybind: "Up"
       settingsPath: "general.keybinds.keyUp"
-      onKeybindsChanged: newKeybinds => Settings.data.general.keybinds.keyUp = newKeybinds
+      onKeybindsChanged: newKeybinds => root._assign("keyUp", newKeybinds)
     }
 
     NKeybindRecorder {
@@ -34,7 +55,7 @@ ColumnLayout {
       currentKeybinds: Settings.data.general.keybinds.keyDown
       defaultKeybind: "Down"
       settingsPath: "general.keybinds.keyDown"
-      onKeybindsChanged: newKeybinds => Settings.data.general.keybinds.keyDown = newKeybinds
+      onKeybindsChanged: newKeybinds => root._assign("keyDown", newKeybinds)
     }
 
     NKeybindRecorder {
@@ -43,7 +64,7 @@ ColumnLayout {
       currentKeybinds: Settings.data.general.keybinds.keyLeft
       defaultKeybind: "Left"
       settingsPath: "general.keybinds.keyLeft"
-      onKeybindsChanged: newKeybinds => Settings.data.general.keybinds.keyLeft = newKeybinds
+      onKeybindsChanged: newKeybinds => root._assign("keyLeft", newKeybinds)
     }
 
     NKeybindRecorder {
@@ -52,7 +73,7 @@ ColumnLayout {
       currentKeybinds: Settings.data.general.keybinds.keyRight
       defaultKeybind: "Right"
       settingsPath: "general.keybinds.keyRight"
-      onKeybindsChanged: newKeybinds => Settings.data.general.keybinds.keyRight = newKeybinds
+      onKeybindsChanged: newKeybinds => root._assign("keyRight", newKeybinds)
     }
   }
   NSettingsSection {
@@ -64,7 +85,7 @@ ColumnLayout {
       currentKeybinds: Settings.data.general.keybinds.keyEnter
       defaultKeybind: "Return"
       settingsPath: "general.keybinds.keyEnter"
-      onKeybindsChanged: newKeybinds => Settings.data.general.keybinds.keyEnter = newKeybinds
+      onKeybindsChanged: newKeybinds => root._assign("keyEnter", newKeybinds)
     }
 
     NKeybindRecorder {
@@ -73,7 +94,7 @@ ColumnLayout {
       currentKeybinds: Settings.data.general.keybinds.keyEscape
       defaultKeybind: "Esc"
       settingsPath: "general.keybinds.keyEscape"
-      onKeybindsChanged: newKeybinds => Settings.data.general.keybinds.keyEscape = newKeybinds
+      onKeybindsChanged: newKeybinds => root._assign("keyEscape", newKeybinds)
     }
 
     NKeybindRecorder {
@@ -82,7 +103,7 @@ ColumnLayout {
       currentKeybinds: Settings.data.general.keybinds.keyRemove
       defaultKeybind: "Del"
       settingsPath: "general.keybinds.keyRemove"
-      onKeybindsChanged: newKeybinds => Settings.data.general.keybinds.keyRemove = newKeybinds
+      onKeybindsChanged: newKeybinds => root._assign("keyRemove", newKeybinds)
     }
   }
 }

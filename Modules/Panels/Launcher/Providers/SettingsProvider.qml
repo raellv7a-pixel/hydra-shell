@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import qs.Services.UI
+import "../../../../Helpers/SettingsNavigation.js" as SettingsNavigation
 
 Item {
   id: root
@@ -59,6 +60,10 @@ Item {
         return [];
     }
 
+    const translate = key => I18n.tr(key);
+    const isVisible = entry => SettingsSearchService.isEntryVisible(entry);
+    const pages = SettingsNavigation.pagesFromEntries(SettingsSearchService.searchIndex, translate, isVisible);
+
     // Build searchable items with resolved translations, filtering out invisible entries
     let items = [];
     for (let j = 0; j < SettingsSearchService.searchIndex.length; j++) {
@@ -71,40 +76,53 @@ Item {
                    "widget": entry.widget,
                    "tab": entry.tab,
                    "tabLabel": entry.tabLabel,
+                   "group": entry.group,
                    "subTab": entry.subTab,
                    "subTabLabel": entry.subTabLabel || null,
+                   "sectionLabel": entry.sectionLabel || "",
                    "label": I18n.tr(entry.labelKey),
                    "description": entry.descriptionKey ? I18n.tr(entry.descriptionKey) : "",
-                   "subTabName": entry.subTabLabel ? I18n.tr(entry.subTabLabel) : ""
+                   "subTabName": entry.subTabLabel ? I18n.tr(entry.subTabLabel) : "",
+                   "pageName": I18n.tr(entry.tabLabel)
                  });
     }
 
     const results = FuzzySort.go(trimmed, items, {
-                                   "keys": ["label", "subTabName", "description"],
+                                   "keys": ["label", "subTabName", "pageName", "description"],
                                    "limit": 10,
                                    "scoreFn": function (r) {
                                      const labelScore = r[0].score;
                                      const subTabScore = r[1].score * 1.5;
-                                     const descScore = r[2].score;
-                                     return Math.max(labelScore, subTabScore, descScore);
+                                     const pageScore = r[2].score * 1.25;
+                                     const descScore = r[3].score;
+                                     return Math.max(labelScore, subTabScore, pageScore, descScore);
                                    }
                                  });
 
-    let launcherItems = [];
+    let extracted = [];
+    const fuzzyScores = new Map();
     for (let i = 0; i < results.length; i++) {
-      const entry = results[i].obj;
-      const score = results[i].score;
-      const tabName = I18n.tr(entry.tabLabel);
-      const subTabName = entry.subTabName || "";
-      const breadcrumb = subTabName ? (tabName + " › " + subTabName) : tabName;
+      extracted.push(results[i].obj);
+      fuzzyScores.set(results[i].obj, results[i].score);
+    }
+    const exactLabel = SettingsNavigation.exactLabelEntry(trimmed, items, translate);
+    const ranked = SettingsNavigation.prependExactMatches(trimmed, pages, items, extracted, translate);
+
+    let launcherItems = [];
+    for (let i = 0; i < ranked.length; i++) {
+      const entry = ranked[i];
+      const label = entry.label || translate(entry.labelKey);
+      const breadcrumb = SettingsNavigation.searchResultPath(entry, pages, translate);
+      const fuzzyScore = fuzzyScores.has(entry) ? fuzzyScores.get(entry) : 0;
+      const score = entry.pageMatch ? 1.5 - 2 : (entry === exactLabel ? 1.25 - 2 : fuzzyScore - 2);
 
       launcherItems.push({
-                           "name": entry.label,
+                           "name": label,
                            "description": breadcrumb,
                            "icon": iconMode === "tabler" ? "settings" : "preferences-system",
                            "isTablerIcon": true,
                            "isImage": false,
-                           "_score": score - 2,
+                           "_score": score,
                            "provider": root,
                            "onActivate": createActivateHandler(entry)
                          });
@@ -123,7 +141,14 @@ Item {
       var label = I18n.tr(entry.labelKey);
       var tabName = I18n.tr(entry.tabLabel);
       var subTabName = entry.subTabLabel ? I18n.tr(entry.subTabLabel) : "";
-      var breadcrumb = subTabName ? (tabName + " › " + subTabName) : tabName;
+      var sectionName = entry.sectionLabel ? I18n.tr(entry.sectionLabel) : "";
+      var pathParts = [];
+      if (sectionName)
+        pathParts.push(sectionName);
+      pathParts.push(tabName);
+      if (subTabName)
+        pathParts.push(subTabName);
+      var breadcrumb = pathParts.join(" › ");
 
       launcherItems.push({
                            "name": label,
@@ -133,15 +158,7 @@ Item {
                            "isImage": false,
                            "_score": 0,
                            "provider": root,
-                           "onActivate": createActivateHandler({
-                                                                 "labelKey": entry.labelKey,
-                                                                 "descriptionKey": entry.descriptionKey,
-                                                                 "widget": entry.widget,
-                                                                 "tab": entry.tab,
-                                                                 "tabLabel": entry.tabLabel,
-                                                                 "subTab": entry.subTab,
-                                                                 "subTabLabel": entry.subTabLabel || null
-                                                               })
+                           "onActivate": createActivateHandler(entry)
                          });
     }
 

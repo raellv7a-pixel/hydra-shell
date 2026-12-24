@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Commons
 import qs.Services.Location
+import qs.Services.System
 import qs.Services.UI
 import qs.Widgets
 
@@ -12,8 +13,40 @@ ColumnLayout {
   Layout.fillWidth: true
 
   property var timeOptions
-
   signal checkWlsunset
+
+  NText {
+    Layout.fillWidth: true
+    text: I18n.tr("panels.display.night-light-guide-description")
+    pointSize: Style.fontSizeS
+    color: HydraColor.mOnSurfaceVariant
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
+  }
+
+  RowLayout {
+    Layout.fillWidth: true
+    Layout.minimumWidth: 0
+    visible: !ProgramCheckerService.wlsunsetAvailable
+    spacing: Style.marginS
+
+    NIcon {
+      Layout.alignment: Qt.AlignTop
+      icon: "alert-triangle"
+      pointSize: Style.fontSizeS
+      color: HydraColor.mTertiary
+    }
+
+    NText {
+      Layout.fillWidth: true
+      text: I18n.tr("panels.display.night-light-unavailable")
+      pointSize: Style.fontSizeS
+      color: HydraColor.mTertiary
+      wrapMode: Text.WordWrap
+      elide: Text.ElideNone
+      Accessible.role: Accessible.AlertMessage
+    }
+  }
 
   NToggle {
     label: I18n.tr("panels.display.night-light-enable-label")
@@ -37,8 +70,19 @@ ColumnLayout {
     Layout.fillWidth: true
 
     NSettingsSection {
-      title: I18n.tr("common.night-light")
-      icon: "sun-moon"
+      title: I18n.tr("panels.display.night-light-temperature-label")
+      description: I18n.tr("panels.display.night-light-temperature-description")
+      icon: "sun"
+
+      NText {
+        Layout.fillWidth: true
+        text: I18n.tr("panels.display.night-light-temp-guide")
+        pointSize: Style.fontSizeXS
+        color: HydraColor.mOnSurfaceVariant
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+      }
+
       NLabel {
         label: I18n.tr("panels.display.night-light-temperature-night")
         description: I18n.tr("panels.display.night-light-temperature-night-description")

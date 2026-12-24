@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.Commons
 import qs.Modules.MainScreen
+import qs.Services.Compositor
 import qs.Services.Hydra
 import qs.Services.UI
 import qs.Widgets
@@ -75,8 +76,11 @@ SmartPanel {
         selectedMaterialSpec = "2025";
         selectedTelemetry = false;
       }
-      if (!root.telemetryOnlyMode)
+      if (!root.telemetryOnlyMode) {
+        if (CompositorService.isUmbriel)
+          ShortcutStudioStore.init();
         themeSession.begin();
+      }
       forceActiveFocus();
     }
 
@@ -129,7 +133,7 @@ SmartPanel {
       finishState = "saving";
       Settings.data.general.telemetryEnabled = selectedTelemetry;
       if (!root.telemetryOnlyMode) {
-        Settings.data.general.umbrielKeybindIntegration = selectedRecommended && !controlsStep.externallyOwned ? "recommended" : "preserve";
+        Settings.data.general.umbrielKeybindIntegration = !selectedRecommended && initialIntegration === "recommended" ? "recommended" : "preserve";
         Settings.data.onboardingVersion = Math.max(Settings.data.onboardingVersion, Settings.currentOnboardingVersion);
       }
       Settings.saveImmediate();

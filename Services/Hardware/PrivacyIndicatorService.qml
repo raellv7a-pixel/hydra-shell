@@ -18,6 +18,7 @@ Singleton {
   readonly property var microphoneState: computeMicrophoneState(pipewireNodes, pipewireLinks)
   readonly property var cameraPipewireState: computeCameraPipewireState(pipewireNodes, pipewireLinks)
   readonly property var screenShareState: computeScreenShareState(pipewireNodes, pipewireLinks)
+  readonly property bool umbrielScreenNodePresent: hasUmbrielScreenNode(pipewireNodes)
   readonly property var trackedPipewireObjects: collectTrackedObjects(pipewireNodes, pipewireLinks)
 
   property var directCameraApps: []
@@ -280,6 +281,29 @@ Singleton {
     const identity = [properties["media.name"], properties["node.name"], node.name, node.nickname, node.description].filter(value => value !== undefined && value !== null).join(" ").toLowerCase();
 
     return /(^|[ ._/-])(xdph-streaming|screencast|screen[- ]?cast|screen[- ]?capture|desktop[- ]?capture|monitor[- ]?capture|window[- ]?capture|game[- ]?capture|wayland[- ]?capture|gsr-default)([ ._/-]|$)/.test(identity);
+  }
+
+  function isUmbrielScreenCaptureNode(node) {
+    if (!node || !node.properties)
+      return false;
+
+    const properties = node.properties;
+    if (String(properties["media.class"] || "") !== "Video/Source")
+      return false;
+
+    const nodeName = String(properties["node.name"] || node.name || "");
+    if (nodeName !== "umbriel-screen-capture")
+      return false;
+
+    return String(properties["media.role"] || "").toLowerCase() === "screen";
+  }
+
+  function hasUmbrielScreenNode(nodes) {
+    for (var i = 0; i < nodes.length; i++) {
+      if (isUmbrielScreenCaptureNode(nodes[i]))
+        return true;
+    }
+    return false;
   }
 
   function computeScreenShareState(nodes, links) {

@@ -22,9 +22,9 @@ Variants {
 
       let shouldLoad = true;
       if (!Settings.data.general.allowPanelsOnScreenWithoutBar) {
-        // Check if bar is configured for this screen
-        var monitors = Settings.data.bar.monitors || [];
-        shouldLoad = monitors.length === 0 || monitors.includes(modelData?.name);
+        // Bar screens and routed panel targets both host panels here.
+        const screenName = modelData?.name || "";
+        shouldLoad = PanelService.visibleOnMonitors("bar", screenName) || PanelService.isRoutingTargetScreen(screenName);
       }
 
       if (shouldLoad) {
@@ -62,9 +62,7 @@ Variants {
         if (!parent.windowLoaded || !parent.shouldBeActive)
           return false;
 
-        // Check if bar is configured for this screen
-        var monitors = Settings.data.bar.monitors || [];
-        return monitors.length === 0 || monitors.includes(modelData?.name);
+        return PanelService.visibleOnMonitors("bar", modelData?.name || "");
       }
       asynchronous: false
 
@@ -88,9 +86,7 @@ Variants {
         if (Settings.getBarDisplayModeForScreen(modelData?.name) !== "auto_hide")
           return false;
 
-        // Check if bar is configured for this screen
-        var monitors = Settings.data.bar.monitors || [];
-        return monitors.length === 0 || monitors.includes(modelData?.name);
+        return PanelService.visibleOnMonitors("bar", modelData?.name || "");
       }
       asynchronous: false
 
@@ -115,9 +111,7 @@ Variants {
           if (!windowItem.windowLoaded || !windowItem.shouldBeActive)
             return false;
 
-          // Check if bar is configured for this screen
-          var monitors = Settings.data.bar.monitors || [];
-          return monitors.length === 0 || monitors.includes(windowItem.modelData?.name);
+          return PanelService.visibleOnMonitors("bar", windowItem.modelData?.name || "");
         }
         asynchronous: false
 
@@ -142,13 +136,12 @@ Variants {
           return true;
         }
 
-        // Normal bar-based condition
+        // Normal condition: bar screens plus routed single-panel targets.
         if (!parent.windowLoaded || !parent.shouldBeActive)
           return false;
 
-        // Check if bar is configured for this screen
-        var monitors = Settings.data.bar.monitors || [];
-        return monitors.length === 0 || monitors.includes(modelData?.name);
+        var screenName = modelData?.name || "";
+        return PanelService.visibleOnMonitors("bar", screenName) || PanelService.isRoutingTargetScreen(screenName);
       }
       asynchronous: false
 

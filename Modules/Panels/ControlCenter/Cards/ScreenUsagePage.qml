@@ -11,6 +11,13 @@ Flickable {
 
   readonly property var topApps: ScreenTimeService.topAppsToday
   readonly property int maxAppSeconds: ScreenTimeService.maxAppSecondsToday
+  readonly property bool loading: !ScreenTimeService.isLoaded
+  readonly property bool motionActive: {
+    const allowed = panelRoot && panelRoot.motionAllowed !== undefined
+      ? panelRoot.motionAllowed
+      : (Style.motionEnabled && !Style.minimalMotion && !HydraColor.isTransitioning);
+    return !!allowed && panelRoot && !panelRoot.dashboardPerformanceMode;
+  }
   contentWidth: width
   contentHeight: summaryColumn.implicitHeight + Style.marginM * 2
   flickableDirection: Flickable.VerticalFlick
@@ -30,6 +37,7 @@ Flickable {
       spacing: Style.marginS
 
       NIcon {
+        Layout.alignment: Qt.AlignTop
         icon: "device-desktop"
         pointSize: Style.fontSizeXL
         color: panelRoot.componentAccent("screenUsage")
@@ -42,23 +50,28 @@ Flickable {
 
         NText {
           Layout.fillWidth: true
+          Layout.minimumWidth: 0
           text: panelRoot.tr("screenUsage")
           color: panelRoot.componentText("screenUsage", true)
           font.weight: Style.fontWeightSemiBold
-          elide: Text.ElideRight
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+          Accessible.role: Accessible.Heading
         }
 
         NText {
           Layout.fillWidth: true
+          Layout.minimumWidth: 0
           text: panelRoot.tr("trackedToday")
           color: panelRoot.componentText("screenUsage", false)
           pointSize: Style.fontSizeXS
-          elide: Text.ElideRight
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
         }
       }
 
       NText {
-        text: ScreenTimeService.todayFormatted
+        text: screenUsagePage.loading ? "—" : ScreenTimeService.todayFormatted
         color: panelRoot.componentAccent("screenUsage")
         pointSize: Style.fontSizeL
         font.weight: Style.fontWeightBold
@@ -70,12 +83,42 @@ Flickable {
         baseSize: Math.round(28 * screenUsagePage.panelRoot.panelUnit)
         activeFocusOnTab: true
         tooltipText: screenUsagePage.panelRoot.tr("details")
+        tooltipDirection: "top"
         onClicked: screenUsagePage.panelRoot.activeDetailView = "screenUsage"
       }
     }
 
     DashboardCard {
       panelRoot: screenUsagePage.panelRoot
+      visible: screenUsagePage.loading
+      Layout.fillWidth: true
+      Layout.preferredHeight: Math.round(78 * panelRoot.panelUnit)
+      color: Style.materialFill(HydraColor.mSurfaceContainerHighest)
+      radius: Style.radiusS
+
+      RowLayout {
+        anchors.centerIn: parent
+        spacing: Style.marginS
+
+        NIcon {
+          icon: "hourglass-empty"
+          pointSize: Style.fontSizeL
+          color: HydraColor.mOnSurfaceVariant
+        }
+
+        NText {
+          text: screenUsagePage.panelRoot.tr("screenUsageLoading")
+          color: HydraColor.mOnSurfaceVariant
+          pointSize: Style.fontSizeS
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+        }
+      }
+    }
+
+    DashboardCard {
+      panelRoot: screenUsagePage.panelRoot
+      visible: !screenUsagePage.loading
       Layout.fillWidth: true
       Layout.preferredHeight: Math.round(78 * panelRoot.panelUnit)
       color: Style.materialFill(HydraColor.mSurfaceContainerHighest)
@@ -118,7 +161,7 @@ Flickable {
                 color: modelData.isToday ? panelRoot.componentAccent("screenUsage") : Qt.alpha(panelRoot.componentAccent("screenUsage"), 0.45)
 
                 Behavior on height {
-                  enabled: !screenUsagePage.panelRoot.dashboardPerformanceMode && Style.animationNormal > 0
+                  enabled: screenUsagePage.motionActive
                   NumberAnimation {
                     duration: Style.animationNormal
                     easing.type: Easing.OutCubic
@@ -134,7 +177,7 @@ Flickable {
               pointSize: Style.fontSizeXXS
               font.weight: modelData.isToday ? Style.fontWeightBold : Style.fontWeightRegular
               horizontalAlignment: Text.AlignHCenter
-              elide: Text.ElideRight
+              elide: Text.ElideNone
             }
           }
         }
@@ -151,11 +194,12 @@ Flickable {
         color: panelRoot.componentText("screenUsage", true)
         font.weight: Style.fontWeightSemiBold
         pointSize: Style.fontSizeS
-        elide: Text.ElideRight
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
       }
 
       Repeater {
-        model: screenUsagePage.topApps
+        model: screenUsagePage.loading ? [] : screenUsagePage.topApps
 
         ScreenUsageAppRow {
           required property var modelData
@@ -167,16 +211,17 @@ Flickable {
       }
 
       NText {
-        visible: screenUsagePage.topApps.length === 0
+        visible: screenUsagePage.loading || screenUsagePage.topApps.length === 0
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.preferredHeight: Math.round(80 * screenUsagePage.panelRoot.panelUnit)
-        text: panelRoot.tr("screenUsageEmpty")
+        text: screenUsagePage.loading ? panelRoot.tr("screenUsageLoading") : panelRoot.tr("screenUsageEmpty")
         color: HydraColor.mOnSurfaceVariant
         pointSize: Style.fontSizeS
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.WordWrap
+        elide: Text.ElideNone
       }
     }
   }

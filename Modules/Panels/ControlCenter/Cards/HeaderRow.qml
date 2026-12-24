@@ -15,17 +15,24 @@ RowLayout {
 
   NText {
     Layout.fillWidth: true
+    Layout.minimumWidth: 0
     text: title
     pointSize: Style.fontSizeXL
     font.weight: Style.fontWeightSemiBold
     color: panelRoot.componentText(styleKey, true)
-    elide: Text.ElideRight
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
+    Accessible.role: Accessible.Heading
   }
 
   NText {
+    Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
     text: subtitle
     pointSize: Style.fontSizeS
     font.weight: Style.fontWeightMedium
     color: panelRoot.componentText(styleKey, false)
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
+    horizontalAlignment: Text.AlignRight
   }
 }

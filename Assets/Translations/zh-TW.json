@@ -1359,7 +1359,7 @@
       "settings-enable-windows-search-description": "搜尋並聚焦作用中視窗。",
       "settings-enable-windows-search-label": "啟用視窗搜尋",
       "settings-grid-view-description": "將項目以方格排列而不是列表顯示",
-      "settings-icon-mode-description": "使用系統原生的圖示而不是自 Tabler 圖示包帶入",
+      "settings-icon-mode-description": "使用系統原生的圖示而不是自 Hugeicons 圖示包帶入",
       "settings-icon-mode-label": "使用原生圖示",
       "settings-ignore-mouse-input-description": "對啟動器停用滑鼠互動及滾輪捲動",
       "settings-ignore-mouse-input-label": "忽略滑鼠輸入",

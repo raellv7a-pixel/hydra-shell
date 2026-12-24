@@ -10,6 +10,7 @@ DashboardCard {
   styleRoot: true
   detailTransition: true
   detailTransitionDirection: "left"
+
   ColumnLayout {
     anchors.fill: parent
     anchors.margins: Style.marginL
@@ -21,11 +22,14 @@ DashboardCard {
 
       NText {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         text: panelRoot.tr("performance")
         pointSize: Style.fontSizeXL
         font.weight: Style.fontWeightSemiBold
         color: panelRoot.componentText("performance", true)
-        elide: Text.ElideRight
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+        Accessible.role: Accessible.Heading
       }
 
       SubmoduleButton {
@@ -43,10 +47,13 @@ DashboardCard {
         Layout.fillWidth: true
         labelText: panelRoot.tr("cpu")
         valueText: Math.round(SystemStatService.cpuUsage) + "%"
+        numericValue: SystemStatService.cpuUsage
+        numericSuffix: "%"
         detailText: Math.round(SystemStatService.cpuTemp) + "°C"
         iconName: "cpu"
         ratio: SystemStatService.cpuUsage / 100
         fillColor: SystemStatService.cpuColor
+        history: SystemStatService.cpuHistory
       }
 
       StatTile {
@@ -54,10 +61,13 @@ DashboardCard {
         Layout.fillWidth: true
         labelText: panelRoot.tr("ram")
         valueText: Math.round(SystemStatService.memPercent) + "%"
+        numericValue: SystemStatService.memPercent
+        numericSuffix: "%"
         detailText: SystemStatService.memGb.toFixed(1) + " / " + SystemStatService.memTotalGb.toFixed(1) + " GiB"
         iconName: "device-desktop-analytics"
         ratio: SystemStatService.memPercent / 100
         fillColor: SystemStatService.memColor
+        history: SystemStatService.memHistory
       }
     }
 
@@ -78,8 +88,8 @@ DashboardCard {
         iconName: "device-desktop"
         valueText: panelRoot.gpuCompactText()
         detailText: panelRoot.gpuNameText()
-        ratio: panelRoot.gpuUsageRatio()
         fillColor: SystemStatService.gpuColor
+        history: SystemStatService.gpuAvailable ? SystemStatService.gpuTempHistory : []
       }
     }
 
@@ -96,9 +106,11 @@ DashboardCard {
         spacing: Style.marginM
 
         NText {
+          Layout.fillWidth: true
           text: panelRoot.tr("networkTraffic")
           color: HydraColor.mOnSurface
           font.weight: Style.fontWeightSemiBold
+          elide: Text.ElideNone
         }
 
         RowLayout {
@@ -111,6 +123,9 @@ DashboardCard {
             iconName: "download"
             titleText: panelRoot.tr("down")
             valueText: panelRoot.formatBytes(SystemStatService.rxSpeed)
+            numericValue: SystemStatService.rxSpeed
+            valueFormatter: panelRoot.formatBytes
+            history: SystemStatService.rxSpeedHistory
           }
 
           TrafficTile {
@@ -119,6 +134,9 @@ DashboardCard {
             iconName: "upload"
             titleText: panelRoot.tr("up")
             valueText: panelRoot.formatBytes(SystemStatService.txSpeed)
+            numericValue: SystemStatService.txSpeed
+            valueFormatter: panelRoot.formatBytes
+            history: SystemStatService.txSpeedHistory
           }
         }
       }

@@ -609,8 +609,8 @@ Item {
     Behavior on scale {
       NumberAnimation {
         duration: Style.animationFast
-        easing.type: Easing.OutBack
-        easing.overshoot: 1.2
+        easing.type: Style.feedbackCurve
+        easing.overshoot: Style.feedbackOvershoot(1.2)
       }
     }
 
@@ -652,8 +652,8 @@ Item {
     Behavior on scale {
       NumberAnimation {
         duration: Style.animationFast
-        easing.type: Easing.OutBack
-        easing.overshoot: 1.2
+        easing.type: Style.feedbackCurve
+        easing.overshoot: Style.feedbackOvershoot(1.2)
       }
     }
 
@@ -894,8 +894,9 @@ Item {
 
           Behavior on scale {
             NumberAnimation {
-              duration: Style.animationNormal
-              easing.type: Easing.OutBack
+              duration: Style.feedbackDuration
+              easing.type: Style.feedbackCurve
+              easing.overshoot: Style.feedbackOvershoot()
             }
           }
 

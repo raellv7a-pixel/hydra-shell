@@ -9,18 +9,20 @@ QtObject {
   readonly property real gapXS: Math.round(Style.marginXS * spacingRatio)
   readonly property real gapS: Math.round(Style.marginS * spacingRatio)
   readonly property real gapM: Math.round(Style.marginM * spacingRatio)
-  readonly property real gapL: Math.round(Style.marginXL * spacingRatio)
+  readonly property real gapL: Math.round(Style.marginL * spacingRatio)
   readonly property real padding: gapL
   readonly property real outerPadding: gapM
-  readonly property real searchHeight: Math.round((compact ? 44 : (comfortable ? 56 : 50)) * Style.uiScaleRatio)
-  readonly property real pillHeight: Math.round((compact ? 32 : (comfortable ? 42 : 38)) * Style.uiScaleRatio)
-  readonly property real allAppsHeight: Math.round((compact ? 56 : (comfortable ? 72 : 64)) * Style.uiScaleRatio)
-  readonly property real pinnedHeight: Math.round((compact ? 72 : (comfortable ? 88 : 80)) * Style.uiScaleRatio)
-  readonly property real recentHeight: Math.round((compact ? 34 : (comfortable ? 44 : 38)) * Style.uiScaleRatio)
+  readonly property real searchHeight: Luminous.height
+  readonly property real pillHeight: Math.round((compact ? 28 : (comfortable ? 36 : 32)) * Style.uiScaleRatio)
+  readonly property real allAppsHeight: Math.round((compact ? 48 : (comfortable ? 62 : 56)) * Style.uiScaleRatio)
+  readonly property real pinnedHeight: Math.round((compact ? 60 : (comfortable ? 76 : 68)) * Style.uiScaleRatio)
+  readonly property real recentHeight: Math.round((compact ? 28 : (comfortable ? 36 : 32)) * Style.uiScaleRatio)
   readonly property real folderGap: gapM
-  readonly property real folderPreviewSize: Math.round((compact ? 28 : (comfortable ? 36 : 32)) * Style.uiScaleRatio)
-  readonly property real folderHeight: padding * 2 + Math.round(Math.max(40, Math.max(24, Math.min(48, Settings.data.appLauncher.folderIconSize))) * Style.uiScaleRatio) + folderPreviewSize + folderGap
-  readonly property real pinnedIconSize: Math.round((compact ? 40 : (comfortable ? 48 : 44)) * Style.uiScaleRatio)
-  readonly property real gridCell: Math.round((compact ? 64 : (comfortable ? 80 : 72)) * Style.uiScaleRatio)
-  readonly property real folderAppHeight: Math.round((compact ? 76 : (comfortable ? 96 : 86)) * Style.uiScaleRatio)
+  readonly property real folderPreviewSize: Math.round((compact ? 24 : (comfortable ? 32 : 28)) * Style.uiScaleRatio)
+  readonly property real folderHeight: padding * 2 + Math.round(Math.max(36, Math.max(20, Math.min(44, Settings.data.appLauncher.folderIconSize || 32))) * Style.uiScaleRatio) + folderPreviewSize + folderGap
+  readonly property real pinnedIconSize: Math.round((compact ? 36 : (comfortable ? 42 : 38)) * Style.uiScaleRatio)
+  readonly property real gridCell: Math.round((compact ? 60 : (comfortable ? 72 : 66)) * Style.uiScaleRatio)
+  readonly property real folderAppHeight: Math.round((compact ? 60 : (comfortable ? 78 : 70)) * Style.uiScaleRatio)
+  readonly property real sectionHeaderHeight: Math.round((compact ? 28 : (comfortable ? 36 : 32)) * Style.uiScaleRatio)
+  readonly property real emptyStateHeight: Math.round((compact ? 42 : (comfortable ? 64 : 54)) * Style.uiScaleRatio)
 }

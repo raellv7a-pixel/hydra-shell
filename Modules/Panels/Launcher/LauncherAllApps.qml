@@ -11,12 +11,22 @@ Item {
   readonly property var resultsView: rowsView
   readonly property int responsiveColumns: Math.max(1, Math.min(3, Math.floor((rowsView.width + Style.marginM) / (270 * Style.uiScaleRatio + Style.marginM))))
   readonly property int columns: launcher.layoutMode === "list" ? 1 : (launcher.layoutMode === "columns" ? Math.min(2, responsiveColumns) : responsiveColumns)
-  readonly property real cardHeight: Math.round(72 * Style.uiScaleRatio)
+  readonly property real cardHeight: Math.round(68 * Style.uiScaleRatio)
   readonly property var catalog: visible ? buildCatalog(launcher.results, columns) : ({ rows: [], locations: {}, letters: {}, order: [] })
   readonly property int selectedRow: catalog.locations[launcher.selectedIndex] !== undefined ? catalog.locations[launcher.selectedIndex].row : -1
   readonly property string alphabet: "#ABCDEFGHIJKLMNOPQRSTUVWXYZ"
   readonly property int topRow: rowsView.indexAt(0, rowsView.contentY + 1)
   readonly property string currentLetter: catalog.rows.length > 0 ? catalog.rows[Math.max(0, Math.min(catalog.rows.length - 1, topRow))].letter : ""
+  readonly property real idealRowsHeight: {
+    if (catalog.rows.length === 0)
+      return Math.round(140 * Style.uiScaleRatio);
+    let headings = 0;
+    for (const row of catalog.rows) {
+      if (row.heading) headings++;
+    }
+    return Math.max(1, catalog.rows.length) * (cardHeight + Style.marginM) + headings * (Style.margin2XL + Style.marginXS);
+  }
+  implicitHeight: idealRowsHeight + Style.marginL * 2
 
   // Row positions are local to the catalog. Every entry and callback retains the
   // original provider result index; the provider's usage ordering is untouched.
@@ -192,9 +202,9 @@ Item {
     anchors.right: parent.right
     anchors.top: parent.top
     anchors.bottom: parent.bottom
-    width: Style.baseWidgetSize * Style.uiScaleRatio + Style.marginXS
+    width: Math.round(30 * Style.uiScaleRatio)
     radius: Style.radiusL
-    color: Style.materialFill(HydraColor.mSurfaceContainerLow)
+    color: Luminous.surface
     forceOpaque: true
     border.width: 0
     visible: root.catalog.order.length > 0
@@ -226,10 +236,11 @@ Item {
         Accessible.role: Accessible.Button
         Accessible.selected: current
         background: NStateLayer {
-          baseColor: letterButton.current ? HydraColor.mPrimary : "transparent"
+          baseColor: letterButton.current ? Luminous.accent : "transparent"
           stateColor: letterButton.current ? HydraColor.mOnPrimary : HydraColor.mOnSurface
           hovering: letterButton.hovered && !root.launcher.ignoreMouseHover
           pressed: letterButton.down
+          focusColor: Luminous.accent
           focusVisible: letterButton.visualFocus
           radius: Style.radiusS
         }
@@ -253,20 +264,22 @@ Item {
   }
 
   ColumnLayout {
+    id: emptyState
     anchors.centerIn: parent
-    width: Math.max(0, parent.width - Style.margin2XL)
-    spacing: Style.marginM
+    width: Math.min(parent.width - Style.margin2XL, Math.round(320 * Style.uiScaleRatio))
+    spacing: Style.marginS
     visible: root.catalog.order.length === 0
     NIcon {
       Layout.alignment: Qt.AlignHCenter
       icon: "apps"
-      pointSize: Style.fontSizeXXXL
+      pointSize: Style.fontSizeXXL
       color: HydraColor.mOnSurfaceVariant
     }
     NText {
       Layout.fillWidth: true
       text: root.launcher.currentProvider.emptyBrowsingMessage || I18n.tr("common.no-results")
       color: HydraColor.mOnSurfaceVariant
+      pointSize: Style.fontSizeS
       horizontalAlignment: Text.AlignHCenter
       wrapMode: Text.Wrap
     }

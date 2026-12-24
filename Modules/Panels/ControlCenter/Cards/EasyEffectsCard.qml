@@ -2,9 +2,12 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Commons
 import qs.Widgets
-import Quickshell.Io
+
 DashboardCard {
   id: easyEffectsCard
+
+  readonly property bool motionActive: panelRoot && panelRoot.motionAllowed === true && panelRoot.dashboardPerformanceMode !== true
+  readonly property bool hasPresets: panelRoot.easyEffectsPresets.length > 0
 
   Layout.fillWidth: true
   Layout.preferredHeight: easyEffectsLayout.implicitHeight + Style.marginM * 2
@@ -30,6 +33,7 @@ DashboardCard {
 
       NText {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         text: panelRoot.tr("easyEffects")
         color: HydraColor.mOnSurface
         font.weight: Style.fontWeightSemiBold
@@ -50,6 +54,7 @@ DashboardCard {
       Layout.preferredHeight: Math.round(54 * panelRoot.panelUnit)
       color: Style.materialFill(HydraColor.mSurfaceContainerHighest)
       radius: Style.radiusS
+      Accessible.ignored: true
 
       RowLayout {
         anchors.fill: parent
@@ -58,21 +63,43 @@ DashboardCard {
 
         Repeater {
           model: 10
+
           Item {
             id: eqBand
+            required property int index
+
             Layout.fillWidth: true
             Layout.fillHeight: true
-            readonly property real bandLevel: panelRoot.equalizerBandLevel(index, 10)
+
+            readonly property real rawBandLevel: panelRoot.equalizerBandLevel(index, 10)
+            readonly property real bandLevel: {
+              if (!panelRoot.musicActive)
+                return 0.18;
+              if (!easyEffectsCard.motionActive)
+                return 0.24 + 0.28 * Math.abs(Math.sin((index + 1) * 1.17));
+              return rawBandLevel;
+            }
             readonly property real barW: Math.max(4, Math.round(7 * panelRoot.panelUnit))
             readonly property color barColor: bandLevel > 0.72 ? HydraColor.mTertiary : (bandLevel > 0.4 ? HydraColor.mSecondary : HydraColor.mPrimary)
             property real peakLevel: 0
 
-            onBandLevelChanged: eqBand.peakLevel = Math.max(eqBand.peakLevel, eqBand.bandLevel)
+            onBandLevelChanged: {
+              if (!easyEffectsCard.motionActive) {
+                peakLevel = 0;
+                return;
+              }
+              peakLevel = Math.max(peakLevel, bandLevel);
+            }
 
-            // Peak decays on the shared 50ms effect timer; snaps up instantly, falls slowly (VU-meter behavior)
+            // Peak decays on the shared 50ms effect timer; snaps up instantly,
+            // falls slowly (VU-meter behavior) and freezes without motion.
             Connections {
               target: panelRoot
               function onSliderEffectPhaseChanged() {
+                if (!easyEffectsCard.motionActive) {
+                  eqBand.peakLevel = 0;
+                  return;
+                }
                 eqBand.peakLevel = Math.max(eqBand.bandLevel, eqBand.peakLevel - 0.035);
               }
             }
@@ -87,19 +114,22 @@ DashboardCard {
               opacity: panelRoot.musicActive ? 0.86 : 0.42
 
               Behavior on height {
+                enabled: easyEffectsCard.motionActive && panelRoot.musicActive && Style.motionTimeScale > 0
                 NumberAnimation {
-                  duration: 90
+                  duration: Math.round(90 * Style.motionTimeScale)
                   easing.type: Easing.OutCubic
                 }
               }
               Behavior on color {
+                enabled: easyEffectsCard.motionActive
                 ColorAnimation {
-                  duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationNormal
+                  duration: Math.max(0, Style.animationNormal)
                 }
               }
               Behavior on opacity {
+                enabled: easyEffectsCard.motionActive
                 NumberAnimation {
-                  duration: panelRoot.dashboardPerformanceMode ? 0 : Style.animationFast
+                  duration: Math.max(0, Style.animationFast)
                 }
               }
             }
@@ -111,12 +141,13 @@ DashboardCard {
               height: Math.max(2, Math.round(2 * panelRoot.panelUnit))
               radius: height / 2
               color: HydraColor.mTertiary
-              visible: panelRoot.musicActive && !panelRoot.dashboardPerformanceMode
+              visible: panelRoot.musicActive && easyEffectsCard.motionActive
               opacity: 0.85
 
               Behavior on y {
+                enabled: easyEffectsCard.motionActive && panelRoot.musicActive && Style.motionTimeScale > 0
                 NumberAnimation {
-                  duration: 90
+                  duration: Math.round(90 * Style.motionTimeScale)
                   easing.type: Easing.OutCubic
                 }
               }
@@ -130,13 +161,15 @@ DashboardCard {
       id: presetButton
       Layout.fillWidth: true
       implicitHeight: Math.round(36 * panelRoot.panelUnit)
-      visible: panelRoot.easyEffectsPresets.length > 0
+      visible: easyEffectsCard.hasPresets
+      enabled: panelRoot.easyEffectsAvailable
+      luminous: true
+      outlined: true
       text: panelRoot.activeEasyEffectsPreset !== "" ? panelRoot.activeEasyEffectsPreset : panelRoot.tr("easyEffectsPreset")
       icon: "chevron-down"
       fontSize: Style.fontSizeS
+      iconSize: Style.fontSizeM
       horizontalAlignment: Qt.AlignLeft
-      backgroundColor: HydraColor.mSurfaceContainerHighest
-      textColor: HydraColor.mOnSurface
       onClicked: {
         var items = [];
         for (var i = 0; i < panelRoot.easyEffectsPresets.length; i++) {
@@ -160,13 +193,14 @@ DashboardCard {
 
     NText {
       Layout.fillWidth: true
-      visible: panelRoot.easyEffectsPresets.length === 0
+      visible: panelRoot.easyEffectsStatus !== "" || !easyEffectsCard.hasPresets
       text: panelRoot.easyEffectsStatus !== "" ? panelRoot.easyEffectsStatus : panelRoot.tr("easyEffectsNoPresets")
       color: HydraColor.mOnSurfaceVariant
       pointSize: Style.fontSizeXS
       horizontalAlignment: Text.AlignHCenter
       verticalAlignment: Text.AlignVCenter
-      elide: Text.ElideRight
+      wrapMode: Text.WordWrap
+      elide: Text.ElideNone
     }
   }
 }

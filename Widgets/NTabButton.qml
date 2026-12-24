@@ -17,9 +17,15 @@ NStateLayer {
   property real pointSize: Style.fontSizeM
   property bool isFirst: false
   property bool isLast: false
+  property bool luminous: Luminous.inSettings(root)
 
   // Internal state
   property bool isHovered: false
+  readonly property color _foregroundColor: {
+    if (root.luminous)
+      return root.checked ? Luminous.accent : HydraColor.mOnSurfaceVariant;
+    return root.checked ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurface;
+  }
 
   signal clicked
 
@@ -34,14 +40,14 @@ NStateLayer {
   Layout.fillHeight: true
   implicitWidth: contentLayout.implicitWidth + Style.margin2M
 
-  radius: height / 2
+  radius: root.luminous ? Luminous.radius : height / 2
   focusPolicy: Qt.StrongFocus
   Accessible.role: Accessible.PageTab
   Accessible.name: root.text
   Accessible.selected: root.checked
 
-  baseColor: root.checked ? HydraColor.mSecondaryContainer : "transparent"
-  stateColor: root.checked ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurface
+  baseColor: root.checked && !root.luminous ? HydraColor.mSecondaryContainer : "transparent"
+  stateColor: root._foregroundColor
   hovering: root.isHovered
   pressed: tabMouse.pressed
 
@@ -57,12 +63,12 @@ NStateLayer {
       Layout.alignment: Qt.AlignVCenter
       icon: root.icon
       pointSize: root.pointSize * 1.2
-      color: root.checked ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurface
+      color: root._foregroundColor
 
       Behavior on color {
-        enabled: !HydraColor.isTransitioning
+        enabled: root.luminous ? Luminous.motion : !HydraColor.isTransitioning
         ColorAnimation {
-          duration: Style.animationFast
+          duration: root.luminous ? Luminous.fast : Style.animationFast
           easing.type: Easing.OutCubic
         }
       }
@@ -75,18 +81,42 @@ NStateLayer {
       text: root.text
       pointSize: root.pointSize
       font.weight: Style.fontWeightSemiBold
-      color: root.checked ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurface
+      color: root._foregroundColor
       horizontalAlignment: Text.AlignHCenter
       verticalAlignment: Text.AlignVCenter
 
       Behavior on color {
-        enabled: !HydraColor.isTransitioning
+        enabled: root.luminous ? Luminous.motion : !HydraColor.isTransitioning
         ColorAnimation {
-          duration: Style.animationFast
+          duration: root.luminous ? Luminous.fast : Style.animationFast
           easing.type: Easing.OutCubic
         }
       }
     }
+  }
+
+  Rectangle {
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: Math.max(2, Math.round(2 * Style.uiScaleRatio))
+    radius: height / 2
+    visible: root.luminous
+    opacity: root.checked ? 1 : 0
+    gradient: Gradient {
+      orientation: Gradient.Horizontal
+      GradientStop { position: 0.0; color: Luminous.accent }
+      GradientStop { position: 1.0; color: Luminous.echo }
+    }
+
+    Behavior on opacity {
+      enabled: Luminous.motion
+      NumberAnimation {
+        duration: Luminous.fast
+        easing.type: Easing.OutCubic
+      }
+    }
+    Accessible.ignored: true
   }
 
   // Tooltip

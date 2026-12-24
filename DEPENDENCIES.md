@@ -9,37 +9,59 @@ realmente invoca em tempo de execução — auditada em `Services/`, `Modules/` 
 versão legível para humanos da mesma lista; se os dois divergirem, o script
 está certo — abra uma issue.
 
+O motor é o **Quickshell oficial** (`quickshell >= 0.3.2`, pacote `extra` do
+Arch/CachyOS); os módulos nativos exibem áudio pelo PipeWire e são compilados
+no checkout por `Scripts/dev/build-native.sh`.
+
 ## Arch Linux / CachyOS (`pacman`) — obrigatórios
 
 ```bash
 sudo pacman -S --needed \
+    quickshell kitty mesa xorg-xwayland noto-fonts noto-fonts-emoji ttf-dejavu \
+    thunar gvfs tumbler gnome-keyring xdg-user-dirs xdg-utils papirus-icon-theme breeze-cursors \
+    qt6-5compat qt6-imageformats qt6-multimedia-ffmpeg python-pillow python-pip python-setuptools python-wheel pybind11 \
     qt6-base qt6-declarative qt6-wayland qt6-shadertools qt6-multimedia qt6-svg qt6ct \
     umbriel \
     grim slurp hyprpicker wl-clipboard \
     tesseract tesseract-data-eng tesseract-data-por \
     imagemagick zbar curl ffmpeg jq gifski \
     python python-gobject \
-    xdg-desktop-portal xdg-desktop-portal-gtk \
+    xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-umbriel \
     wf-recorder translate-shell adw-gtk-theme \
-    brightnessctl ddcutil wlsunset cliphist wget playerctl \
+    brightnessctl ddcutil wlsunset cliphist wlr-randr wget playerctl \
     bluez bluez-utils networkmanager \
-    pipewire pipewire-pulse pipewire-alsa wireplumber \
+    pipewire pipewire-pulse pipewire-alsa wireplumber rtkit \
     polkit power-profiles-daemon udisks2 git \
     shelly shelly-flatpak-backend
 ```
 
-### Ponte nativa de input
+### Módulos nativos (Input, Palette e Spectrum)
 
-O Window Switcher consulta os modificadores reais pelo Qt após uma barreira
-Wayland. O build exige `cmake`, `pkgconf`, `base-devel`, `wayland`, `qt6-base` e
-`qt6-declarative` (headers e ferramentas incluídos nos pacotes Arch).
-Execute `bash Scripts/dev/build-native.sh` antes de iniciar um checkout manual.
-Os binários e metadata em `Native/Input/` são gerados localmente, não versionados.
+A Hydra compila módulos Qt/QML e bibliotecas nativas no próprio checkout.
+O build exige `cmake`, `pkgconf`, `base-devel`, `qt6-base`, `qt6-declarative`,
+`wayland`, `wayland-protocols` e `libpipewire` (headers `libpipewire-0.3`).
+Execute
+`bash Scripts/dev/build-native.sh` antes de iniciar um checkout manual; o
+instalador e o preview chamam esse build.
+
+- `Native/Input` (módulo `qs.Native.Input`): o Window Switcher consulta os
+  modificadores reais pelo Qt após uma barreira Wayland.
+- `Native/Spectrum` (módulo `qs.Native.Spectrum`): `HydraSpectrum` analisa a
+  saída padrão e, quando solicitado, a entrada do microfone no PipeWire.
+- `Native/Palette.cpp`: `libhydrapalette.so` acelera a quantização de paletas usada
+  pelo Python (`Native/build/libhydrapalette.so`).
+
+Os binários, `qmldir` e metadata em `Native/Input/`, `Native/Spectrum/` e
+`Native/build/` são gerados localmente e não versionados. Os `qmldir` apontam
+para o diretório absoluto do checkout: reconstrua após mover o checkout ou
+trocar a versão do Qt. No Nix, o `installPhase` reconstrói esses módulos e
+reaponta os `qmldir` para o diretório do pacote no store.
 
 Qt 6.12 exporta `QtQuick.Color`; o singleton de cores da Hydra é
 `qs.Commons.HydraColor`, evitando essa colisão sem alterar paletas ou tokens.
 
-O compositor Umbriel deve estar instalado antes do instalador da Hydra.
+O instalador provisiona Umbriel e o login gráfico (SDDM e Xorg para a tela
+de login; sessão Hydra em Wayland). `--tty` dispensa a ativação do SDDM.
 Use `xdg-desktop-portal-umbriel` para compartilhamento de tela externo; não
 instale o backend Hyprland para uma sessão Umbriel.
 
@@ -57,45 +79,29 @@ sudo pacman -S --needed \
     fastfetch evtest vulkan-tools waifu2x-ncnn-vulkan khal xorg-xcursorgen librsvg
 ```
 
-## Motor Quickshell (`noctalia-qs`, binário `qs`/`quickshell`)
+## Motor Quickshell oficial (`quickshell`, binários `qs`/`quickshell`)
 
-**Não existe pacote AUR para o `noctalia-qs`, e o repositório upstream
-(`noctalia-dev/noctalia-qs`) está arquivado** desde 2026-07-12 — o Noctalia
-v5 abandonou Quickshell/QML por completo, então não há motivo para o time
-reativá-lo. Um repositório arquivado ainda pode ser clonado normalmente, mas
-pode ser apagado a qualquer momento sem aviso. Por isso mantemos nosso
-próprio espelho, `raellv7a-pixel/noctalia-qs` (fork 1:1, verificado
-byte-idêntico ao upstream no momento do arquivamento) — `install.sh` clona
-dele, não do upstream. O único pacote AUR com "noctalia" no nome é
-`noctalia-git`, que é o Noctalia v5 (reescrita nativa C++/Meson,
-incompatível com esta shell, que roda em cima do Quickshell/QML, branch
-`legacy-v4`).
+A Hydra roda sobre o **Quickshell oficial** (`outfoxxed/quickshell`) na versão
+`>= 0.3.2`, distribuído pelo repositório `extra` do Arch/CachyOS com os
+binários em `/usr/bin`. Não use fork, clone próprio nem links globais em
+`/usr/local` ou `/usr/bin`; o pacote oficial já entrega `qs` e `quickshell`
+no `PATH` de todos os contextos de sessão.
 
 ```bash
-sudo pacman -S --needed \
-    cmake ninja pkgconf cli11 vulkan-headers spirv-tools \
-    libdrm cpptrace jemalloc wayland wayland-protocols libxcb glib2 pam base-devel
-
-git clone --depth 1 https://github.com/raellv7a-pixel/noctalia-qs.git
-cmake -S noctalia-qs -B noctalia-qs/build -GNinja \
-    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local
-cmake --build noctalia-qs/build
-sudo cmake --install noctalia-qs/build   # já cria /usr/local/bin/{quickshell,qs}
+sudo pacman -S --needed quickshell
+qs --version   # exige Quickshell >= 0.3.2
 ```
 
-`Scripts/bash/install.sh` automatiza tudo isso e ainda cria
-`/usr/bin/{quickshell,qs}` apontando para `/usr/local/bin/`, porque alguns
-contextos de execução (systemd `--user`, greeters, o próprio ambiente `exec`
-do Hyprland) não têm `/usr/local/bin` no `PATH`.
+O instalador confere a compatibilidade com Qt. Se necessário, recompila a
+versão oficial 0.3.2 com `cli11` e `vulkan-headers` e instala um lançador
+privado em `~/.local/bin/qs`. Sob Nix, o pacote vem do `nixpkgs` (`pkgs.quickshell`) e o
+`nix/package.nix` compila os módulos nativos separadamente contra o Qt 6 e o
+PipeWire do próprio nixpkgs.
 
-## AUR (via `paru`/`yay`)
+## Material 2025
 
-O backend Material 2025 é obrigatório para os quatro modelos suportados:
-
-```bash
-paru -S --needed python-materialyoucolor3
-```
-
+O instalador usa o pacote compatível existente ou instala a distribuição
+Python 3.0.4 verificada por SHA-256 na área do usuário. Não exige AUR.
 O pacote Python é [`materialyoucolor`](https://pypi.org/project/materialyoucolor/)
 `>=3.0.2,<4`; a geração histórica 2021 permanece interna à Hydra. O instalador
 verifica essa dependência mesmo com `--skip-optional`. Nix fixa a versão 3.0.4

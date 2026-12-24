@@ -3,7 +3,6 @@ import QtQuick.Controls
 import Quickshell
 import qs.Commons
 import qs.Modules.Bar.Extras
-import qs.Modules.Panels.Settings
 import qs.Services.Hardware
 import qs.Services.UI
 import qs.Widgets
@@ -127,9 +126,11 @@ Item {
                    PanelService.closeContextMenu(screen);
 
                    if (action === "open-display-settings") {
-                     var settingsPanel = PanelService.getPanel("settingsPanel", screen);
-                     settingsPanel.requestedTab = SettingsPanel.Tab.Display;
-                     settingsPanel.open();
+                     SettingsPanelService.openToEntry({
+                       tabLabel: "panels.display.title",
+                       group: "brightness",
+                       labelKey: "panels.display.monitors-backlight-device-label"
+                     }, screen);
                    } else if (action === "widget-settings") {
                      BarService.openWidgetSettings(screen, section, sectionWidgetIndex, widgetId, widgetSettings);
                    }

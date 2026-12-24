@@ -58,8 +58,9 @@ Item {
       to: "active"
       NumberAnimation {
         properties: isVertical ? "height,pillHeight" : "width,pillWidth"
-        duration: Style.animationNormal
-        easing.type: Easing.OutBack
+        duration: Style.feedbackDuration
+        easing.type: Style.feedbackCurve
+        easing.overshoot: Style.feedbackOvershoot()
       }
     },
     Transition {
@@ -67,8 +68,9 @@ Item {
       to: "inactive"
       NumberAnimation {
         properties: isVertical ? "height,pillHeight" : "width,pillWidth"
-        duration: Style.animationNormal
-        easing.type: Easing.OutBack
+        duration: Style.feedbackDuration
+        easing.type: Style.feedbackCurve
+        easing.overshoot: Style.feedbackOvershoot()
       }
     }
   ]
@@ -149,8 +151,9 @@ Item {
     // Material 3-inspired smooth animations
     Behavior on scale {
       NumberAnimation {
-        duration: Style.animationNormal
-        easing.type: Easing.OutBack
+        duration: Style.feedbackDuration
+        easing.type: Style.feedbackCurve
+        easing.overshoot: Style.feedbackOvershoot()
       }
     }
     Behavior on opacity {
@@ -161,34 +164,39 @@ Item {
     }
     Behavior on radius {
       NumberAnimation {
-        duration: Style.animationNormal
-        easing.type: Easing.OutBack
+        duration: Style.feedbackDuration
+        easing.type: Style.feedbackCurve
+        easing.overshoot: Style.feedbackOvershoot()
       }
     }
   }
 
   Behavior on width {
     NumberAnimation {
-      duration: Style.animationNormal
-      easing.type: Easing.OutBack
+      duration: Style.feedbackDuration
+      easing.type: Style.feedbackCurve
+      easing.overshoot: Style.feedbackOvershoot()
     }
   }
   Behavior on height {
     NumberAnimation {
-      duration: Style.animationNormal
-      easing.type: Easing.OutBack
+      duration: Style.feedbackDuration
+      easing.type: Style.feedbackCurve
+      easing.overshoot: Style.feedbackOvershoot()
     }
   }
   Behavior on pillWidth {
     NumberAnimation {
-      duration: Style.animationNormal
-      easing.type: Easing.OutBack
+      duration: Style.feedbackDuration
+      easing.type: Style.feedbackCurve
+      easing.overshoot: Style.feedbackOvershoot()
     }
   }
   Behavior on pillHeight {
     NumberAnimation {
-      duration: Style.animationNormal
-      easing.type: Easing.OutBack
+      duration: Style.feedbackDuration
+      easing.type: Style.feedbackCurve
+      easing.overshoot: Style.feedbackOvershoot()
     }
   }
 

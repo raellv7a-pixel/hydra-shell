@@ -1,10 +1,7 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
-import Quickshell
 import qs.Commons
 import qs.Services.System
-import qs.Services.UI
 import qs.Widgets
 
 ColumnLayout {
@@ -18,8 +15,8 @@ ColumnLayout {
     icon: "shield-lock"
     NToggle {
       Layout.fillWidth: true
-      label: "Agente Polkit Nativo da Shell"
-      description: "Habilita a caixa de diálogo nativa da Hydra Shell para elevação de privilégios administrativos (sudo / pkexec)"
+      label: I18n.tr("panels.security.polkit-agent-label")
+      description: I18n.tr("panels.security.polkit-agent-description")
       checked: PolkitService.enabled
       onToggled: checked => {
         PolkitService.enabled = checked;
@@ -34,17 +31,17 @@ ColumnLayout {
     NComboBox {
       Layout.fillWidth: true
       visible: PolkitService.enabled
-      label: "Posição da Janela de Autenticação"
-      description: "Escolha onde o prompt de senha de administrador será exibido"
+      label: I18n.tr("panels.security.auth-position-label")
+      description: I18n.tr("panels.security.auth-position-description")
       currentKey: PolkitService.position
       model: [
         {
           key: "center",
-          name: "Centralizado no Centro da Tela"
+          name: I18n.tr("panels.security.auth-position-center")
         },
         {
           key: "attached",
-          name: "Acoplado à Barra Superior da Shell"
+          name: I18n.tr("panels.security.auth-position-attached")
         }
       ]
       onSelected: key => {
@@ -59,8 +56,8 @@ ColumnLayout {
     NToggle {
       Layout.fillWidth: true
       visible: PolkitService.enabled
-      label: "Efeito de Vibração em Caso de Erro"
-      description: "Vibra a janela suavemente quando a senha de administrador estiver incorreta"
+      label: I18n.tr("panels.security.error-shake-label")
+      description: I18n.tr("panels.security.error-shake-description")
       checked: PolkitService.errorShake
       onToggled: checked => {
         PolkitService.errorShake = checked;
@@ -70,8 +67,8 @@ ColumnLayout {
     NToggle {
       Layout.fillWidth: true
       visible: PolkitService.enabled
-      label: "Foco Automático na Digitação"
-      description: "Direciona o teclado automaticamente para o campo de senha ao abrir a janela"
+      label: I18n.tr("panels.security.auto-focus-label")
+      description: I18n.tr("panels.security.auto-focus-description")
       checked: PolkitService.autoFocus
       onToggled: checked => {
         PolkitService.autoFocus = checked;

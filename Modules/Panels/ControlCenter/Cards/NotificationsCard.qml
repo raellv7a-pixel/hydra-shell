@@ -68,38 +68,12 @@ DashboardCard {
       verticalAlignment: Text.AlignVCenter
     }
 
-    Flickable {
+    NotificationCenter {
       Layout.fillWidth: true
       Layout.fillHeight: true
-      contentWidth: width
-      contentHeight: notificationsColumn.implicitHeight
-      clip: true
-      boundsBehavior: Flickable.StopAtBounds
-
-      ColumnLayout {
-        id: notificationsColumn
-        width: parent.width
-        spacing: Style.marginS
-
-        Repeater {
-          model: NotificationService.historyModel
-
-          ColumnLayout {
-            // Plain wrapper: Repeater doesn't reliably inject the `index`
-            // context property into a delegate whose root type has other
-            // required properties (NotificationRow requires panelRoot via
-            // DashboardCard). Keeping index/model resolution in this
-            // wrapper's own scope and forwarding it explicitly avoids that.
-            Layout.fillWidth: true
-
-            NotificationRow {
-              panelRoot: notificationsCard.panelRoot
-              Layout.fillWidth: true
-              notificationData: NotificationService.historyModel.get(index)
-            }
-          }
-        }
-      }
+      visible: NotificationService.historyModel.count > 0
+      panelRoot: notificationsCard.panelRoot
+      compact: true
     }
   }
 }

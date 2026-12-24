@@ -14,10 +14,16 @@
   ],
 
   lib,
-  stdenvNoCC,
+  stdenv,
   # build
+  cmake,
+  ninja,
+  pkg-config,
+  patchelf,
   qt6,
   quickshell,
+  pipewire,
+  wayland,
   # runtime deps
   brightnessctl,
   cliphist,
@@ -55,6 +61,8 @@ let
         /Assets/Screenshots
         /Scripts/dev
         /nix
+        /Native/build
+        /Native/Input
         /LICENSE
         /README.md
         /flake.nix
@@ -75,28 +83,71 @@ let
     gobject-introspection
   ];
 in
-stdenvNoCC.mkDerivation {
+stdenv.mkDerivation {
   pname = "hydra-shell";
   inherit version src;
 
+  dontUseCmakeConfigure = true;
+
   nativeBuildInputs = [
+    cmake
+    ninja
+    pkg-config
+    patchelf
     qt6.wrapQtAppsHook
   ];
 
   buildInputs = [
     qt6.qtbase
+    qt6.qtdeclarative
     qt6.qtmultimedia
+    pipewire
+    wayland
   ];
 
+  buildPhase = ''
+    runHook preBuild
+    cmake -S Native -B "$TMPDIR/native-build" -GNinja -DCMAKE_BUILD_TYPE=Release
+    cmake --build "$TMPDIR/native-build"
+    runHook postBuild
+  '';
+
   installPhase = ''
-    mkdir -p $out/share/hydra-shell $out/bin
-    cp -r . $out/share/hydra-shell
-    ln -s ${quickshell}/bin/qs $out/bin/hydra-shell
+    runHook preInstall
+    mkdir -p "$out/share/hydra-shell" "$out/bin"
+    cp -r --no-preserve=mode . "$out/share/hydra-shell"
+    mkdir -p "$out/share/hydra-shell/Native/build"
+    install -m755 "$TMPDIR/native-build/libhydrapalette.so" \
+      "$out/share/hydra-shell/Native/build/libhydrapalette.so"
+
+    # CMake writes descriptors with the source/build directory as the plugin
+    # path. Repoint them at the store tree and make each module self-contained.
+    for module in Input Spectrum; do
+      module_dir="$out/share/hydra-shell/Native/$module"
+      qmldir="$module_dir/qmldir"
+      test -f "$qmldir" || {
+        echo "missing generated QML module descriptor: $qmldir" >&2
+        exit 1
+      }
+      sed -i -E "s#^(plugin[[:space:]]+[^[:space:]]+)[[:space:]]+[^[:space:]]+#\1 $module_dir#" "$qmldir"
+      plugin_name="$(awk '$1 == "plugin" { print $2; exit }' "$qmldir")"
+      test -n "$plugin_name" || {
+        echo "missing plugin descriptor in $qmldir" >&2
+        exit 1
+      }
+      module_plugin="$module_dir/lib$plugin_name.so"
+      module_lib="lib''${plugin_name%plugin}.so"
+      install -m755 "$TMPDIR/native-build/$module_lib" "$module_dir/$module_lib"
+      patchelf --add-rpath "$module_dir" "$module_plugin"
+    done
+
+    ln -s ${quickshell}/bin/qs "$out/bin/hydra-shell"
+    runHook postInstall
   '';
 
   preFixup = ''
     qtWrapperArgs+=(
-      --prefix PATH : ${lib.makeBinPath (runtimeDeps ++ extraPackages)}
+      --prefix PATH : ${lib.makeBinPath ([ quickshell ] ++ runtimeDeps ++ extraPackages)}
       --prefix XDG_DATA_DIRS : ${wayland-scanner}/share
       --prefix XDG_DATA_DIRS : ${adw-gtk3}/share
       --set-default QS_CONFIG_PATH "$out/share/hydra-shell"

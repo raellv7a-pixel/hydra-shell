@@ -20,7 +20,7 @@ Item {
   NBox {
     id: surface
     anchors.fill: parent
-    color: Style.materialFill(HydraColor.mSurfaceContainerHigh)
+    color: Luminous.surface
     forceOpaque: true
     radius: Style.radiusL
     border.width: 0
@@ -41,20 +41,22 @@ Item {
         launcher: root.launcher
         text: I18n.tr("launcher-home.home")
         Layout.fillWidth: true
-        implicitHeight: Math.max(Math.round(68 * Style.uiScaleRatio), contentItem.implicitHeight + topPadding + bottomPadding)
+        implicitHeight: Math.max(Math.round(64 * Style.uiScaleRatio), contentItem.implicitHeight + topPadding + bottomPadding)
         leftPadding: Style.marginL
         rightPadding: Style.marginM
+        cornerRadius: Luminous.radius
         surface: "transparent"
         onClicked: launcher.goHome()
         contentItem: RowLayout {
           spacing: Style.marginM
           NColorIcon {
             icon: "home"
-            size: Math.round(28 * Style.uiScaleRatio)
+            size: Math.round(26 * Style.uiScaleRatio)
             Layout.minimumWidth: size
           }
           ColumnLayout {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             spacing: Style.marginXXS
             NText { Layout.fillWidth: true; text: I18n.tr("launcher-home.home"); elide: Text.ElideRight }
             NText {
@@ -75,9 +77,10 @@ Item {
         launcher: root.launcher
         text: I18n.tr("launcher-home.all-apps")
         Layout.fillWidth: true
-        implicitHeight: Math.max(Math.round(72 * Style.uiScaleRatio), contentItem.implicitHeight + topPadding + bottomPadding)
+        implicitHeight: Math.max(Math.round(68 * Style.uiScaleRatio), contentItem.implicitHeight + topPadding + bottomPadding)
         leftPadding: Style.marginL
         rightPadding: Style.marginM
+        cornerRadius: Luminous.radius
         surface: selected ? HydraColor.mPrimaryContainer : "transparent"
         foreground: selected ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSurface
         raisedSurface: selected
@@ -87,10 +90,10 @@ Item {
           anchors.left: parent.left
           anchors.leftMargin: Style.marginXXS
           anchors.verticalCenter: parent.verticalCenter
-          width: Style.marginXS
+          width: Math.max(2, Style.marginXXS)
           height: parent.height - Style.margin2XL
           radius: width / 2
-          color: HydraColor.mPrimary
+          color: Luminous.accent
           visible: allAppsButton.selected
           Accessible.ignored: true
         }
@@ -98,17 +101,18 @@ Item {
           spacing: Style.marginM
           NColorIcon {
             icon: "grid-dots"
-            size: Math.round(28 * Style.uiScaleRatio)
+            size: Math.round(26 * Style.uiScaleRatio)
             Layout.minimumWidth: size
           }
           ColumnLayout {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             spacing: Style.marginXXS
             NText { Layout.fillWidth: true; text: I18n.tr("launcher-home.all-apps"); font.weight: Style.fontWeightSemiBold; color: allAppsButton.foreground; elide: Text.ElideRight }
             NText {
               Layout.fillWidth: true
               Layout.minimumWidth: 0
-              text: I18n.tr("launcher-home.installed-count", {count: root.launcher.browseModel.visibleApps.length})
+              text: I18n.trp("launcher-home.installed-count", root.launcher.browseModel.visibleApps.length)
               pointSize: Style.fontSizeS
               color: allAppsButton.selected ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSurfaceVariant
               wrapMode: Text.WordWrap
@@ -119,7 +123,7 @@ Item {
       }
       NText {
         Layout.fillWidth: true
-        Layout.topMargin: Style.marginL
+        Layout.topMargin: Style.marginM
         Layout.bottomMargin: Style.marginS
         Layout.leftMargin: Style.marginM
         text: I18n.tr("launcher.app-properties.categories")
@@ -135,13 +139,14 @@ Item {
           required property string modelData
           launcher: root.launcher
           Layout.fillWidth: true
-          implicitHeight: Math.max(Math.round(48 * Style.uiScaleRatio), contentItem.implicitHeight + topPadding + bottomPadding)
+          implicitHeight: Math.max(Math.round(44 * Style.uiScaleRatio), contentItem.implicitHeight + topPadding + bottomPadding)
           leftPadding: Style.marginL
           rightPadding: Style.marginM
+          cornerRadius: Luminous.radius
           readonly property bool selected: root.provider.selectedCategory === modelData
           raisedSurface: selected
-          surface: selected ? HydraColor.mSecondaryContainer : "transparent"
-          foreground: selected ? HydraColor.mOnSecondaryContainer : HydraColor.mOnSurface
+          surface: selected ? HydraColor.mPrimaryContainer : "transparent"
+          foreground: selected ? HydraColor.mOnPrimaryContainer : HydraColor.mOnSurface
           text: root.provider.getCategoryName(modelData)
           Accessible.selected: selected
           onClicked: launcher.openAllApps(modelData)
@@ -149,10 +154,10 @@ Item {
             anchors.left: parent.left
             anchors.leftMargin: Style.marginXXS
             anchors.verticalCenter: parent.verticalCenter
-            width: Style.marginXS
+            width: Math.max(2, Style.marginXXS)
             height: Style.marginXL
             radius: width / 2
-            color: HydraColor.mOnSecondaryContainer
+            color: Luminous.accent
             visible: categoryButton.selected
             Accessible.ignored: true
           }
@@ -160,7 +165,7 @@ Item {
             spacing: Style.marginS
             NColorIcon {
               icon: LauncherArtwork.categoryIcon(categoryButton.modelData, root.provider, root.provider)
-              size: Math.round(26 * Style.uiScaleRatio)
+              size: Math.round(24 * Style.uiScaleRatio)
               Layout.minimumWidth: size
             }
             NText {

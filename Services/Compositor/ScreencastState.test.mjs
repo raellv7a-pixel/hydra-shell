@@ -20,7 +20,8 @@ test('follow, stop and clear do not falsely preserve the prior manual target', (
   assert.equal(current.mode, 'follow-window');
   assert.equal(current.targetValue, '');
   current = state.reduce(current, {serial: 3, kind: 'follow_stop'});
-  assert.equal(current.mode, 'manual');
+  assert.notEqual(current.mode, 'manual');
+  assert.equal(current.mode, 'follow-stopped');
   assert.equal(current.targetKind, 'none');
   current = state.reduce(current, {serial: 4, kind: 'clear'});
   assert.equal(current.mode, 'cleared');

@@ -441,7 +441,7 @@ Singleton {
           } catch (e) {
             Logger.w("TemplateProcessor", "previewWallpaperPalette: failed to parse output:", e);
           }
-        } else {
+        } else if (cb) {
           Logger.w("TemplateProcessor", "previewWallpaperPalette: process exited with code", exitCode, previewProcess.stderr.text);
         }
         // Leave the Process.onExited stack before destroying the dynamic object.
@@ -456,7 +456,7 @@ Singleton {
   }
 
   /**
-  * Compute the full dark+light palette (and a recommended dark/light mode) for a
+  * Compute both palettes (or just recipe.previewMode) and a recommended mode for a
   * wallpaper WITHOUT touching colors.json, templates, or any application theming —
   * read-only, no side effects. Used for candidate previews and the smart mode decision.
   * callback receives { dark, light, recommendedMode } (Python's raw snake_case keys —
@@ -474,7 +474,13 @@ Singleton {
       callback(null);
       return;
     }
-    process.command = ["python3", templateProcessorScript, wallpaperPath, "--scheme-type", recipe.generationMethod, "--seed-index", String(recipe.seedIndex), "--material-spec", recipe.materialSpec === "2021" ? "2021" : "2025", "--surface-style", recipe.surfaceStyle];
+    const command = ["python3", templateProcessorScript, wallpaperPath, "--scheme-type", recipe.generationMethod, "--seed-index", String(recipe.seedIndex), "--material-spec", recipe.materialSpec === "2021" ? "2021" : "2025", "--surface-style", recipe.surfaceStyle];
+    if (recipe.previewMode === "dark") {
+      command.push("--dark");
+    } else if (recipe.previewMode === "light") {
+      command.push("--light");
+    }
+    process.command = command;
     process.running = true;
     return process;
   }

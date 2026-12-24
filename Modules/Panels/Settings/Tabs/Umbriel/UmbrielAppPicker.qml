@@ -16,6 +16,7 @@ ColumnLayout {
 
   readonly property var applications: (typeof DesktopEntries !== "undefined" ? DesktopEntries.applications.values : []) || []
   readonly property var selectedApp: applications.find(app => app && command === "gtk-launch " + app.id)
+  readonly property string currentName: root.selectedApp ? root.selectedApp.name : (root.command || I18n.tr("panels.umbriel.app-none"))
   readonly property var matches: {
     const text = query.trim().toLowerCase();
     if (!text)
@@ -26,11 +27,18 @@ ColumnLayout {
                        .slice(0, 8);
   }
 
-  NText { text: "Aplicativo: " + (root.selectedApp ? root.selectedApp.name : root.command || "Nenhum"); Layout.fillWidth: true; color: HydraColor.mOnSurfaceVariant; wrapMode: Text.Wrap }
+  NText {
+    text: I18n.tr("panels.umbriel.app-current", {
+                    "name": root.currentName
+                  })
+    Layout.fillWidth: true
+    color: HydraColor.mOnSurfaceVariant
+    wrapMode: Text.Wrap
+  }
   NTextInput {
     Layout.fillWidth: true
-    label: "Pesquisar aplicativo instalado"
-    placeholderText: "Ex.: Dolphin, Nautilus, Thunar"
+    label: I18n.tr("panels.umbriel.app-search-label")
+    placeholderText: I18n.tr("panels.umbriel.app-search-placeholder")
     onTextChanged: root.query = text
   }
   Repeater {
@@ -77,7 +85,7 @@ ColumnLayout {
   }
   NText {
     visible: root.query.trim() !== "" && root.matches.length === 0
-    text: "Nenhum aplicativo instalado corresponde à busca. Use Executar comando para casos avançados."
+    text: I18n.tr("panels.umbriel.app-no-matches")
     Layout.fillWidth: true
     wrapMode: Text.Wrap
     color: HydraColor.mOnSurfaceVariant

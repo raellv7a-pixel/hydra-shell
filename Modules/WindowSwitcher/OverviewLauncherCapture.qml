@@ -13,7 +13,7 @@ Scope {
   property bool handingOff: false
   // The installed Umbriel routes badges only when no layer owns the keyboard.
   // Preserve native shortcut ownership instead of silently swallowing them.
-  readonly property bool available: UmbrielSettingsStore.loaded && !UmbrielSettingsStore.busy && !UmbrielSettingsStore.dirty && !UmbrielSettingsStore.error && !UmbrielSettingsStore.externallyOwned && !(UmbrielSettingsStore.committed.overview?.shortcuts ?? true)
+  readonly property bool available: UmbrielSettingsStore.loaded && !UmbrielSettingsStore.busy && !UmbrielSettingsStore.dirty && !UmbrielSettingsStore.error && !UmbrielSettingsStore.isOwned("overview") && !(UmbrielSettingsStore.committed.overview?.shortcuts ?? true)
   readonly property bool capturing: Settings.isLoaded && Settings.data.umbriel.typeToLaunch && available && CompositorService.overviewActive && !PanelService.activePanel && !PanelService.closingPanel && !PanelService.overlayLauncherOpen && !WindowSwitcherService.active && !PanelService.lockScreen?.active
   Component.onCompleted: UmbrielSettingsStore.refresh()
   Connections {

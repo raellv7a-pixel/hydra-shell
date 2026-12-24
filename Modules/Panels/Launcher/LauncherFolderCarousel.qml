@@ -11,7 +11,7 @@ ListView {
   readonly property real cardWidth: Math.max(1, Math.floor((width - spacing * (visibleCards - 1 + (overflowing ? 1 : 0))) / (visibleCards + (overflowing ? 0.12 : 0))));
   readonly property bool presented: visible && launcher.isOpen && launcher.effectiveState === "home"
   property bool interacted: false
-  readonly property bool motionAllowed: !Settings.data.general.animationDisabled && !PowerProfileService.hydraPerformanceMode
+  readonly property bool motionAllowed: Luminous.motion && Style.animationFast > 0
   onMotionAllowedChanged: if (!motionAllowed) { settle.stop(); snap.stop(); }
   orientation: ListView.Horizontal
   model: launcher.browseModel.folders
@@ -22,8 +22,16 @@ ListView {
   clip: true
   implicitHeight: count > 0 ? launcher.metrics.folderHeight : 0
   // Initial category population can change ListView.originX before layout settles.
-  onModelChanged: if (!interacted) Qt.callLater(root.positionViewAtBeginning)
-  onWidthChanged: if (!interacted) Qt.callLater(root.positionViewAtBeginning)
+  function restorePosition() {
+    if (launcher.folderExpanded && launcher.activeFolderId !== "__pinned") {
+      const card = revealFolder(launcher.activeFolderId);
+      if (card) launcher.folderAnchor = card;
+    } else if (!interacted) {
+      positionViewAtBeginning();
+    }
+  }
+  onModelChanged: Qt.callLater(root.restorePosition)
+  onWidthChanged: Qt.callLater(root.restorePosition)
   onDraggingChanged: if (dragging) markInteracted()
   onPresentedChanged: if (!presented) { settle.stop(); snap.stop(); }
   onOverflowingChanged: if (!overflowing) { settle.stop(); snap.stop(); }
@@ -41,6 +49,26 @@ ListView {
   }
 
   function containIndex(index) { markInteracted(); positionViewAtIndex(index, ListView.Contain); }
+
+
+  function revealFolder(folderId) {
+    const index = model.findIndex(folder => folder.id === folderId);
+    if (index < 0) return null;
+    markInteracted();
+    currentIndex = index;
+    positionViewAtIndex(index, ListView.Contain);
+    return itemAtIndex(index);
+  }
+
+  function page(direction) {
+    markInteracted();
+    settle.stop();
+    snap.stop();
+    const next = Math.max(originX, Math.min(originX + contentWidth - width, contentX + direction * visibleCards * (cardWidth + spacing)));
+    if (!motionAllowed) contentX = next;
+    else { snap.from = contentX; snap.to = next; snap.start(); }
+  }
+
   function handleWheel(event) {
     if (!interactive || !overflowing) return false;
     const horizontal = Math.abs(event.pixelDelta.x || event.angleDelta.x) > Math.abs(event.pixelDelta.y || event.angleDelta.y);
@@ -79,7 +107,7 @@ ListView {
       else { snap.from = root.contentX; snap.to = target; snap.restart(); }
     }
   }
-  NumberAnimation { id: snap; target: root; property: "contentX"; duration: Style.animationFast; easing.type: Easing.OutCubic }
+  NumberAnimation { id: snap; target: root; property: "contentX"; duration: Luminous.fast; easing.type: Easing.OutCubic }
   WheelHandler {
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     enabled: root.interactive

@@ -9,21 +9,32 @@ Rectangle {
 
   property var screen
   property color selectedColor: "black"
+  property bool luminous: Luminous.inSettings(root)
 
   signal colorSelected(color color)
 
   Layout.margins: Style.borderS
   implicitWidth: 150
-  implicitHeight: Math.round(Style.baseWidgetSize * 1.1)
+  implicitHeight: root.luminous ? Luminous.height : Math.round(Style.baseWidgetSize * 1.1)
 
-  radius: Style.iRadiusM
-  color: HydraColor.mSurface
-  border.color: HydraColor.mOutline
+  radius: root.luminous ? Luminous.radius : Style.iRadiusM
+  color: root.luminous ? (pickerMouse.containsMouse ? Luminous.hover : Luminous.surface) : HydraColor.mSurface
+  border.color: root.luminous ? Luminous.outline : HydraColor.mOutline
   border.width: Style.borderS
+
+  Behavior on color {
+    enabled: root.luminous && Luminous.motion
+    ColorAnimation {
+      duration: Luminous.fast
+      easing.type: Easing.OutCubic
+    }
+  }
 
   // Minimized Look
   MouseArea {
+    id: pickerMouse
     anchors.fill: parent
+    hoverEnabled: root.luminous
     cursorShape: Qt.PointingHandCursor
     onClicked: {
       var dialog = Qt.createComponent("NColorPickerDialog.qml").createObject(root, {
@@ -54,7 +65,7 @@ Rectangle {
         Layout.preferredHeight: root.height * 0.6
         radius: Math.min(Style.iRadiusL, Layout.preferredWidth / 2)
         color: root.selectedColor
-        border.color: HydraColor.mOutline
+        border.color: root.luminous ? Luminous.outline : HydraColor.mOutline
         border.width: Style.borderS
       }
 
@@ -67,7 +78,7 @@ Rectangle {
 
       NIcon {
         icon: "color-picker"
-        color: HydraColor.mOnSurfaceVariant
+        color: root.luminous ? Luminous.accent : HydraColor.mOnSurfaceVariant
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignVCenter
       }

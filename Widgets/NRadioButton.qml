@@ -7,6 +7,7 @@ RadioButton {
   id: root
 
   property real pointSize: Style.fontSizeM
+  property bool luminous: Luminous.inSettings(root)
 
   implicitWidth: outerCircle.implicitWidth + Style.marginS + contentItem.implicitWidth
 
@@ -23,28 +24,40 @@ RadioButton {
     implicitWidth: Style.baseWidgetSize * 0.625 * pointSize / Style.fontSizeM
     implicitHeight: Style.baseWidgetSize * 0.625 * pointSize / Style.fontSizeM
     radius: Math.min(Style.iRadiusL, width / 2)
-    color: "transparent"
-    border.color: root.checked ? HydraColor.mPrimary : HydraColor.mOnSurface
+    color: root.luminous ? Luminous.surface : "transparent"
+    border.color: root.luminous ? (root.checked ? Luminous.accent : Luminous.outline) : (root.checked ? HydraColor.mPrimary : HydraColor.mOnSurface)
     border.width: Style.borderM
     anchors.verticalCenter: parent.verticalCenter
+
+    Behavior on color {
+      enabled: root.luminous && Luminous.motion
+      ColorAnimation {
+        duration: Luminous.fast
+        easing.type: Easing.OutCubic
+      }
+    }
 
     Rectangle {
       anchors.fill: parent
       anchors.margins: parent.width * 0.3
 
       radius: Math.min(Style.iRadiusL, width / 2)
-      color: Qt.alpha(HydraColor.mPrimary, root.checked ? 1 : 0)
+      color: Qt.alpha(root.luminous ? Luminous.accent : HydraColor.mPrimary, root.checked ? 1 : 0)
 
       Behavior on color {
+        enabled: !root.luminous || Luminous.motion
         ColorAnimation {
-          duration: Style.animationFast
+          duration: root.luminous ? Luminous.fast : Style.animationFast
+          easing.type: root.luminous ? Easing.OutCubic : Easing.Linear
         }
       }
     }
 
     Behavior on border.color {
+      enabled: !root.luminous || Luminous.motion
       ColorAnimation {
-        duration: Style.animationFast
+        duration: root.luminous ? Luminous.fast : Style.animationFast
+        easing.type: root.luminous ? Easing.OutCubic : Easing.Linear
       }
     }
   }

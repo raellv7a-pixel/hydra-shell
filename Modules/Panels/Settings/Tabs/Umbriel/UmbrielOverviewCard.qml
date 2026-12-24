@@ -3,14 +3,39 @@ import QtQuick.Layouts
 import qs.Commons
 import qs.Services.Compositor
 import qs.Widgets
+import "UmbrielLiveGuides.js" as Guides
 
 ColumnLayout {
   id: root
   readonly property var settings: UmbrielSettingsStore
   readonly property var overview: settings.draft.overview || ({})
+  readonly property var spread: root.overview.spread || ({})
+  readonly property string storedKeys: root.overview.shortcut_keys ?? "1234567890"
+  readonly property string keyDraft: keyInput.text
+  readonly property var keyCheck: Guides.validateShortcutKeys(root.keyDraft)
   Layout.fillWidth: true
   spacing: Style.marginXL
-  enabled: settings.loaded && !settings.externallyOwned && !settings.busy
+  enabled: settings.loaded && !settings.isOwned("overview") && !settings.busy
+
+  function keyErrorText() {
+    if (root.keyCheck.valid)
+      return "";
+    if (root.keyCheck.error === "short")
+      return I18n.tr("panels.umbriel.visual-guides.overview-preview-key-error-short");
+    if (root.keyCheck.error === "duplicate") {
+      return I18n.tr("panels.umbriel.visual-guides.overview-preview-key-error-duplicate", {
+                       "key": root.keyCheck.duplicate
+                     });
+    }
+    return I18n.tr("panels.umbriel.visual-guides.overview-preview-key-error-printable");
+  }
+
+  UmbrielOverviewPreview {
+    Layout.fillWidth: true
+    overview: root.overview
+    spread: root.spread
+    keysText: root.keyDraft
+  }
 
   NSettingsSection {
     title: I18n.tr("panels.umbriel.overview-group-scale")
@@ -72,11 +97,94 @@ ColumnLayout {
       onToggled: checked => root.settings.updateOverview("shortcuts", checked)
     }
     NTextInput {
+      id: keyInput
       Layout.fillWidth: true
       label: I18n.tr("panels.umbriel.overview-keys")
       description: I18n.tr("panels.umbriel.overview-keys-description")
-      text: root.overview.shortcut_keys ?? "1234567890"
+      text: root.storedKeys
       onEditingFinished: root.settings.updateOverview("shortcut_keys", text)
     }
+    RowLayout {
+      Layout.fillWidth: true
+      Layout.minimumWidth: 0
+      spacing: Style.marginXS
+
+      NIcon {
+        Layout.alignment: Qt.AlignTop
+        visible: !root.keyCheck.valid
+        icon: "alert-circle"
+        pointSize: Style.fontSizeS
+        color: HydraColor.mError
+      }
+      NText {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        text: root.keyCheck.valid
+          ? I18n.tr("panels.umbriel.visual-guides.overview-preview-key-valid-inline")
+          : root.keyErrorText()
+        pointSize: Style.fontSizeS
+        color: root.keyCheck.valid ? HydraColor.mOnSurfaceVariant : HydraColor.mError
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+      }
+    }
+  }
+  NSettingsSection {
+    title: I18n.tr("panels.umbriel.overview-group-cards")
+    icon: "app-window"
+    NToggle {
+      Layout.fillWidth: true
+      label: I18n.tr("panels.umbriel.overview-titles")
+      description: I18n.tr("panels.umbriel.overview-titles-description")
+      checked: root.overview.titles ?? true
+      onToggled: checked => root.settings.updateOverview("titles", checked)
+    }
+    NToggle {
+      Layout.fillWidth: true
+      label: I18n.tr("panels.umbriel.overview-close-buttons")
+      description: I18n.tr("panels.umbriel.overview-close-buttons-description")
+      checked: root.overview.close_buttons ?? true
+      onToggled: checked => root.settings.updateOverview("close_buttons", checked)
+    }
+    NToggle {
+      Layout.fillWidth: true
+      label: I18n.tr("panels.umbriel.overview-right-button-pan")
+      description: I18n.tr("panels.umbriel.overview-right-button-pan-description")
+      checked: root.overview.right_button_pan ?? false
+      onToggled: checked => root.settings.updateOverview("right_button_pan", checked)
+    }
+  }
+  NSettingsSection {
+    title: I18n.tr("panels.umbriel.overview-group-spread")
+    icon: "layout-grid"
+    NToggle {
+      Layout.fillWidth: true
+      label: I18n.tr("panels.umbriel.overview-spread-workspace-strip")
+      description: I18n.tr("panels.umbriel.overview-spread-workspace-strip-description")
+      checked: root.spread.workspace_strip ?? true
+      onToggled: checked => root.settings.updateOverviewSpread("workspace_strip", checked)
+    }
+    NToggle {
+      Layout.fillWidth: true
+      label: I18n.tr("panels.umbriel.overview-spread-all-workspaces")
+      description: I18n.tr("panels.umbriel.overview-spread-all-workspaces-description")
+      checked: root.spread.all_workspaces ?? true
+      onToggled: checked => root.settings.updateOverviewSpread("all_workspaces", checked)
+    }
+    NToggle {
+      Layout.fillWidth: true
+      label: I18n.tr("panels.umbriel.overview-spread-all-outputs")
+      description: I18n.tr("panels.umbriel.overview-spread-all-outputs-description")
+      checked: root.spread.all_outputs ?? true
+      onToggled: checked => root.settings.updateOverviewSpread("all_outputs", checked)
+    }
+  }
+  NText {
+    Layout.fillWidth: true
+    text: I18n.tr("panels.umbriel.native-overview-note")
+    color: HydraColor.mOnSurfaceVariant
+    pointSize: Style.fontSizeS
+    wrapMode: Text.WordWrap
+    elide: Text.ElideNone
   }
 }

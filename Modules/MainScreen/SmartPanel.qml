@@ -63,6 +63,8 @@ Item {
   // off this one flag so open and close each run as one animated phase
   // instead of a hand-sequenced chain of flags.
   readonly property bool presented: isPanelVisible && !isClosing
+  readonly property int transitionDuration: isClosing ? Style.panelExitDuration : Style.panelEnterDuration
+  readonly property int transitionCurve: isClosing ? Style.panelExitCurve : Style.panelEnterCurve
 
   // Cached animation direction - set when panel opens, doesn't change during animation
   // These are computed once when opening and used for the entire open/close cycle
@@ -103,7 +105,7 @@ Item {
   readonly property string barPosition: Settings.getBarPositionForScreen(screen?.name)
   readonly property bool barIsVertical: barPosition === "left" || barPosition === "right"
   readonly property real barHeight: barShouldShow ? Style.getBarHeightForScreen(screen?.name) : 0
-  readonly property bool hasBar: modelData && modelData.name ? (Settings.data.bar.monitors.includes(modelData.name) || (Settings.data.bar.monitors.length === 0)) : false
+  readonly property bool hasBar: root.screen && root.screen.name ? PanelService.visibleOnMonitors("bar", root.screen.name) : false
   readonly property bool isFramed: Settings.data.bar.barType === "framed" && hasBar
   readonly property real frameThickness: Settings.data.bar.frameThickness ?? 12
   readonly property bool barFloating: Settings.data.bar.barType === "floating"
@@ -115,9 +117,7 @@ Item {
   readonly property bool barShouldShow: {
     if (!BarService.effectivelyVisible)
       return false;
-    var monitors = Settings.data.bar.monitors || [];
-    var screenName = screen?.name || "";
-    return monitors.length === 0 || monitors.includes(screenName);
+    return PanelService.visibleOnMonitors("bar", screen?.name || "");
   }
 
   // Helper to detect if any anchor is explicitly set
@@ -166,6 +166,12 @@ Item {
     PanelService.closedImmediately = false;
     // Reset to default - fixes panel being stuck in one position
     root.useButtonPosition = false;
+    // A routed panel can open on another screen than its trigger widget;
+    // never reuse anchor coordinates from a different screen's surface.
+    if (buttonItem && buttonItem.screen && root.screen && buttonItem.screen.name && root.screen.name && buttonItem.screen.name !== root.screen.name) {
+      buttonItem = null;
+      buttonName = null;
+    }
     // Canonical frame panels keep their anchors even when opened from a widget.
     if (!root.allowButtonPosition) {
       buttonItem = null;
@@ -693,8 +699,8 @@ Item {
   Behavior on opacity {
     enabled: !PanelService.closedImmediately
     NumberAnimation {
-      duration: Style.animationNormal
-      easing.type: root.isClosing ? Easing.InCubic : Easing.OutCubic
+      duration: root.transitionDuration
+      easing.type: root.transitionCurve
     }
   }
 
@@ -705,7 +711,7 @@ Item {
   // (hence the "safety" watchdogs that patched over it).
   Timer {
     id: closeFinalizeTimer
-    interval: Style.animationNormal
+    interval: Style.panelExitDuration
     repeat: false
     onTriggered: root.finalizeClose()
   }
@@ -730,9 +736,7 @@ Item {
       }
 
       // A panel can only be attached to a bar if there is a bar on that screen
-      var monitors = Settings.data.bar.monitors || [];
-      var result = monitors.length === 0 || monitors.includes(root.screen?.name || "");
-      return result;
+      return PanelService.visibleOnMonitors("bar", root.screen?.name || "");
     }
 
     // Edge detection - detect if panel is touching screen edges
@@ -1017,16 +1021,16 @@ Item {
         NumberAnimation {
           // 0ms until the first layout pass has real dimensions, so the
           // panel doesn't animate in from a stale/default size.
-          duration: !panelBackground.dimensionsInitialized ? 0 : Style.animationNormal
-          easing.type: root.isClosing ? Easing.InCubic : Easing.OutCubic
+          duration: !panelBackground.dimensionsInitialized ? 0 : root.transitionDuration
+          easing.type: root.transitionCurve
         }
       }
 
       Behavior on height {
         enabled: !PanelService.closedImmediately
         NumberAnimation {
-          duration: !panelBackground.dimensionsInitialized ? 0 : Style.animationNormal
-          easing.type: root.isClosing ? Easing.InCubic : Easing.OutCubic
+          duration: !panelBackground.dimensionsInitialized ? 0 : root.transitionDuration
+          easing.type: root.transitionCurve
         }
       }
 

@@ -50,7 +50,7 @@ function isPlayback(node) {
   const mediaRole = props["media.role"] || "";
   if (props["node.virtual"] || props["stream.capture.sink"] !== undefined || mediaClass.includes("Capture") || mediaClass.startsWith("Stream/Input") || mediaRole === "Capture")
     return false;
-  if (node.name === "quickshell" || node.name === "noctalia-qs" || props["media.name"] === "quickshell" || props["media.name"] === "noctalia-qs")
+  if (node.name === "quickshell" || node.name === "org.hydra.Shell" || props["media.name"] === "quickshell" || props["media.name"] === "org.hydra.Shell" || props["application.id"] === "org.hydra.Shell")
     return false;
   return mediaClass.startsWith("Stream/Output") || (!mediaClass && !!(props["application.name"] || props["application.id"] || props["application.process.binary"]));
 }

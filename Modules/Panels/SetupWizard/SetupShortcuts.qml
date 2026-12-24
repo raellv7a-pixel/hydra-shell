@@ -13,10 +13,23 @@ QtObject {
     return formatted;
   }
 
-  function getChord(actionId) {
-    if (!UmbrielKeybindStore.loaded || UmbrielKeybindStore.error !== "") {
-      return I18n.tr("setup.hydra.controls.unavailable");
+  function studioChord(actionId) {
+    if (typeof ShortcutStudioStore === "undefined" || !ShortcutStudioStore || !ShortcutStudioStore.loaded)
+      return null;
+    for (const entry of (ShortcutStudioStore.rows || [])) {
+      if (entry && entry.id === actionId)
+        return entry.chord || "";
     }
+    for (const entry of (ShortcutStudioStore.original || [])) {
+      if (entry && entry.id === actionId)
+        return entry.chord || "";
+    }
+    return "";
+  }
+
+  function legacyChord(actionId) {
+    if (!UmbrielKeybindStore.loaded || UmbrielKeybindStore.error !== "")
+      return I18n.tr("setup.hydra.controls.unavailable");
     if (UmbrielKeybindStore.externallyOwned)
       return I18n.tr("setup.hydra.controls.external-shortcut");
     const catalog = UmbrielKeybindStore.catalog || [];
@@ -44,6 +57,13 @@ QtObject {
         return formatChord(chord);
     }
     return I18n.tr("setup.hydra.controls.unavailable");
+  }
+
+  function getChord(actionId) {
+    const studio = studioChord(actionId);
+    if (studio !== null)
+      return studio ? formatChord(studio) : I18n.tr("setup.hydra.controls.unavailable");
+    return legacyChord(actionId);
   }
 
   readonly property string launcherChord: getChord("shell.launcher")

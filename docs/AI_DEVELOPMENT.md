@@ -93,13 +93,15 @@ Consult `docs/UI_DESIGN.md` for visual hierarchy invariants, semantic Material s
 
 ## Agent skills and design intelligence
 
-Project-local Agent Skills live under `.agents/skills/` as the canonical source. Tool-specific directories (`.gemini/skills/` and `.codex/skills/`) maintain relative symlinks pointing to this canonical tree.
+Project-local Agent Skills live under `.agents/skills/` as the canonical source. OMP reads the same files via relative links in `.omp/skills/`. Start the harness in the Hydra checkout. If a harness does not discover project skills automatically, load the corresponding `SKILL.md` below. No user-wide installation or OpenCode dependency is required. See [upstream revisions and licenses](../.agents/skills/UPSTREAMS.md).
 
 ### Skills inventory and roles
 - `.agents/skills/hydra-ui-design/` — Operational design intelligence for Hydra Shell (translates `docs/UI_DESIGN.md` into concrete rules, real token mappings, component catalogs, panel docking contracts, and motion invariants).
 - `.agents/skills/material-3/` — Reference authority for Material Design 3 semantic color roles, container hierarchy, and tonal surfaces. **Constraint:** Upstream is Compose-first; Material semantics apply, but Jetpack Compose and Kotlin code must NEVER be imported into Hydra.
-- `.agents/skills/qt-qml/` — Technical guidance for QML coding standards, binding performance, and Loader lifecycle. Hydra's verified architecture and Quickshell modules take precedence over generic Qt style defaults.
-- `.agents/skills/qt-ui-design/` — General desktop interaction, layout density, and perceptual guidelines.
+- [qt-ui-design](../.agents/skills/qt-ui-design/SKILL.md) — Before designing or auditing a Qt panel, check hierarchy, density, legibility and pointer targets. [Qt guide](https://doc.qt.io/agentictools/skills/qt-ui-design/index.html).
+- [qt-qml](../.agents/skills/qt-qml/SKILL.md) — While implementing or debugging QML, check bindings, signals, scopes and Loader lifetime. [Qt guide](https://doc.qt.io/agentictools/skills/qt-qml/index.html).
+- [qt-qml-review](../.agents/skills/qt-qml-review/SKILL.md) — Before handoff, review the diff for broken bindings, layout conflicts, loading and wiring errors. Use the checklist alongside runtime validation. [Qt sources](https://github.com/TheQtCompanyRnD/agent-skills/tree/main/skills/qt-qml-review).
+- [impeccable](../.agents/skills/impeccable/SKILL.md) — When reviewing a flow or polishing a working interface, assess grouping, labels, navigation, empty states and visual noise. [Official project](https://github.com/pbakaus/impeccable). Keep Hydra tokens and native widgets; optional CLI commands may download an engine.
 
 ### Precedence and authority
 1. **Design & Product Intent:** `AGENTS.md` + `docs/UI_DESIGN.md` > `hydra-ui-design` > `material-3` > `qt-ui-design`. Hydra's Framed-first spatial system and specific rules always override generic external advice.
@@ -124,7 +126,18 @@ Vendored skills pin exact commit SHAs recorded in `.agents/skills/UPSTREAMS.md`.
 - Overview input capture is 1×1, click-through and exclusive per output. It is
   suspended when native shortcuts are enabled, native ownership is external, or
   the native settings snapshot is busy, errored or dirty. Never overwrite native
-  preferences or discard an unsaved draft to enable Type-to-Launch.
+  preferences or discard an unsaved draft to enable Type-to-Launch. Native
+  settings ownership is per section (`overview`, `workspaces`, `input.focus`,
+  `screencast`, `hot_corners`): never emit defaults for externally owned
+  sections, and never treat unrelated tables such as `input.keyboard` as
+  conflicts. Loading an older `settings.toml` must fill in-memory defaults
+  without rewriting the file; reject unsupported sections or fields in the
+  owned `settings.toml` with a clear error without touching the file, but never
+  apply that rejection to `input.keyboard` in the master or external includes.
+  Preserve the existing page IDs and the legacy IPC
+  order `umbriel/0..5`; Umbriel category pages are independent and only the
+  selected page may be instantiated, so opening another page never initializes
+  the keybind catalog.
 - Own runtime `Connections` in `Scope`, not as an unnamed child of `Variants`:
   the latter's default property is a delegate component, not a children list.
   Keep the old capture alive through the real focus handoff and buffer printable
@@ -136,6 +149,11 @@ Vendored skills pin exact commit SHAs recorded in `.agents/skills/UPSTREAMS.md`.
 - State regressions:
   `node --test Services/UI/WindowSwitcherState.test.mjs Services/Compositor/UmbrielSnapshots.test.mjs Modules/Panels/Settings/Tabs/Umbriel/Chords.test.mjs`.
   Python integration: `python3 -m unittest discover -s Scripts/python/tests -p 'test_umbriel*.py'`.
+  Navigation/index/localization regressions:
+  `python3 -m unittest Scripts.python.tests.test_settings_navigation -v`.
+  Run QML parser/lint with Qt's tools and Quickshell module metadata
+  (`PATH=/usr/lib/qt6/bin:$PATH`, `HYDRA_QUICKSHELL_QML_MODULES_DIR` pointing at
+  the active `qml_modules` containing `Quickshell/qmldir`).
 - GUI validation uses `ydotool` only. A nested Umbriel must set
   `general.mod_key = "Super"` explicitly: Umbriel defaults to Alt when nested
   but Super on DRM. Isolate all XDG homes/runtime plus D-Bus; never install test
