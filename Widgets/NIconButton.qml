@@ -92,21 +92,15 @@ FocusScope {
     border.color: root.enabled && root.hovering ? colorBorderHover : colorBorder
     border.width: Style.borderS
 
-    TextMetrics {
-      id: iconMetrics
-      font: iconItem.font
-      text: iconItem.text
-    }
-
     NIcon {
       id: iconItem
       icon: root.icon
       pointSize: Style.toOdd(visualButton.width * 0.48)
       applyUiScale: root.applyUiScale
       color: root.enabled && root.hovering ? colorFgHover : colorFg
-      // Pixel-perfect centering
-      x: Math.round((visualButton.width - iconMetrics.tightBoundingRect.width) / 2) - iconMetrics.tightBoundingRect.x
-      y: Style.pixelAlignCenter(visualButton.height, contentHeight)
+      // The icon renderer owns its optical box for both Hugeicons SVGs and Tabler glyphs.
+      x: Math.round((visualButton.width - width) / 2)
+      y: Style.pixelAlignCenter(visualButton.height, height)
 
       Behavior on color {
         enabled: !HydraColor.isTransitioning

@@ -72,12 +72,6 @@ NStateLayer {
   border.color: root.enabled && root.hovering ? colorBorderHover : colorBorder
   border.width: Style.borderS
 
-  TextMetrics {
-    id: iconMetrics
-    font: iconItem.font
-    text: iconItem.text
-  }
-
   // Icon
   NIcon {
     id: iconItem
@@ -85,10 +79,9 @@ NStateLayer {
     pointSize: Math.max(1, Math.round(root.width * 0.48))
     applyUiScale: root.applyUiScale
     color: root.stateColor
-    // Center horizontally
-    x: Math.round((root.width - iconMetrics.tightBoundingRect.width) / 2) - iconMetrics.tightBoundingRect.x
-    // Center vertically accounting for font metrics
-    y: (root.height - height) / 2 + (height - contentHeight) / 2
+    // The icon renderer owns its optical box for both Hugeicons SVGs and Tabler glyphs.
+    x: Math.round((root.width - width) / 2)
+    y: Math.round((root.height - height) / 2)
 
     Behavior on color {
       enabled: !HydraColor.isTransitioning

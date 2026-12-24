@@ -4,6 +4,8 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import qs.Commons
+import "IconsHugeicons.js" as IconsHugeicons
+import "IconsSemantic.js" as IconsSemantic
 
 Singleton {
   id: root
@@ -13,6 +15,8 @@ Singleton {
   readonly property string defaultIcon: IconsTabler.defaultIcon
   readonly property var icons: IconsTabler.icons
   readonly property var aliases: IconsTabler.aliases
+  readonly property var hugeicons: IconsHugeicons.iconMap()
+  readonly property string hugeiconsDir: IconsHugeicons.assetDir()
   readonly property string fontPath: "/Assets/Fonts/tabler/hydra-tabler-icons.ttf"
 
   // Current active font loader
@@ -39,6 +43,7 @@ Singleton {
   }
 
   // ---------------------------------------
+  // Preserve the Tabler glyph lookup for direct callers and compatibility.
   function get(iconName) {
     // Check in aliases first
     if (aliases[iconName] !== undefined) {
@@ -47,6 +52,30 @@ Singleton {
 
     // Find the appropriate codepoint
     return icons[iconName];
+  }
+
+  // Semantic resolution shared by NIcon and its tests:
+  // resolved Hugeicons SVG first, explicit Tabler fallback second.
+  function resolve(iconName) {
+    return IconsSemantic.resolve(iconName, aliases, hugeicons, icons);
+  }
+
+  function getHugeicon(iconName) {
+    return IconsSemantic.hugeiconName(iconName, aliases, hugeicons, icons);
+  }
+
+  function getTabler(iconName) {
+    return IconsSemantic.tablerGlyph(iconName, aliases, icons);
+  }
+
+  function hugeiconPath(iconName) {
+    const name = getHugeicon(iconName);
+    return name === "" ? "" : IconsHugeicons.sourcePath(name);
+  }
+
+  function hugeiconSource(iconName) {
+    const name = getHugeicon(iconName);
+    return name === "" ? "" : IconsHugeicons.sourceUrl(name, Quickshell.shellDir);
   }
 
   function loadFontWithCacheBusting() {

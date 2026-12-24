@@ -1,0 +1,1317 @@
+{
+  "files": {
+    "activity-01.svg": {
+      "bytes": 696,
+      "sha256": "dd6d532f5b5fcb36544d4c4103ad267ef4db297f854c6ad0215ddbf900b4d809"
+    },
+    "airplane-mode-off.svg": {
+      "bytes": 1499,
+      "sha256": "2bb57383d0383cd560f4db2533ebc132ee192af8d2448c03fb7347b655527270"
+    },
+    "alarm-clock.svg": {
+      "bytes": 898,
+      "sha256": "d3af69c575c1c70b79f90842397d1a6735ec8d2270adf92e5d35fad402dfce0a"
+    },
+    "alert-circle.svg": {
+      "bytes": 590,
+      "sha256": "42817ce5aaac310627bfb9332fac6976af1109a65339f002e2b45c87c2922541"
+    },
+    "app-window.svg": {
+      "bytes": 1326,
+      "sha256": "46384c02c57aeb6327750ea98b16b8e8221c756ac3f844b2decd3c5a019a0c90"
+    },
+    "apple.svg": {
+      "bytes": 918,
+      "sha256": "c393916821c54b54c08d1982424b1f00a3e43a4167c12c2890cbc288d9aac551"
+    },
+    "archive.svg": {
+      "bytes": 686,
+      "sha256": "a22205bcdb68953cca0a1048154bcb317f9e340b717c79425be7f77eef041719"
+    },
+    "arrow-down-01.svg": {
+      "bytes": 257,
+      "sha256": "43db2c71827166c1ce0e237acd026827d763fb4afe7e13b1bd3befcf88f3cfd2"
+    },
+    "arrow-expand-01.svg": {
+      "bytes": 577,
+      "sha256": "553d3216d493ffcabc3964c021028d9e92f8a8448a12610f4f2d9e692fcc052e"
+    },
+    "arrow-expand.svg": {
+      "bytes": 1383,
+      "sha256": "ee1133611908c79d7758efbf69fbea357756f908eb8d34dce4f3235c8a634db6"
+    },
+    "arrow-horizontal.svg": {
+      "bytes": 551,
+      "sha256": "be7269d4454d603b0b7ad87326dff5a8efdc6cd60a31b1f63db20aaf4c9d1946"
+    },
+    "arrow-left-01.svg": {
+      "bytes": 258,
+      "sha256": "7c83bf83009083eaab94959cae614ff80a2010c9cec54a6dcbca09af0fa702e0"
+    },
+    "arrow-right-01.svg": {
+      "bytes": 257,
+      "sha256": "408bbc534c0b4112f52fe4477e0b0651591dcbc83f1762cc3eb77ea45015b1a5"
+    },
+    "arrow-up-01.svg": {
+      "bytes": 285,
+      "sha256": "1372306e6a4be712dae9af2d61a4bcca0bd29b79751d4535d9daaceccc557704"
+    },
+    "arrow-up-right-01.svg": {
+      "bytes": 307,
+      "sha256": "54b00dc9934e82c86ca3641aee1ff12fefc7dd3ad2f0f2dbb5ea5fa845d376d9"
+    },
+    "arrow-vertical.svg": {
+      "bytes": 546,
+      "sha256": "1265fcbb90e425edc626c19e1adb8d044ffb11263261dcb263a7098b26b7e73c"
+    },
+    "aspect-ratio.svg": {
+      "bytes": 597,
+      "sha256": "49d608e2ce2749a3ee506c945b61d938888035a4abe33b2ecfb069689cf454b6"
+    },
+    "bar-chart.svg": {
+      "bytes": 1749,
+      "sha256": "a3b696d2634aa3021be7eae7c83d2c2cdd4615157573f6e8e16e5f197b25e053"
+    },
+    "battery-charging-01.svg": {
+      "bytes": 1042,
+      "sha256": "fa857bc29d68140509e21649728c500f0d3a6c14a3424f715e527dd2d06f85f9"
+    },
+    "battery-charging-02.svg": {
+      "bytes": 1127,
+      "sha256": "4ef4e32ce6228b30de04c541001cb9037e3e8ff4c0fa017a18e1bb1182ac8520"
+    },
+    "battery-empty.svg": {
+      "bytes": 797,
+      "sha256": "155f50632402f9d0c30ba49f86e582407d7d7ced7e97ca412f5e5e45ff5441b4"
+    },
+    "battery-full.svg": {
+      "bytes": 1119,
+      "sha256": "a60d90d458cd6019a24c86253f9050bb0457a1c865b6787b1eb3221e3e46ef45"
+    },
+    "battery-low.svg": {
+      "bytes": 877,
+      "sha256": "f9eba2f3ef0581956df7c58f77d733f2c6546f41c84395dfc4b4a64373ced884"
+    },
+    "battery-medium-01.svg": {
+      "bytes": 957,
+      "sha256": "cad5f1315b515ffa995428b205343af0a00072709c49ccad064bb568e9163526"
+    },
+    "battery-medium-02.svg": {
+      "bytes": 1038,
+      "sha256": "69b56733be1de711254962efa0a37053ff19f609b4d408a76e5878c659d323b6"
+    },
+    "battery-warning.svg": {
+      "bytes": 1343,
+      "sha256": "fdaa74c2d7c41438ce6bd5709d005f3db8372774996b8db70b715569e70602d9"
+    },
+    "battery.svg": {
+      "bytes": 631,
+      "sha256": "288c7270eede0bef46526a0d703cb9aafa8aa98bcc197f154f8bb2cfe82f1011"
+    },
+    "bell-off.svg": {
+      "bytes": 1326,
+      "sha256": "401b9d22e21772b42c748d5ef82bcf48a46cc00fbf3a1365500585d39f6d40dd"
+    },
+    "bell.svg": {
+      "bytes": 1163,
+      "sha256": "a84bb9a6e8be91e4bfe56dc2f4ca2b6d195d8700c0ceda65761c0a05eeae5e7a"
+    },
+    "bing.svg": {
+      "bytes": 1204,
+      "sha256": "6383d01e9bbf262e22e170c764e70291c85bc3ee1f2844867ed8e73fe23d82b2"
+    },
+    "bluetooth-connected.svg": {
+      "bytes": 1034,
+      "sha256": "1ad75bd1f10c3fec1c063ebac3eef65e015efc9ecae7098ceffcfaac8aa87a30"
+    },
+    "bluetooth-off.svg": {
+      "bytes": 890,
+      "sha256": "2017c5b6f97f2c84d93ae4a3312aa5c89b104b980de5daaa8de746ba9925627d"
+    },
+    "bluetooth.svg": {
+      "bytes": 1474,
+      "sha256": "cee12ca81d66af4d4862a7ca06a5aec840ee94ec76a9d95acb30045aeb0a0c80"
+    },
+    "blur.svg": {
+      "bytes": 600,
+      "sha256": "4e98e002f11caa84046025f8a59f72fd61db4ad309aa8ec0cfec026958ee5df1"
+    },
+    "bolt.svg": {
+      "bytes": 972,
+      "sha256": "046fd20b283894eb99200931e19a7c612db9fc1ef4fd8f7dc0bfec9e939c655c"
+    },
+    "bookmark-01.svg": {
+      "bytes": 659,
+      "sha256": "d7d4ecf1354ad746326a2af1e03d5efe1ca4ddbc593b07b044ef447b5f0c0967"
+    },
+    "border-all-01.svg": {
+      "bytes": 685,
+      "sha256": "5ce09b7fde7be4abfac5e704fc4b3783e62ab39e857ed3a59f18eb38594e1bc3"
+    },
+    "border-none-01.svg": {
+      "bytes": 1130,
+      "sha256": "de5239ddf9ab6b66ea9df2a5b0c9da7a9dd68398b38b072655995ea89564fd0c"
+    },
+    "box.svg": {
+      "bytes": 820,
+      "sha256": "ec2baabcbaa8ba03e4cb0108680f5cf973b2127d1d1a4f54a97d6f639a09c28e"
+    },
+    "browser.svg": {
+      "bytes": 554,
+      "sha256": "e3c2564b6b273e3716601a77e76d268034fc5b1b6475c43009220652545ab38e"
+    },
+    "brush.svg": {
+      "bytes": 585,
+      "sha256": "e2903972fcacb8edaa92403252a309234f704fc83da4d3489cc7868da9a5766c"
+    },
+    "bug-01.svg": {
+      "bytes": 1604,
+      "sha256": "ee0ac58d4ff422e3cf38974e342e9041b7995ee21297afb1132a98a3ab861f79"
+    },
+    "calculator.svg": {
+      "bytes": 803,
+      "sha256": "428f25e9c6fe1571b37d0bf39f5ee2c5ff5b3ba620bae9f814c9cba28404eb5e"
+    },
+    "calendar-01.svg": {
+      "bytes": 976,
+      "sha256": "26e667255827ff2b84b03b9f454fa26fd461ae416aeea9cbda9609512f22d23b"
+    },
+    "camera-01.svg": {
+      "bytes": 1743,
+      "sha256": "13c637f3653dfd17f534fda61766a2af59ac73517d8955f6fe061cf4999f4165"
+    },
+    "camera-off-01.svg": {
+      "bytes": 1622,
+      "sha256": "6048e8230c3b844226ede860a8879f47a84524b1f490fb6fd423c5e9d925c64a"
+    },
+    "camera-rotated-01.svg": {
+      "bytes": 1502,
+      "sha256": "0ac53e3310ba03399b2ea3e8e2ce3a1fb23c5459ffbc53700a838ce8ff4ae857"
+    },
+    "cancel-01.svg": {
+      "bytes": 241,
+      "sha256": "8fe7ea96fb2be7b0590e69c485d4ed238d7283e02a8bea9a0f13fc97cc97dc89"
+    },
+    "certificate-01.svg": {
+      "bytes": 1303,
+      "sha256": "be4906215867022c024f75a76b3ff49944f26b4899360fc493bc4a3b747ea4c8"
+    },
+    "chart-column.svg": {
+      "bytes": 585,
+      "sha256": "36d9d5c0702e0c8721c669bd2999e1f44e79518d43411aae4a8885f505d5b5cd"
+    },
+    "check-check.svg": {
+      "bytes": 553,
+      "sha256": "4fdae0c0ada7bc97b395bcc2c3214d0a06a669f608887593639121077722173d"
+    },
+    "check-list.svg": {
+      "bytes": 655,
+      "sha256": "69b2b48d48e573d598087eb1c37358a918a4421ac29cc49859c7f10c98643360"
+    },
+    "check.svg": {
+      "bytes": 310,
+      "sha256": "cc69323760d9b0761074c382abb8641d922b9adb11b6c0b1428e687661f83d24"
+    },
+    "chevron-down.svg": {
+      "bytes": 257,
+      "sha256": "43db2c71827166c1ce0e237acd026827d763fb4afe7e13b1bd3befcf88f3cfd2"
+    },
+    "chevron-left.svg": {
+      "bytes": 258,
+      "sha256": "0d29133b6e50f98ccf120478b69332847461fba7ba49ee3c0741bff5e2ac1f1c"
+    },
+    "chevron-right.svg": {
+      "bytes": 257,
+      "sha256": "4b62ea89658c01837367c64f11e2c8893cbd3fa1ac461f58cf87321a3dbef3dc"
+    },
+    "chevron-up.svg": {
+      "bytes": 258,
+      "sha256": "01b729d36751d277b6f1c8a98c52eb368f91805af1eb9371d24762274ca1bd26"
+    },
+    "circle-arrow-up-01.svg": {
+      "bytes": 331,
+      "sha256": "151d6c9fcdfcbc4d07b2fa982a419988e939640b7f933c4a9b0c993aae59565c"
+    },
+    "circle-check.svg": {
+      "bytes": 432,
+      "sha256": "39ca12bc8c52444b3a286f9429863adeff0cdc9f7caa7afc44a87153fcd63a86"
+    },
+    "circle-dot.svg": {
+      "bytes": 570,
+      "sha256": "e7a3fb2da6bd0e96d810c7ef2f135711b37e92af4c6eca99b1b1111e48ffb227"
+    },
+    "circle-x.svg": {
+      "bytes": 335,
+      "sha256": "958eb0f79eadde28dca20c4838f06cfdd2a7091fdb1ca91bdef07c2663cfee70"
+    },
+    "circle.svg": {
+      "bytes": 196,
+      "sha256": "167adb0462c08533245e64b89fe6b5f4250c31a3118ca37c6257aa4be33d7f4b"
+    },
+    "clipboard.svg": {
+      "bytes": 1159,
+      "sha256": "2d84efc23d9db901cb6cb487191d4d259cdb4f830038685cab6abfe17cdd6571"
+    },
+    "clock-01.svg": {
+      "bytes": 282,
+      "sha256": "dc35ce841ee4a091dc2c73d854f86384c07a7944bf77d63dac7344775fdd8450"
+    },
+    "cloud-off.svg": {
+      "bytes": 900,
+      "sha256": "47c4da913a4d26470193be431a024907e2dfa6af8092cc3bf2f1ace8429fd644"
+    },
+    "cloud.svg": {
+      "bytes": 637,
+      "sha256": "018679f50e781630046eb2313bededf0abf7b68bd38da58995ce4d2c75adc4b3"
+    },
+    "code.svg": {
+      "bytes": 506,
+      "sha256": "3fec966e79a239272bb9f761ae9f8cebab9a49fbefdcebf65095c09a1a02b29a"
+    },
+    "coffee-02.svg": {
+      "bytes": 865,
+      "sha256": "6d1d375309f098069677af22b4550b2d475e9ed2fa5f30a4398835a6c5a7da8c"
+    },
+    "color-picker.svg": {
+      "bytes": 1002,
+      "sha256": "3cb2724684b09653e5441d33b0b6c51c6bc3fa8812dd825b7a12c698bd10d10c"
+    },
+    "compass.svg": {
+      "bytes": 708,
+      "sha256": "10c9125648d63cbc8b45d8eceb1e943323c22cbf9265d7645cad40b7b6f064a6"
+    },
+    "computer-activity.svg": {
+      "bytes": 831,
+      "sha256": "23ad09ec85cfff7864f02b337311d2bb703c8322d92d0b56f9c8b0f51185aad5"
+    },
+    "computer-chart-up.svg": {
+      "bytes": 1168,
+      "sha256": "eebb6af9d85211b048d61698af57ead81f92a185107b408c21695e4c8fbcdd5d"
+    },
+    "contrast.svg": {
+      "bytes": 574,
+      "sha256": "aa23073ad2064730be475dacc7919ffca3a533fd406def3d72afd32e51e11179"
+    },
+    "copy.svg": {
+      "bytes": 633,
+      "sha256": "a63d0d6f69dc4f45aa642844a16abef7d8420b1a0d0885d145f57587b05ac8b5"
+    },
+    "corner-down-left.svg": {
+      "bytes": 439,
+      "sha256": "e1a5675d3f74d1cc939f5325b5f4d63794cbc0324aef09a74bab930dc70117e8"
+    },
+    "corner-down-right.svg": {
+      "bytes": 420,
+      "sha256": "1c7d999db4bac3edc47ce31e4d5497fa96bef7754fef824b419b9cc330608efe"
+    },
+    "corner-up-left.svg": {
+      "bytes": 441,
+      "sha256": "3dd979c7c32ec9facd38da60b7951c199f1515190a197cbb0a1bb2da83b6e5a4"
+    },
+    "corner-up-right.svg": {
+      "bytes": 422,
+      "sha256": "7af4424f4f5a62824afffb1369eb806f649e35505dc6ed342ab5656827142230"
+    },
+    "cpu.svg": {
+      "bytes": 1512,
+      "sha256": "e58f1c684c158a35c9afe794e107c4493e0158b051770719883e36496bb8657c"
+    },
+    "crop.svg": {
+      "bytes": 467,
+      "sha256": "35144b06d09a83637daa0818e0658adfdd421070e3eeb8690c724bbfc63fab3d"
+    },
+    "crosshair.svg": {
+      "bytes": 818,
+      "sha256": "9fd9341d0ffae361061addebd717ae67cb8fb5b841b37d12009561884609e19d"
+    },
+    "cursor-text.svg": {
+      "bytes": 676,
+      "sha256": "a95e36e2626affc8e0cc154625718bc10e473a10b6b00399874e92a3ec809c4b"
+    },
+    "dashboard-speed-01.svg": {
+      "bytes": 892,
+      "sha256": "0abb6f0960ca497ecee94aa9ae53293d877d576a9926b0ac9183fa918061cded"
+    },
+    "dashboard-square-01.svg": {
+      "bytes": 2449,
+      "sha256": "4b62e19397ded4a88d5fe95c4a3da3e5a56281421c29493e8c59c1eaf217df6e"
+    },
+    "database.svg": {
+      "bytes": 645,
+      "sha256": "37aaf38c04ba6c7976dbc7230830de6ef0fc5a3d9cb9a1d30caf87bbb73914fc"
+    },
+    "dice.svg": {
+      "bytes": 1663,
+      "sha256": "454bea7c28704ccc1aea24aef87a7efce16da26899b9b5ab953ed03e84b49117"
+    },
+    "disc.svg": {
+      "bytes": 334,
+      "sha256": "7e86b24b9386ad79f337ab7960e0ff8d651ed9efb0d968aadb8c0f8bd12aad6d"
+    },
+    "discord.svg": {
+      "bytes": 1225,
+      "sha256": "2c0c38c46477bb2d140ba4f4616d76cfa1a4babae81e6de112f1c00f6bde0097"
+    },
+    "distribute-horizontal-center.svg": {
+      "bytes": 1257,
+      "sha256": "c483d7cba8b3ddf90bea014b3cac88834bdda43b725c3ff58e79f4dbdf693d96"
+    },
+    "download-01.svg": {
+      "bytes": 749,
+      "sha256": "08ae353c6a6b0e0dda842bcb72c414a46cf93aad1a6f8550f6651bf921d30179"
+    },
+    "droplet.svg": {
+      "bytes": 491,
+      "sha256": "39fde724abcc782fd7e6f63d21fa6f351f8896461fe573a3c84f85ab49a369d4"
+    },
+    "edit-01.svg": {
+      "bytes": 956,
+      "sha256": "a89c805cef4e4e6b884b5d95215f7f6dcf199c01dd8929d842de4b86469fd2bb"
+    },
+    "eraser.svg": {
+      "bytes": 1047,
+      "sha256": "6708acb07199ed02689d5f4ee3b3e451bb9bc701cbfd86a399a23a17f48eed16"
+    },
+    "ethernet-port.svg": {
+      "bytes": 1182,
+      "sha256": "a17365965a76874a0483c43820ae9fd2a5da3270a536d059c769f9f6d1ebee7d"
+    },
+    "exchange-01.svg": {
+      "bytes": 473,
+      "sha256": "2dde358c97139a4ef34c4c43859079b88ee78cf3f033e2cdc2e320417f98129e"
+    },
+    "external-link.svg": {
+      "bytes": 557,
+      "sha256": "0215faaebe3593efec72b7b6ee8cd62f19c9122eed446667bff1adf53789a6a2"
+    },
+    "eye-closed.svg": {
+      "bytes": 749,
+      "sha256": "25b95c2db6ae223ed64456b55b954b3c54857c6d602f85a03c2034f93c482488"
+    },
+    "eye-off.svg": {
+      "bytes": 1046,
+      "sha256": "9cd4a9f2388dd8ea1bcd391dba949b530662933d3d6152dfa4bbe9de1fd1d80d"
+    },
+    "eye.svg": {
+      "bytes": 735,
+      "sha256": "1749a49b0f5b885c0f579b75447f0577fb4277ca857234d4e34cf1d7aa93c28a"
+    },
+    "file-01.svg": {
+      "bytes": 986,
+      "sha256": "e279ee3ca7457e49c2f4482c68f3893559e4ccded72bb80c44ea735f90de0960"
+    },
+    "file-braces.svg": {
+      "bytes": 1102,
+      "sha256": "3e9b1568d5692428c29d5869fc7a56fed98577d92dd83047d324e34d5c7e4d0c"
+    },
+    "file-code.svg": {
+      "bytes": 1086,
+      "sha256": "b87f1fe5de377f0066f6605d6c40addb148d8da7ac24037f51f73494fbd5c4a3"
+    },
+    "file-text.svg": {
+      "bytes": 1077,
+      "sha256": "db3e45925434bbb4b84643f8d78fa98d29833e68753236532cc0359d0b390e62"
+    },
+    "files-01.svg": {
+      "bytes": 1253,
+      "sha256": "3f2780b7f352be7969a280ee549eba2cee2e52aea0ccfc8332132ceae923c38c"
+    },
+    "filter.svg": {
+      "bytes": 848,
+      "sha256": "b03a785489271ed72c62ee4b06a7680ca56b03ae3377fead6eb531aaeba6a698"
+    },
+    "flag-01.svg": {
+      "bytes": 488,
+      "sha256": "c98b518dc5471081754d183b340bdf94d181094270aa494617a1fc4daee27276"
+    },
+    "flame.svg": {
+      "bytes": 1097,
+      "sha256": "a0379e3d43512a79d0464a457cc7feeba5d38510d584637a049da061f4f45118"
+    },
+    "flask-conical.svg": {
+      "bytes": 870,
+      "sha256": "a1ef48909371d4f889883d18930390bb7122eaecc0247d16a974513bf5f17c75"
+    },
+    "flip-horizontal.svg": {
+      "bytes": 1215,
+      "sha256": "cf63a7d3a072e7be9b8a5023a491ca8850695a3219c6261b26736db5514b014f"
+    },
+    "floppy-disk.svg": {
+      "bytes": 1014,
+      "sha256": "ca3c30fd7cee6fd8883101b15c85ed5be2db5df4addb57afe586947116666f54"
+    },
+    "focus-point.svg": {
+      "bytes": 735,
+      "sha256": "96784c0a07d8a6d9ac98fb68eeb6e8893f26c3d346ae08ad3f4325c9109a578f"
+    },
+    "folder-01.svg": {
+      "bytes": 688,
+      "sha256": "985eb257fd9e12ecf33628607dbccd47090d9c9f9e87d2a7ced5f3f369d1ade1"
+    },
+    "folder-cog.svg": {
+      "bytes": 1074,
+      "sha256": "aad388f86442e9d1de18f1daea97c3edb448a1c22aed2cc6e472f3f664899b22"
+    },
+    "folder-open.svg": {
+      "bytes": 1426,
+      "sha256": "7a4e43aa1ef655ab5c161b4145650a4e08c006cab56aabf7e0d960d333766870"
+    },
+    "folder-plus.svg": {
+      "bytes": 828,
+      "sha256": "221268fd67565725af695041c32d15698f31dbb7367a96b9bc92506ca6823d80"
+    },
+    "folders.svg": {
+      "bytes": 996,
+      "sha256": "fd96254eaa2298ff04b80f9194d52ec1d89ac5bd9e2a5b6316059056d2817be1"
+    },
+    "football.svg": {
+      "bytes": 1063,
+      "sha256": "b0b84b30120ba3a6c506a8ca35b71c891bcd25fe490eccc3f279084e5592a011"
+    },
+    "form.svg": {
+      "bytes": 1494,
+      "sha256": "bb9c31fc7930d83da94d345b46f5db905734ad661d9d5facd54add2a1f465abe"
+    },
+    "fullscreen.svg": {
+      "bytes": 659,
+      "sha256": "0f80f23750dd1aff0ae9f9bc717fe11be56c62c93fbfab512bf9201676a5756d"
+    },
+    "gamepad.svg": {
+      "bytes": 1032,
+      "sha256": "1df8cab85eac194d85acdeba6596f46b6e88043857eb9521723752d27043d77d"
+    },
+    "gamepad2.svg": {
+      "bytes": 1869,
+      "sha256": "0b5e8556d7d788a37e2b9c554d26e7618ca0f494d93a772fb513b405cb1b5641"
+    },
+    "gauge.svg": {
+      "bytes": 450,
+      "sha256": "885aa2d1e48704d24d6ac5e489e30974f6e9a4d5e4efbee1598296fccbd24a47"
+    },
+    "git-commit.svg": {
+      "bytes": 291,
+      "sha256": "d6d856421cba039afd83f56c49190943cf11589c6da54a7e1e3f76d6dc88e333"
+    },
+    "github.svg": {
+      "bytes": 1342,
+      "sha256": "b4b970903f063b4de30e6cbfe5f20116891a0855fd990c2787cb5f1df5ec2cc5"
+    },
+    "global-search.svg": {
+      "bytes": 1060,
+      "sha256": "d93267e37faea0668bd39d4971a0fbed2126b7448bbd8e5ccf5830f7b03a6e04"
+    },
+    "globe-02.svg": {
+      "bytes": 522,
+      "sha256": "9f028209b687dff77036d70d19fbe2815be83eab852381dd76e6a6a92ea03d3b"
+    },
+    "globe.svg": {
+      "bytes": 1137,
+      "sha256": "b6f70356943159aa8ad1b43ba485cf40835deaf5ac54c93e1bd8616543d79a73"
+    },
+    "gps-01.svg": {
+      "bytes": 940,
+      "sha256": "e79028bda942728067b6ec68d872896b1a2d0f1704001437fe34b5e64d469f95"
+    },
+    "grid-view.svg": {
+      "bytes": 2397,
+      "sha256": "b0340effa24272ac6b329133155af882c7e03e1fd0659e70e9b4d8f28017e94b"
+    },
+    "grid.svg": {
+      "bytes": 522,
+      "sha256": "25062a62a8838b6114fce521bbd01ce7903174d0aae51375e1d7da915581235a"
+    },
+    "grid2x2-plus.svg": {
+      "bytes": 719,
+      "sha256": "00d5ff2fd3b0079d11fb252b2d89055b8f3d62cbea413ef15a04f0ace447a868"
+    },
+    "grid3x3.svg": {
+      "bytes": 616,
+      "sha256": "7267fb848827b4569fb87f6238ff01eb35f5f92cadd400e594e841bfe556065d"
+    },
+    "hand.svg": {
+      "bytes": 1019,
+      "sha256": "23573e5e8bbd898feef1b4a8213b03089f550458602df1407bcb92bb033c402d"
+    },
+    "hash.svg": {
+      "bytes": 331,
+      "sha256": "b8acfa987e5b6f5e4bf6c0d26c1ce1a0aa1bb03dac1c763c63f2dbcd09977af7"
+    },
+    "heart.svg": {
+      "bytes": 442,
+      "sha256": "44bcc37594bee8a0d23ee1c352fe6e891d5d0d0c5ecaae86fff45351afae3159"
+    },
+    "help-circle.svg": {
+      "bytes": 729,
+      "sha256": "06cb9aa7db49dfe0b739e82453ca707000955dffff6f626583247b69bb776a4e"
+    },
+    "highlighter.svg": {
+      "bytes": 806,
+      "sha256": "0ead6a6adbcc75b4ebc813a69169b360e6a8d1f6f38b2e7ccfafada94b4cd0a2"
+    },
+    "history.svg": {
+      "bytes": 681,
+      "sha256": "1212d95fa18164b3933f5084cbecb1984ee409d1f79e3bacca754a96e802be6c"
+    },
+    "home-01.svg": {
+      "bytes": 642,
+      "sha256": "fe5f2e757b78d460945f10e16b3829c17d20a6ccb14216621d015454e356960d"
+    },
+    "hourglass.svg": {
+      "bytes": 751,
+      "sha256": "afa9f85a2cdebcd6feaa8627c8d66bc0149fd60b795c38dc7c5df9edb3830055"
+    },
+    "id-card.svg": {
+      "bytes": 1278,
+      "sha256": "6f41b6962881bf8a53ebd784d9325f37520e19affce7337fe2d1f60aebc14d47"
+    },
+    "id.svg": {
+      "bytes": 1461,
+      "sha256": "fa95c429aee84b3e972dc6e56a50e119fbd91fcadfa4f53b3c44c5a3b238de09"
+    },
+    "image-01.svg": {
+      "bytes": 674,
+      "sha256": "84af3b4928c9a29205b33ce014de823eb476efb94c5dd3530ae4ee9fc43a4028"
+    },
+    "image-off.svg": {
+      "bytes": 924,
+      "sha256": "e5b51567665922626b3b824c0e66821748bb60b76c5a685e306a78c2c1a8a3b1"
+    },
+    "information-circle.svg": {
+      "bytes": 581,
+      "sha256": "a2ebb902df397af740c91267f535b3df8ab990a04cdfaa229fbf38cc081a7d01"
+    },
+    "information-square.svg": {
+      "bytes": 863,
+      "sha256": "b4e34ff99467c4beee82cf9097070887c979662fb8a5599fd7c36fb9857a0cc1"
+    },
+    "key-01.svg": {
+      "bytes": 560,
+      "sha256": "69e8ec30502e13060bd1776d275e74122f6b899fd9d82c0001accb10e115299d"
+    },
+    "keyboard-off.svg": {
+      "bytes": 1334,
+      "sha256": "b94263f517863c3932b24149cdeb7f3042c8f6542333387a359673c12b73c1b4"
+    },
+    "keyboard.svg": {
+      "bytes": 1231,
+      "sha256": "ca9fdf0b43af35fc65d4288c6a6555dcda63db565e66102e536a68899b8aeb06"
+    },
+    "kitchen-utensils.svg": {
+      "bytes": 1148,
+      "sha256": "eb83d8fd568e0d1e8ab12252ad1c170c9c37d58d2f692a9d7444500e1ee6966a"
+    },
+    "laptop.svg": {
+      "bytes": 638,
+      "sha256": "246d143b1c48f9fd958a1ffec0e048930e43952226d33f6f10e2fe878f91f5db"
+    },
+    "layer-bring-to-front.svg": {
+      "bytes": 1043,
+      "sha256": "24993993c7dfe41b90df1e51ed0b38e43e1d5e64dce9d3ba08bdc6f557654d65"
+    },
+    "layer-send-to-back.svg": {
+      "bytes": 971,
+      "sha256": "c2a2db0323bcd862f0cd8d0fa7fb0e1e132464d2c2864e8edb4a5205613ff1b5"
+    },
+    "layers-01.svg": {
+      "bytes": 1350,
+      "sha256": "c6117b063b9c278860370bf2cdfcccd3cf6b5d87b33864df63b4af96ee7b9b11"
+    },
+    "layers-02.svg": {
+      "bytes": 988,
+      "sha256": "81b6028c9730f25375b3eb42f8b07b8cc328f03e393ee13c7e9bb229fc7340da"
+    },
+    "layout-01.svg": {
+      "bytes": 632,
+      "sha256": "5902005619dc3cfaba512a962b1dacbb25307b04b7ed9488be6174ee77b4ceca"
+    },
+    "layout-2-column.svg": {
+      "bytes": 594,
+      "sha256": "5bedccc1743147c40ff0347a7d2dfea8d81601c8cbddd34a3ba9e929b37447c8"
+    },
+    "layout-bottom.svg": {
+      "bytes": 574,
+      "sha256": "36b4ec6cf557c6b2a280ae00756dd7f018be823a919ceb3c375e6c14e65c1f86"
+    },
+    "layout-dashboard.svg": {
+      "bytes": 2263,
+      "sha256": "7eb16acc7962a56e1f04180bebab09686a260d2d97e94893ae8387b8059d798c"
+    },
+    "layout-grid.svg": {
+      "bytes": 684,
+      "sha256": "acf5f95bce45e2e308e9dac1bf0d5ed8f546dd473dbe3a79caf803b16f876935"
+    },
+    "layout-list.svg": {
+      "bytes": 1595,
+      "sha256": "8a3a3c1fc5fae795dccbc597821b9631d0350f12fbe6ebe4333a122197df4887"
+    },
+    "layout-top.svg": {
+      "bytes": 572,
+      "sha256": "0688c633885548546121586befe2ee2b20aa69d2ad93e0b7b2ba65066e04659b"
+    },
+    "leaf-01.svg": {
+      "bytes": 512,
+      "sha256": "81f476bd3d540dd314d3845588af13b02457a8c6922b082185f579deede1ed66"
+    },
+    "link.svg": {
+      "bytes": 516,
+      "sha256": "1abeb272ef9e6b160f068cdf43a2c6930be8840c702a9e9873c0705799adff36"
+    },
+    "list.svg": {
+      "bytes": 1256,
+      "sha256": "60bb64c1ef9b8ae3c4046ac14618ba95239327baca67a203f4909c9abbf1c0d8"
+    },
+    "live-streaming-01.svg": {
+      "bytes": 1133,
+      "sha256": "1d9a0937aca88b0c002cf2fe6156c684914b5a44feefef21f71f9819165596d1"
+    },
+    "live-streaming-02.svg": {
+      "bytes": 794,
+      "sha256": "772e496bc1ffa618cb6d7dbd2796d2edb64b5bca3fb019bd05bce4a6cc0fc46f"
+    },
+    "loader-circle.svg": {
+      "bytes": 298,
+      "sha256": "dbcdc6d1ddcd453cd9f9472453b378decd1802b89369e720552d9892a9e91e93"
+    },
+    "loader.svg": {
+      "bytes": 871,
+      "sha256": "80267f388464d4bab8389048504794f7ad97802932316e21ae625f99555f42b0"
+    },
+    "lock-open.svg": {
+      "bytes": 900,
+      "sha256": "7414527eadf111514d56d77cea62a2667467072f3f1379fd0ef3d16fbf0ba780"
+    },
+    "lock.svg": {
+      "bytes": 465,
+      "sha256": "c500a433291a81d8143784e4e96ecd962bf6fb4e1f9c8d9dc5a3f1b49396f030"
+    },
+    "logout-01.svg": {
+      "bytes": 814,
+      "sha256": "94fe12213e8476c957f08983a3546b4124bb2841be0f1258bc91562a9024d300"
+    },
+    "mail-01.svg": {
+      "bytes": 912,
+      "sha256": "7124be49aacaf89896fabf9ad8680badad86be788f4b30756b8bbd19bc3d624a"
+    },
+    "map-pin-off.svg": {
+      "bytes": 1134,
+      "sha256": "eedc6395d14df52c6eb58d2a3ef2b235b307aafdf3e9ebf56b5cf8a25ad89f0f"
+    },
+    "map-pin.svg": {
+      "bytes": 922,
+      "sha256": "50c93525045c993ed8dd5b4965b044eb08b62ff3fa16b91096148882e11283ee"
+    },
+    "maximize-screen.svg": {
+      "bytes": 1113,
+      "sha256": "794190e562dee1032171844b38c2ffde070a86f3bec6d7f4ea8c3ea069aab2fb"
+    },
+    "menu.svg": {
+      "bytes": 821,
+      "sha256": "2ba4316fdb5869d0dd4ec1cc5019b80ce35718bc304418c5ea4e208b7fa51cb9"
+    },
+    "message-circle.svg": {
+      "bytes": 597,
+      "sha256": "fe0a3c0fe490e055c92de03641467add638acf27885908db49ffc5ab815c4c8a"
+    },
+    "message-square-text.svg": {
+      "bytes": 1294,
+      "sha256": "231343a8db91160b1dc5b2d06ad55b83b04d75705e9ce5d2c3b5369d854e9a92"
+    },
+    "mic-01.svg": {
+      "bytes": 532,
+      "sha256": "9f4e24e758e53d11547c3b95182589a7064b3cfb3800674dfcd87a3850228db1"
+    },
+    "mic-off-01.svg": {
+      "bytes": 779,
+      "sha256": "d77c3e3f7a896c5620aaaa7bb5be6547002a3c808e7f74691cf3d0dfd07bd7ed"
+    },
+    "minimize-screen.svg": {
+      "bytes": 1097,
+      "sha256": "b95fac71ca5f30ee9795d616aae7711d9276d26e15b9428d6dc42a5263cd5e45"
+    },
+    "minimize.svg": {
+      "bytes": 1330,
+      "sha256": "bf05ce2fb499b01f43f6b9aa43cf574e531e1c8ff121ca5314e41e8b77b98391"
+    },
+    "monitor-off.svg": {
+      "bytes": 983,
+      "sha256": "88e3ed10fdd87b19c8a3e92be9eeb361f54181848f5c03f2b8079f19151f0c8f"
+    },
+    "monitor-smartphone.svg": {
+      "bytes": 1217,
+      "sha256": "ca66fbda94c4b005e768eb860c90b13efff15343acff2b619b739b373fddc5ef"
+    },
+    "monitor.svg": {
+      "bytes": 757,
+      "sha256": "bbc845464738e4d8fefa985f651d2a75de45f66c5b9f6b66b69134117f0dcda0"
+    },
+    "moon-star.svg": {
+      "bytes": 1098,
+      "sha256": "4f2d94b16fc9a4d004c80136f37fa82947a2401e0b7dc8946dc737b23be9ad1e"
+    },
+    "moon.svg": {
+      "bytes": 945,
+      "sha256": "afa790f06bad812df8742ed67bf28f46f49a640cd269ee080ac2e30d7e5136cb"
+    },
+    "more-horizontal.svg": {
+      "bytes": 791,
+      "sha256": "aa23a1c6254fb6d81a94d51cc533de3530e7b2c7544f039ddff7f3b368d64e3c"
+    },
+    "mouse-01.svg": {
+      "bytes": 769,
+      "sha256": "d4c2466cb1303b26e09a8be7ca23f9dc0ca11ecf5be53e18e2806c834e2f116f"
+    },
+    "mouse-pointer-click.svg": {
+      "bytes": 794,
+      "sha256": "11fd4428c16a53aff9fda79d2edf1c0a3fee6f4955c5b28ba37cba291daaa893"
+    },
+    "move.svg": {
+      "bytes": 1329,
+      "sha256": "628d5a6305b601373b4c95a1425242ecf621e71d35b53fc89035f71fe72a44c0"
+    },
+    "music.svg": {
+      "bytes": 1065,
+      "sha256": "87a292a7687344a1e2c0915f4948e613713fad57906f66a3679df1282308c6f8"
+    },
+    "network.svg": {
+      "bytes": 1794,
+      "sha256": "3aed8df89d415bb209aa2ac05dccc8861f05a0cc5b443acb48e1eb18ce1602d6"
+    },
+    "note.svg": {
+      "bytes": 991,
+      "sha256": "4e7bee0da5a46718851cb0eed425de54c44bfb6cfd6f6db3ecab3900c432f151"
+    },
+    "notebook.svg": {
+      "bytes": 716,
+      "sha256": "028e836f58d75fdd0203d83b418e375914492a72d3f7705b946ebfadd9698221"
+    },
+    "octagon-alert.svg": {
+      "bytes": 1379,
+      "sha256": "d3840534890b3514454766fd0625dc6d56269fa5b0f20b6f4c7f6ce97a2f9479"
+    },
+    "package.svg": {
+      "bytes": 1097,
+      "sha256": "64655820a9a4e2ee17edba0a71baab7d88dedb3376ddc33abf9381b47227a3c2"
+    },
+    "paint-roller.svg": {
+      "bytes": 1845,
+      "sha256": "db5769bc45bbe0f4919f93b3bc7a05dee56555a8d2c62ba4676c3dc58eae353e"
+    },
+    "palette.svg": {
+      "bytes": 2832,
+      "sha256": "b9aee73d47c97d6bf2d00f332410aa8854008bebbd790a4298960b307bbf8a81"
+    },
+    "panel-left-close.svg": {
+      "bytes": 774,
+      "sha256": "d7ec9a66ee28199ee298ee5b57c1f7c14406c1f2084ac607049ab0ac729345c8"
+    },
+    "panel-left-open.svg": {
+      "bytes": 774,
+      "sha256": "099949a75b337f36e672bed85aaef3b8d8d4ab16141a90266968af0660a5f672"
+    },
+    "panel-right-open.svg": {
+      "bytes": 769,
+      "sha256": "eec4ad358b193cd628d454695d61a9e6cc87029024a197ad07680e5c8df28bcd"
+    },
+    "panel-right.svg": {
+      "bytes": 575,
+      "sha256": "ce7795f8b8c87ce81562d98a5f7e231ded82b9e55059de9aa66de68aca994309"
+    },
+    "pause.svg": {
+      "bytes": 731,
+      "sha256": "bfdce1caf5b907644828aa6903431ba3ca794c0a5756b4cb0b391b8f0b7e99d5"
+    },
+    "paw-print.svg": {
+      "bytes": 1425,
+      "sha256": "bb7678bcf282c7432e26104cebefda85938e8a3b7ab654c78ed00db9baf34c54"
+    },
+    "pencil.svg": {
+      "bytes": 973,
+      "sha256": "c0eb33bc47ad9fcf21d4af31dfefc8fb49f73fd96c0b9335afa6752fe17699ec"
+    },
+    "picture-in-picture.svg": {
+      "bytes": 1151,
+      "sha256": "c15cd4c456a71f49759dae4a4b082fc42d303be2bf22d76977b2e66d217d4951"
+    },
+    "pin-off.svg": {
+      "bytes": 1178,
+      "sha256": "95f6c9cc554b549eb550d01b5ca0f7debc7030fa75557df87f552a424d03d2e4"
+    },
+    "pin.svg": {
+      "bytes": 1110,
+      "sha256": "383cd56d87d8ee36d381bc44ae773d5a03c59708b0b15616378264a28750a611"
+    },
+    "plane.svg": {
+      "bytes": 1395,
+      "sha256": "228815f941e206e7dc5717acbb7697cbb9fea0243de45ddd042f3a9e3438d51f"
+    },
+    "play.svg": {
+      "bytes": 575,
+      "sha256": "ae3f0232ac432e762f37069faae150fe6f97c8f46e4e8499e6986a7a10551f2c"
+    },
+    "plug-01.svg": {
+      "bytes": 825,
+      "sha256": "b6b4e41a2810e7d35b01578cbb7a9c8e0a366a0116a828d26cabcabd84c2736c"
+    },
+    "plug-02.svg": {
+      "bytes": 903,
+      "sha256": "6a6d157a58eee65b49ac739716435a51815dcca3c856f47203c0e8cd184b2d17"
+    },
+    "plus.svg": {
+      "bytes": 247,
+      "sha256": "6e2b1157367ca9c466de1b752df4a4e0e94759213b01c8b38bda41d364b40338"
+    },
+    "pointer.svg": {
+      "bytes": 1169,
+      "sha256": "ea6766fb06e4bef454b0214743379b0fffd1caa8acaa23a0fc9d959fe7e8adb3"
+    },
+    "power.svg": {
+      "bytes": 436,
+      "sha256": "65b15a2e9a40c7e5d4b4ca007ca5fb5c5d3dae2d1d3e0519035f51a93506d307"
+    },
+    "presentation-01.svg": {
+      "bytes": 649,
+      "sha256": "4ab851e10243689301889e08a664a89f0221db72cbdcebc178a4977e423728fa"
+    },
+    "puzzle.svg": {
+      "bytes": 1177,
+      "sha256": "8265bef52863e982b1d7d4ffa0ae0fb15d15a79c5a866cae96013f328f1b6907"
+    },
+    "qr-code.svg": {
+      "bytes": 1611,
+      "sha256": "bf6c2a400898809da047bfe74b1d241c731cedfa585eca1282a18be7306cfd20"
+    },
+    "record.svg": {
+      "bytes": 195,
+      "sha256": "cd75f4ba9a8b09edad2cf7a6f1d58364e330f38dcb9b08c3cc03e3a51fc76d60"
+    },
+    "refresh-dot.svg": {
+      "bytes": 974,
+      "sha256": "662cef7f013cc273541f7f1d832fc78203862e1bf60d490c01f2bef16e678ddb"
+    },
+    "refresh.svg": {
+      "bytes": 375,
+      "sha256": "4f2784f84ee00898ead8c0d5b324c732f0d41b87c462ed6405f714c6758a0ae3"
+    },
+    "repeat-off.svg": {
+      "bytes": 750,
+      "sha256": "c591daec5c0981f590e8a583595c781d0c8cf8eb7b46c37acda9ca4815f6029b"
+    },
+    "repeat.svg": {
+      "bytes": 646,
+      "sha256": "c3c139cae3df86f18046146968f923f4040bb9375addfb0c11254f96a123206d"
+    },
+    "resize-field-rectangle.svg": {
+      "bytes": 804,
+      "sha256": "f15ed53caf3df825cfc36c9162c402e237533bd6cf04df73978c5a952b825e84"
+    },
+    "rocket.svg": {
+      "bytes": 1513,
+      "sha256": "b625400d357ac762d33407e3a637763eaac63334fccb422414e8c1cb419f6bea"
+    },
+    "rotate-01.svg": {
+      "bytes": 375,
+      "sha256": "4f2784f84ee00898ead8c0d5b324c732f0d41b87c462ed6405f714c6758a0ae3"
+    },
+    "rotate-02.svg": {
+      "bytes": 759,
+      "sha256": "53638bf0fe853012393b0ac38ca7773c0fc804f71d40f84ca5d3fdf781a01872"
+    },
+    "route-01.svg": {
+      "bytes": 547,
+      "sha256": "6e0dd1d8408a1d8b4b5d6922f9b659386475f8500446b80e6f7af3fb61198cd1"
+    },
+    "router.svg": {
+      "bytes": 3246,
+      "sha256": "516bf5e6566bb04a686d9600f67a21d464ca131fee4ab39d558165b57b99964f"
+    },
+    "ruler-dimension-line.svg": {
+      "bytes": 1702,
+      "sha256": "5294faddce8cc9e33adf02343a354ed0d302f6e158aaf4487e10c8221e6a9e5e"
+    },
+    "ruler.svg": {
+      "bytes": 932,
+      "sha256": "dfed25d1d5c757f4fed073e54db69ac107a265a5009131e347a6bd4437dbbdec"
+    },
+    "scale.svg": {
+      "bytes": 1474,
+      "sha256": "301d8d95d47db4e1935d9ec76869e3378f803c9b05de4f3648ffa1e4d5a4d13b"
+    },
+    "scan.svg": {
+      "bytes": 718,
+      "sha256": "f1034a5250d1f6feffa0ccaedeeb2308130f6f39e969e0a0b5fdff57d7db58bc"
+    },
+    "school.svg": {
+      "bytes": 1501,
+      "sha256": "44546f3d1e596c66484b5ad86d573210d22e7e23d9be53b2683da690576c6825"
+    },
+    "screen-share-off.svg": {
+      "bytes": 1602,
+      "sha256": "01f48a69446f910d80568c3455ad52e7edff7922a92c5586d06f70a1cfa94409"
+    },
+    "screen-share.svg": {
+      "bytes": 1184,
+      "sha256": "aeea0286cc53b483a02357c64dab113527b4ea4c723c7b5d82edb0705c245586"
+    },
+    "sd-card.svg": {
+      "bytes": 1043,
+      "sha256": "683c7f13fe71dc6dabfdfc28ad28bdb686fcfe44cdbd87693e1c4e719ff5aee0"
+    },
+    "search-01.svg": {
+      "bytes": 420,
+      "sha256": "6ea6a84c2d51424070720491f7abae005258e9e114078ef10a9022b91cbcfecb"
+    },
+    "server.svg": {
+      "bytes": 2501,
+      "sha256": "159824712d2dab933db48c790f19e039675f8e9ea13b68f78c6c3b8433ba2745"
+    },
+    "settings-01.svg": {
+      "bytes": 2462,
+      "sha256": "b4a3722340b70f945ec50ed1bdb7d673afe8188e9544cf40a9a4e4ce03cd81ac"
+    },
+    "settings-02.svg": {
+      "bytes": 1823,
+      "sha256": "2c5b56d847db2ffe5ab19807780d9fdd95a218509e23fc628c9c1ae6839f3963"
+    },
+    "share-08.svg": {
+      "bytes": 730,
+      "sha256": "88921db87c8231c75bb6bc8f5a8dc33fcfd9280aa2ea06260ff1a0c98e025b73"
+    },
+    "shield-01.svg": {
+      "bytes": 624,
+      "sha256": "abe5eea12c8d38f0dab4f5c92bbcde20245032c26ff98382f534a90ae76f2841"
+    },
+    "shield-check.svg": {
+      "bytes": 941,
+      "sha256": "059c8e1cee2b01c5cb9ce88cae6579061da0c83849670b4f5fc5e0c5e4af3d83"
+    },
+    "shield-key.svg": {
+      "bytes": 1039,
+      "sha256": "25ae0bdb1e1bb0aa5adfad5579555365efe0c3a5d0496f5dc1ff79defedb420a"
+    },
+    "shield-off.svg": {
+      "bytes": 965,
+      "sha256": "68792e7de968c631b6bcbe3f69db6f5c764781e8f3b995d6a345a3d55611e377"
+    },
+    "shuffle.svg": {
+      "bytes": 863,
+      "sha256": "10d789e2542da03b7a4a90663cf6f0223b5c5188c62c8871e2f8a77dacb9d83f"
+    },
+    "signal-full-01.svg": {
+      "bytes": 952,
+      "sha256": "ed4a09f7d816c66aa6f7b836cdef629aaf68b365528f314ed300a28e4b6df8b6"
+    },
+    "signal-high.svg": {
+      "bytes": 557,
+      "sha256": "51924e58985554107955dad4e1847e47bd3ccb5cf969b52367cfc004befd2ac2"
+    },
+    "signal-low-01.svg": {
+      "bytes": 954,
+      "sha256": "c436c7f8b985803ef442d77c29112a1dbdd845a13ff7b41eb372df14e07914ca"
+    },
+    "signal-low-medium.svg": {
+      "bytes": 953,
+      "sha256": "9b0f39e3aab5259978fc89e21e729e56ae36ecfbbdb168dd53f04302bae0184e"
+    },
+    "signal-medium-01.svg": {
+      "bytes": 953,
+      "sha256": "82cb2fd1d6ef9ac77fa2a3247c388f42aee37737f8a9fd676a32460260d8f3a0"
+    },
+    "signal-no-02.svg": {
+      "bytes": 526,
+      "sha256": "0194d0d6a955d782d158bc272f0bf188323b06160e401d2a5e110766975f88ca"
+    },
+    "skip-back.svg": {
+      "bytes": 709,
+      "sha256": "2932409cc6709720f4e4b942292ef073b472a4467d2a58465ae20e8243f93cce"
+    },
+    "skip-forward.svg": {
+      "bytes": 702,
+      "sha256": "0043d4e903e4a6234ad60abb377f9cf947fa034f8816e657ff49a6e4ef3d2021"
+    },
+    "slash.svg": {
+      "bytes": 220,
+      "sha256": "23a85501eac2cd2d1400f4be955fae386718a458d5dd00fda8ab8a42fe892fab"
+    },
+    "sliders-horizontal.svg": {
+      "bytes": 1039,
+      "sha256": "e8345c8cf8c96cb849368d181ab23c0020c5d3d8e5907af39984bc5c18fd9928"
+    },
+    "smile.svg": {
+      "bytes": 801,
+      "sha256": "0ce235b5de3e69c5ba74eb405da70115b2736babfb67f70a15a1fe85fba1274c"
+    },
+    "sort-by-up-01.svg": {
+      "bytes": 1492,
+      "sha256": "7e33b5c47aca316d2eec8507e9c6bf78a5baf0f0b62ea600bf70059e41abc31d"
+    },
+    "sort-descending.svg": {
+      "bytes": 695,
+      "sha256": "597f1769b72fd5980e624a0fd8125686e126cbbaae5524dcb0e53cc8c6cbe41d"
+    },
+    "sparkles.svg": {
+      "bytes": 814,
+      "sha256": "385eec7a944f18e2e112bbcacdbe080d22a058045ceae024322ef0eae5b132f1"
+    },
+    "speaker.svg": {
+      "bytes": 1030,
+      "sha256": "8dfc2d37bf50424d42a81fd8a0abbb2a33836ee04602df6fcfb011e2de50a1d9"
+    },
+    "square-check.svg": {
+      "bytes": 633,
+      "sha256": "3813b5750d1552c34ee0cb1faedbeb91247b607e938a01a06d99782a541aad9f"
+    },
+    "square-terminal.svg": {
+      "bytes": 1060,
+      "sha256": "ced8037a4271d0bd17765a29c4c65c50c2a6e3e1ec1820eb3a8126932459e584"
+    },
+    "square.svg": {
+      "bytes": 454,
+      "sha256": "f344a4546d73c70d336c5e2de5a989bb7e0ec9dd34b59eaea18554746d27f990"
+    },
+    "squares-intersect.svg": {
+      "bytes": 1825,
+      "sha256": "8f2ad6347411a8f655b00a723754d776d2aab7de4efaaa04c0eab2a1a367a1cd"
+    },
+    "squares-subtract.svg": {
+      "bytes": 1439,
+      "sha256": "52751207d64902d15912420d9d77663597f52af354b7ed786c6eca11a4740458"
+    },
+    "squircle.svg": {
+      "bytes": 315,
+      "sha256": "7fd5e595f072ef60a59e56ae9cf0eeea5dce57642576c642f6702dfa1dd0be26"
+    },
+    "star-off.svg": {
+      "bytes": 979,
+      "sha256": "73e4e0595b8e845b19fb2be2df2fbfd5ab109a753fd1f2e8fcb799a6e84d6284"
+    },
+    "star.svg": {
+      "bytes": 845,
+      "sha256": "85032965d036761a70e84e03eb125516b247a668fc5f5e99490719e59cf9b208"
+    },
+    "stethoscope.svg": {
+      "bytes": 1436,
+      "sha256": "4500a06fd0fecd21b4d00f15f3422094d12c624243ee7c8214ab5d9a140d9d57"
+    },
+    "stop-watch.svg": {
+      "bytes": 574,
+      "sha256": "b431e9274f33f7a60ef30d9411062c6610c27986d99ca7b61e2c05e269cdfff1"
+    },
+    "sun-01.svg": {
+      "bytes": 2118,
+      "sha256": "999a92d2de095db1cbdd82775258f3beb01d0ccf30b16764145ad86b48f0204a"
+    },
+    "sun-03.svg": {
+      "bytes": 503,
+      "sha256": "b7a6771c56864adab35257597df8d195bab7dbec061f3e141e6cd0cdb7a0be7d"
+    },
+    "sun-dim.svg": {
+      "bytes": 2369,
+      "sha256": "875197c9e53f9e9444149361ae71db4ae5e3677337adc408c5e24a7099f14d0c"
+    },
+    "sun-medium.svg": {
+      "bytes": 535,
+      "sha256": "fff1c3af64697013aae7910d7a28fc499bf79e7a557d85a6cc7a4f4f134b5c9d"
+    },
+    "sun-moon.svg": {
+      "bytes": 735,
+      "sha256": "8d17378946c3230cc0730986f9fa39ddf0bf6b294bba96542e85c60cffc8cf47"
+    },
+    "sunrise.svg": {
+      "bytes": 862,
+      "sha256": "efdccd83688fa719490918e753fff31f84a51735ee052392edb2dcd60da92607"
+    },
+    "sunset.svg": {
+      "bytes": 866,
+      "sha256": "2341d1b46aa927e396c115fb869466f9456063735e19372d65c083da18b4037b"
+    },
+    "swatch.svg": {
+      "bytes": 1083,
+      "sha256": "5b41d38af82ba47929118ddbaecdd5dd1d258f03a7cc4fd2d1750e58141e4e2b"
+    },
+    "table.svg": {
+      "bytes": 785,
+      "sha256": "53b9caed87fb940bcbbf4b3526ed9ea4adc6d7098f53dc64e017ffcd1ac28cd3"
+    },
+    "tablet-01.svg": {
+      "bytes": 740,
+      "sha256": "95e19c541b46ad4392e2c1c59ee215d4d772a2ff4e89bc38770002f40c5d05cc"
+    },
+    "tag-01.svg": {
+      "bytes": 880,
+      "sha256": "1681632de66e77249917ff63ffcb650f8852b75b1d7ff4f7430d254f9115b663"
+    },
+    "target-03.svg": {
+      "bytes": 665,
+      "sha256": "58f4f3422b180e74378fe7c3fa3b69eef158f63028a988f680b6bfbce0a71ebb"
+    },
+    "task-done-01.svg": {
+      "bytes": 1112,
+      "sha256": "7e2ad707af35dee464ea68717a205218d44009355615f0f34a27409d9339b006"
+    },
+    "temperature.svg": {
+      "bytes": 792,
+      "sha256": "34f9c448431ecf31b050d5b7929bc380bec3f36c9a6f3c8ab7f966e3d2afbe31"
+    },
+    "terminal.svg": {
+      "bytes": 367,
+      "sha256": "f77ef50af3759a1011203baedc7bc2385aca702d0c681ff539e3b0db619c484c"
+    },
+    "text-font.svg": {
+      "bytes": 866,
+      "sha256": "e8ec8167df885bb63763d8f79c58c086df782e4d3a92db5895e69ecc9a2550d6"
+    },
+    "timeline.svg": {
+      "bytes": 796,
+      "sha256": "2c8c386d1d3be38c573e15a579daa3fa876975c7c532e30f99df2a12bd3e5a69"
+    },
+    "toggle-left.svg": {
+      "bytes": 428,
+      "sha256": "8d39dac457000991c4d218b5240b17ebfeccecdcc2deaa5cfeb9eb37cfa70eea"
+    },
+    "toggle-right.svg": {
+      "bytes": 432,
+      "sha256": "248184dc5e474e3044caf41545cfa45cf19a9515f7984c75c42270ba9f428c5f"
+    },
+    "tools.svg": {
+      "bytes": 1106,
+      "sha256": "117304f9537d5dacfd80bf42514032a50cf386df06be85b46630273da742ac3a"
+    },
+    "trash.svg": {
+      "bytes": 836,
+      "sha256": "46d62cb7841678dd348d83fd4b1a6221b99f8b625b774e7d4a14d553fbdc1ca5"
+    },
+    "triangle-alert.svg": {
+      "bytes": 862,
+      "sha256": "71fc314c3b7f2bcd1781614711b58a7c1f37b97bda2a2376bfd0f23ecbbb0ea0"
+    },
+    "tv-01.svg": {
+      "bytes": 551,
+      "sha256": "07d99c57cbb87bda0da4c527edea1be0de45c8fcfdae4c2eee969daca1549f75"
+    },
+    "unsplash.svg": {
+      "bytes": 356,
+      "sha256": "43e48726c8b177b5df2d85e128b081a7f626b51550e7c98ec10e5407ddaa6c98"
+    },
+    "upload-01.svg": {
+      "bytes": 684,
+      "sha256": "71164510e5ced3a07089a64376e391b706381b8423481ab75a319d5dfef8c091"
+    },
+    "usb.svg": {
+      "bytes": 1018,
+      "sha256": "d327c9cd0821a76bd191303c9e7c03c6c68c099f809e9ef3e50c20ad536d738b"
+    },
+    "user-question-01.svg": {
+      "bytes": 992,
+      "sha256": "fcf190bce33404cea7bb37985a525c6b8ec458bc7fc65958d84e9f4fea95caa2"
+    },
+    "user.svg": {
+      "bytes": 472,
+      "sha256": "4177b1e305a7b2990767cedc9a10664d6d4e77b5140fc133b5dbc6ce6af17900"
+    },
+    "users.svg": {
+      "bytes": 811,
+      "sha256": "609d45c7278225102aea6e192e60572e269f0b96cb08b303dc8a3652cfc6ee87"
+    },
+    "vector-square.svg": {
+      "bytes": 2729,
+      "sha256": "6f4fb5cbd710722aca2770194e802f7bb6a398e8268a17e8add96a05ea42cf33"
+    },
+    "video-01.svg": {
+      "bytes": 779,
+      "sha256": "b9038927ba2ac6fc2e7c7b1edadd8aaf76c58c37b8c687ce1cbb3eaa6a42eaef"
+    },
+    "video-off.svg": {
+      "bytes": 1059,
+      "sha256": "198426c5769676de5185333d74b697d3511248980aa281928e25161ce30512ca"
+    },
+    "volume-high.svg": {
+      "bytes": 1000,
+      "sha256": "8921a3a23ecfae3088d9c938539a4682c7d92255bbbb531f7a15c057982f6ce4"
+    },
+    "volume-low.svg": {
+      "bytes": 831,
+      "sha256": "6c853989396b8a6b065da07c9fe277b8d7280b2ad0c6cac70630d424d1436589"
+    },
+    "volume-off.svg": {
+      "bytes": 1063,
+      "sha256": "9be0fd22e4807e0fda50c1be84b196d04ed0e7c58db9fb83482642a98974c1f3"
+    },
+    "volume-x.svg": {
+      "bytes": 762,
+      "sha256": "ccd9bd4f083743966478a8f07c42c4b564ba06dfcb5a5de3b7db1074d2c701cc"
+    },
+    "wand.svg": {
+      "bytes": 1044,
+      "sha256": "171044af27ca69a4679773b821301730e355ad1d99f2b974072d0c73703dbbe5"
+    },
+    "wave.svg": {
+      "bytes": 426,
+      "sha256": "3f3c1fa2f6fc01e037ac87ef2bfd72e0650e64c13ac86904d7afaa9daf26b436"
+    },
+    "weight.svg": {
+      "bytes": 784,
+      "sha256": "e1e6408b1382b8ee603f9161eb8fb888f1a3d9ba7adb0d3f4f894f1c79d40657"
+    },
+    "wifi-01.svg": {
+      "bytes": 647,
+      "sha256": "ce2dd7455f9adee124b579a8cee6fae81dab39f548337a17b7bf1edd6ef8f71f"
+    },
+    "wifi-02.svg": {
+      "bytes": 680,
+      "sha256": "c89da0b72c48a5f9539eeeb4c4321eb47ed0e7812d58fbc79d45bf18bc58ebd0"
+    },
+    "wifi-error-01.svg": {
+      "bytes": 824,
+      "sha256": "b0d469ea198e70b075e95a5cbd0198d0ef97a6abddb4f2b420643204ff3161a2"
+    },
+    "wifi-high.svg": {
+      "bytes": 594,
+      "sha256": "f985d6b958a0991bcf456ab1291479371b1ef3524e34dfd1e0e82746d5e9e587"
+    },
+    "wifi-low.svg": {
+      "bytes": 523,
+      "sha256": "08e4d1b03e8ac8033e7285e670a860942bf34b61b8a0d35c69f45e6e9a7ff46a"
+    },
+    "wifi-off-01.svg": {
+      "bytes": 1033,
+      "sha256": "813d86c9514ae754d829e20f8fac608256e7a095881930a4be069228a1e1f367"
+    },
+    "wifi-zero.svg": {
+      "bytes": 370,
+      "sha256": "9aea3e1a72e9918cbd1ebf63ca5ce19fd2067a2e54860dbc1dccabca18cdf48e"
+    },
+    "wind.svg": {
+      "bytes": 579,
+      "sha256": "7401192d6dc1110a2cfad3a0753cf1e82e881a687afc8dd1851a8ca321787fde"
+    },
+    "workout-run.svg": {
+      "bytes": 1081,
+      "sha256": "50a8eb3ac950604d4cf9cc75dbe4de0c0b4f208060e84a33d61b9f308e34e133"
+    },
+    "youtube.svg": {
+      "bytes": 1148,
+      "sha256": "542e274c3614fd6c958c0a939c7afb0f54d371b5a4a30ff4335c082cfd0f3a18"
+    },
+    "zoom-in.svg": {
+      "bytes": 543,
+      "sha256": "8fa6d61975ce801a4f255abe8db9638eb5f66c532cd66d3cd53d2c437d330ab6"
+    },
+    "zoom-out.svg": {
+      "bytes": 531,
+      "sha256": "ccd40fa07a1be38a4f4e244f4e35eb2a17f88e3abe77ac9a99e7dab9cda35e9a"
+    },
+    "zzz.svg": {
+      "bytes": 439,
+      "sha256": "79537df66a7f75fd89d6e31794794d31a11e8254771266f7729a4f0dff9a70fd"
+    }
+  },
+  "source": {
+    "commit": "cfb6a87635f19eb8c008a95f67806183fba52552",
+    "license": "MIT",
+    "licenseFile": "LICENSE.md",
+    "path": "icons/",
+    "repository": "https://github.com/hugeicons/hugeicons",
+    "retrieved": "2026-12-23",
+    "variant": "Hugeicons Free (MIT)"
+  }
+}
