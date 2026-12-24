@@ -2,6 +2,8 @@
 
 Durable design and interaction guidelines for Hydra Shell. All user-visible surfaces, settings, panels, OSDs, and controls must adhere to these principles.
 
+**[Luminous UI](LUMINOUS_UI.md)** is the Shell-wide visual standard for new and revised surfaces. It specifies control states, tokens, component choices and animated preview composition under the material, docking and accessibility contracts below. Settings is the reference implementation, not a global runtime switch.
+
 ---
 
 ## 1. Visual Identity & Design Foundation

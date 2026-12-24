@@ -1,5 +1,9 @@
 # hydra-shell
 
+**[Luminous UI — guia visual da Hydra](docs/LUMINOUS_UI.md)** · Leitura obrigatória para criar ou alterar painéis, controles e prévias da Shell.
+
+[Integração Luminous de dezembro de 2026 — mudanças, validações e limites do LAB](docs/LUMINOUS_2026-12-23.md)
+
 Fork pessoal e fortemente customizado do [Noctalia Shell](https://github.com/noctalia-dev/noctalia-shell), com sessão nativa **Umbriel**. A Hydra mantém protocolos Wayland genéricos para captura/idle, mas estado e ações de compositor vêm exclusivamente da Umbriel.
 
 ---
@@ -260,31 +264,30 @@ alacritty, GTK…) mantêm o nome antigo até os templates serem aplicados de no
 
 ## Launcher e efeitos visuais
 
-A página inicial do Launcher reúne banner com wallpaper e saudação, pesquisa
-única, filtros de categorias com ícones Material 3 coloridos, pastas, acesso a
-Todos os apps, Fixados e Recentes. O layout adapta largura e altura à tela,
+O Launcher segue o [Luminous UI](docs/LUMINOUS_UI.md). A pesquisa e os
+Fixados têm prioridade na página inicial, com acesso a Todos os apps, pastas
+e Recentes. O layout adapta largura e altura à tela, ao conteúdo,
 à escala e à densidade configuradas. Os modos centralizado e flutuante continuam
 disponíveis; no modo Emoldurado, o painel mantém o acoplamento ao centro inferior
 da moldura. O Overlay reutiliza o mesmo núcleo e mantém seu posicionamento próprio.
 As pastas usam uma faixa horizontal com aproximadamente quatro cards e um
 preview do próximo no desktop. Wheel vertical sobre essa faixa move os cards
 apenas enquanto há conteúdo naquela direção; nos limites, libera o scroll da página.
-Não há deslocamento automático dos cards.
+Ao criar uma pasta, o Launcher revela a nova coleção.
 
 A pasta selecionada recebe destaque tonal, contorno e chevron de expansão.
 Seu conteúdo ocupa uma seção no fluxo da Home, abaixo da faixa de pastas:
 nunca alterna entre posições acima/abaixo do card nem cobre o banner.
 O conector tonal acompanha o card de origem, inclusive após reconstruções do modelo.
-Cards internos mostram ícone próprio, nome e descrição; coleções maiores têm
-scroll interno. Em telas pequenas, a página revela o conteúdo expandido por
-scroll, mantendo a relação geométrica com a faixa. A abertura/saída e o scroll
+Cards internos mostram ícone próprio, nome e descrição. A página e a coleção
+expandida compartilham a rolagem. Antes de **Abrir todos** em uma coleção com
+vários aplicativos, confira a quantidade e confirme ou cancele. A abertura/saída e o scroll
 respeitam os controles globais de animação e desempenho.
 Em telas com menos de 800 pixels lógicos de altura, abrir uma pasta omite
 temporariamente o banner para preservar o card de origem e a área de aplicativos;
 o banner retorna ao recolher a pasta.
 Os previews das pastas e os ícones fixados acompanham a densidade escolhida.
-Fixados e Recentes compartilham a altura quando estão lado a lado, sem limitar
-o conteúdo quando empilhados. O feedback de pressão usa escala discreta e
+Fixados e Recentes ficam compactos quando vazios. O feedback de pressão usa escala discreta e
 é desativado com as animações globais.
 
 **Todos os apps** abre um catálogo alfabético com cabeçalho, navegação lateral
@@ -304,8 +307,14 @@ editor, confirmação/propriedades/ações, pesquisa, subpasta, pasta, catálogo
 As pastas inteligentes são derivadas das categorias XDG: Ferramentas,
 Produtividade, Criatividade, Jogos, Social e Mídia. Social não inclui browsers
 ou Network automaticamente. Os quatro previews priorizam frequência de uso.
-Pastas pessoais ficam em `appLauncher.userFolders`, com `id`, `name`, `icon`
-e `apps`; `children` contém subpastas manuais com os mesmos campos, limitadas a
+Em **Nova pasta**, escolha o nome, a cor e o ícone em **Aparência**. Em
+**Aplicativos**, pesquise e marque quantos quiser antes de salvar. Use as setas
+do carrossel para encontrar uma pasta. Com uma pasta pessoal em foco, use
+**Alt+←/→** para mudar sua posição. Para fixar ou desafixar um aplicativo,
+use o alfinete ao passar o ponteiro ou **Ctrl+P** com o aplicativo em foco.
+Arraste um fixado para uma pasta pessoal para adicioná-lo à coleção.
+Pastas pessoais ficam em `appLauncher.userFolders`, com `id`, `name`, `icon`,
+`color` e `apps`; `children` contém subpastas manuais com os mesmos campos, limitadas a
 um nível. Crie subpastas na pasta expandida e associe apps pelo menu
 **Adicionar à pasta**. Renomear mantém referências de apps ausentes;
 excluir uma subpasta retorna ao pai, excluir o pai recolhe a surface.
@@ -322,11 +331,11 @@ continua configurável de 24–48 px (default 32 px); previews continuam com 24 
 surfaces, sem zoom de fontes e sem sobrescrever o tamanho escolhido do ícone.
 O Hero conserva seu ajuste próprio de altura.
 
-O texto do Hero possui apenas **Claro/Escuro**, sem scrim ou detecção de
+O texto do Hero oferece **Claro/Escuro**, com proteção de contraste sobre o
 wallpaper. Valores antigos de Auto migram para Claro. Blur possui intensidade
-0–100% (default 50%), independente do overlay. O output é um `MultiEffect`
-com source capturada e escondida por `ShaderEffectSource`, máscara arredondada
-e blur máximo de 32 px; o modo de desempenho desativa o desfoque.
+0–100% (default 50%), independente do overlay. O modo de desempenho desativa
+o desfoque. No painel acoplado à borda inferior, a busca permanece no rodapé
+enquanto os resultados crescem acima dela.
 
 Recentes lê `$XDG_DATA_HOME/recently-used.xbel` (fallback `~/.local/share`) por
 um helper Python assíncrono com parser XML estrutural, filtrando arquivos
@@ -395,6 +404,24 @@ recriar seus modelos QsMenu. Os outros menus contextuais ainda usam a
 janela genérica. Painéis legados de Bluetooth, Rede e Áudio permanecem nos
 arquivos até confirmar paridade funcional e ausência de consumidores.
 
+### Notificações e movimento
+
+Em **Notificações**, use a seta do aplicativo para mostrar ou recolher as
+mensagens. **Detalhes** mantém os grupos abertos. O botão de fechar de uma
+mensagem descarta apenas aquela entrada; **Limpar** apaga o histórico inteiro.
+Em grupos longos, a roda percorre as mensagens sem deslocar o cabeçalho e a
+moldura. Recolha o grupo para voltar à lista de aplicativos.
+O ícone identifica o aplicativo. A foto vem da imagem enviada com a notificação;
+na ausência dela, aparecem as iniciais. A Hydra não consulta a conta do Discord.
+
+Em **Configurações → Interface da Shell → Central de controle → Efeitos**,
+o **Estúdio Luminous** mostra a saída de áudio ou uma demonstração sem som.
+Escolha uma predefinição, ajuste os efeitos e use a seta de restauração de cada
+seção para voltar aos padrões. A prévia não altera o volume nem usa o microfone.
+A reação à entrada requer ativar **Usar o sinal do microfone** e só funciona
+nos detalhes de Áudio com o microfone não silenciado. O modo de desempenho e
+a desativação de animações interrompem os efeitos reativos.
+
 ### Tempo de Tela
 
 A terceira página do card de clima/calendário mostra **Uso de tela**: total de
@@ -443,7 +470,7 @@ Regressões nativas isoladas:
 
 Páginas agrupadas usam abas internas fixas de seleção exclusiva; apenas o conteúdo ativo é exibido, cada aba mantém sua posição de rolagem e o cabeçalho permanece fixo. **Umbriel** é uma categoria com páginas independentes, sem abas internas duplicadas: somente a página selecionada é instanciada e cada página possui seu próprio cabeçalho fixo. Com a lateral reduzida, cada ícone abre uma página. A pesquisa atravessa categorias, páginas e abas internas e também encontra páginas pelo nome, tanto no painel quanto no Lançador; quando o texto coincide com o nome de uma página visível, ela aparece como primeiro resultado com a categoria como caminho e, ao ser acionada, abre a página sem destaque e limpa a busca; demais resultados abrem o destino e destacam o controle. O Lançador mostra o mesmo caminho. Rotas IPC por página e índice de aba continuam válidas nos modos painel e janela, e os IDs existentes foram preservados. Nos modos painel e janela, `Ctrl+Tab` e `Ctrl+Shift+Tab` percorrem as páginas na ordem da lateral. Um rótulo traduzido exato de controle visível vem antes de correspondências aproximadas mesmo quando estas excederiam o limite de resultados, sem perder a prioridade de uma página exata; as mesmas regras valem para o painel e o Lançador.
 
-Em **Aparência → Interface do usuário → Aparência**, o estilo dos ícones do painel de configurações é persistente: **Tabler monocromático** (padrão) ou **Coloridos**. A escolha aplica-se a categorias, páginas, títulos, abas e seções internas apenas do painel; ações operacionais seguem monocromáticas e Launcher/outros painéis não são afetados.
+A Hydra usa **Hugeicons Free** na interface monocromática e mantém Tabler para símbolos sem equivalente e escolhas anteriores. Os ícones dos aplicativos continuam vindo do tema do sistema. Em **Aparência → Interface do usuário → Aparência**, escolha ícones monocromáticos ou **Coloridos** para categorias, páginas, títulos, abas e seções internas de Configurações. Essa preferência não muda as ações operacionais nem os demais painéis.
 
 A divisão por tarefas e os acessos diretos seguem a [organização do Hub da Ryoku, branch unstable-dev](https://github.com/Ryoku-dev/ryoku/blob/0ed936273e83edeb8da87f7df60a6487b836bedd/ryoku/hub/quickshell/registry/registry.js). A Hydra mantém seus próprios componentes, temas e atalhos IPC.
 
@@ -459,13 +486,25 @@ original apenas quando ela foi alterada. Cantos Ativos organiza os quatro cantos
 em duas colunas ou uma em espaço estreito; cada ação exibe um resumo compacto e
 abre a busca e a entrada avançada somente quando necessário.
 
-O ícone da categoria usa o glifo Tabler `app-window` já empacotado pela Hydra
+O ícone da categoria usa o símbolo de janela da Hydra
 no modo monocromático padrão (ou a arte colorida equivalente quando escolhido
 em Aparência → Interface do usuário): o glifo oficial Umbriel `U+F066` existe apenas na
 fonte personalizada da Noctalia V5, e a Hydra não distribui uma fonte adicional
 por um único ícone.
 
-O editor de atalhos mantém o catálogo da Hydra em
+### Perfis de atalhos
+
+Ao editar atalhos globais ou personalizados pela primeira vez, confira a origem
+e crie uma cópia gerenciada. O Estúdio preserva os arquivos importados e guarda
+os perfis em `$XDG_CONFIG_HOME/umbriel/hydra/shortcuts/`. Escolha uma ação,
+grave a combinação ou use o teclado virtual e revise os conflitos. A aplicação
+é provisória: confirme em 20 segundos ou aguarde a reversão. Para abandonar
+o perfil gerenciado, volte à configuração original.
+
+### Catálogo e provisionamento legado
+
+As restrições abaixo dizem respeito à gravação direta do catálogo legado,
+não à criação de um perfil separado no Estúdio. O catálogo da Hydra fica em
 `Scripts/python/umbriel_keybinds.py`. Qualquer atalho original pode editar
 combinação, tipo, ação e opções; **Restaurar** em uma linha remove todos os seus
 overrides, enquanto **Restaurar padrões** zera overrides e atalhos personalizados

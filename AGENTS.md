@@ -31,9 +31,9 @@ there; the CLI needs no server and is the first choice.
 
 Auto-generated from the Prowl index, refreshed on each `overview`/`init`. Prefer retrieving from Prowl (and reading the cited files) over grepping or relying on training memory; this is the current shape of the repo.
 
-- size: 1183 files, 104445 symbols, 7667 edges (resolved 5702, external deps 711, unresolved 1254)
-- languages: qml:775 python:89 json:83 markdown:83 javascript:61 bash:39 toml:20 css:13
-- subsystems: Modules/Panels(447,qml) · Widgets(68,qml) · Modules/Bar(45,qml) · Commons/Migrations(28,qml) · Services/UI(23,qml) · Modules/ScreenToolkit(21,qml) · Modules/MainScreen(16,qml) · Services/System(15,qml)
+- size: 1257 files, 109476 symbols, 8272 edges (resolved 6085, external deps 879, unresolved 1308)
+- languages: qml:815 python:99 markdown:86 json:84 javascript:81 bash:39 toml:20 css:13
+- subsystems: Modules/Panels(478,qml) · Widgets(75,qml) · Modules/Bar(45,qml) · Commons/Migrations(28,qml) · Services/UI(23,qml) · Modules/ScreenToolkit(21,qml) · Modules/MainScreen(16,qml) · Services/System(15,qml)
 - entrypoints: shell.qml · Modules/Panels/Wallpaper/Components/WallpaperPanelHeader.qml · Modules/Cards/MediaCard.qml · Modules/Panels/Settings/Bar/WidgetSettings/CustomButtonSettings.qml · Modules/Panels/SessionMenu/SessionMenu.qml · Modules/Panels/Wallpaper/WallhavenSettingsPopup.qml · Modules/Panels/Wallpaper/Components/WallpaperPreviewPane.qml · Modules/Panels/Settings/Bar/WidgetSettings/ClockSettings.qml · (+75 more)
 - central files (most depended-on): Commons/Settings.qml · Commons/Logger.qml · Commons/HydraColor.qml · Commons/Style.qml · Commons/I18n.qml
 - read these guides first: README.md · AGENTS.md · docs/AI_DEVELOPMENT.md · docs/UI_DESIGN.md
@@ -57,6 +57,8 @@ Depth on demand: `prowl find|def|outline|references <name>`, `search <text>`, `c
 ## Agent skills and visible UI work
 
 For any user-visible surface, panel, settings, dialog, widget, or layout work:
+
+Read [Luminous UI](docs/LUMINOUS_UI.md) before planning. Use its Settings references, component selection and acceptance checklist for every new or edited Shell surface. Do not opt unrelated panels into Settings behavior.
 
 1. **Mandatory core guidance:** Read `docs/UI_DESIGN.md` (authoritative design policy) and load `.agents/skills/hydra-ui-design` (operational rules, real tokens, component catalog, and panel contracts).
 2. **Supporting design reference:** Consult `.agents/skills/material-3` for Material Design 3 semantic color roles, container hierarchy, and tonal principles (reference only; do not import Jetpack Compose or Kotlin implementations). Consult `.agents/skills/qt-ui-design` for display ergonomics and perceptual design principles.

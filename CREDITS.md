@@ -47,7 +47,8 @@ open-source projects and contributors.
 - **[MaterialFox](https://github.com/muckSponge/MaterialFox)** was evaluated only; no CSS was incorporated and no optional export was added because its internal Firefox-variable contract is not versioned/stable for this integration.
 
 ## Icons
-- **[Tabler Icons](https://tabler.io/icons)** - Icon set used throughout the shell
+- **[Hugeicons Free](https://github.com/hugeicons/hugeicons)** (MIT) - Primary monochrome interface icons.
+- **[Tabler Icons](https://tabler.io/icons)** (MIT) - Compatibility glyphs for saved choices and symbols outside the Hugeicons mapping.
 - **[Google Material Symbols Rounded](https://github.com/google/material-design-icons)** (Apache-2.0) - Bundled full-repertoire filled static font for `NColorIcon`. Modified font notice, pinned upstream revision, reproduction instructions and license are in `Assets/Fonts/material-symbols/`.
 - **[Riyan Resdian on Noun Project](https://thenounproject.com/creator/yaicon/)** - Plug icon
 
