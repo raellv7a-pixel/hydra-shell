@@ -108,6 +108,10 @@ ColumnLayout {
         "name": "xdg-open"
       },
       {
+        "key": "luciole",
+        "name": "Luciole"
+      },
+      {
         "key": "dolphin",
         "name": "Dolphin"
       },

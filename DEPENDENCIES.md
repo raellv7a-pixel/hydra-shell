@@ -18,7 +18,9 @@ no checkout por `Scripts/dev/build-native.sh`.
 ```bash
 sudo pacman -S --needed \
     quickshell kitty mesa xorg-xwayland noto-fonts noto-fonts-emoji ttf-dejavu \
-    thunar gvfs tumbler gnome-keyring xdg-user-dirs xdg-utils papirus-icon-theme breeze-cursors \
+    luciole gvfs gvfs-smb gvfs-mtp gvfs-afc gvfs-dnssd glib-networking \
+    xdg-terminal-exec 7zip poppler bat ffmpegthumbnailer \
+    gnome-keyring xdg-user-dirs xdg-utils papirus-icon-theme breeze-cursors \
     qt6-5compat qt6-imageformats qt6-multimedia-ffmpeg python-pillow python-pip python-setuptools python-wheel pybind11 \
     qt6-base qt6-declarative qt6-wayland qt6-shadertools qt6-multimedia qt6-svg qt6ct \
     umbriel \

@@ -950,7 +950,7 @@ def _portal_prefs_content():
 # Portal backend preferences for the Hydra/Umbriel session.
 [preferred]
 default=umbriel;gtk
-org.freedesktop.impl.portal.FileChooser=gtk
+org.freedesktop.impl.portal.FileChooser=luciole;gtk
 '''
 
 
@@ -1084,12 +1084,19 @@ def cmd_install(shell_dir_override=None, dry_run=False):
     # 3. Polkit/security defaults, only when the user has no file yet.
     _create_security_default(paths_map, manifest, created_dirs)
 
-    # 4. Portal preferences file, only when the user has no preference yet.
-    if not paths_map["portalPrefs"].exists():
-        _install_generated_file(paths_map["portalPrefs"], _portal_prefs_content(), 0o644, manifest, created_dirs)
-    elif paths_map["portalPrefs"].is_symlink():
-        raise SessionError(tr(f"Recusando link simbólico: {paths_map['portalPrefs']}",
-                              f"Refusing symbolic link: {paths_map['portalPrefs']}"))
+    # Desktop-specific fallback below ~/.config/mimeapps.list. The user's
+    # selections always win and survive reinstall and session rollback.
+    defaults = paths_map["data"] / "applications/umbriel-mimeapps.list"
+    if not defaults.exists() and not defaults.is_symlink():
+        _install_generated_file(defaults, "[Default Applications]\ninode/directory=dev.noctalia.luciole.desktop;\n",
+                                0o644, manifest, created_dirs, marker="")
+
+    # Upgrade only our pristine GTK-only preference, never a custom portal file.
+    prefs = paths_map["portalPrefs"]
+    previous = manifest["files"].get(str(prefs))
+    if not prefs.exists() or (previous and _is_managed(prefs)
+                              and previous["sha256"] == _sha256_path(prefs)):
+        _install_generated_file(prefs, _portal_prefs_content(), 0o644, manifest, created_dirs)
 
     # 5. Custom Hydra share picker through the portal's supported config key.
     picker_result = _enable_portal_picker(manifest)

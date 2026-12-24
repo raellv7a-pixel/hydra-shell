@@ -218,7 +218,10 @@ RUNTIME_PACMAN=(
   "${AGENT_PACKAGES[@]}"
   # Minimal clean desktop: terminal, graphics, XWayland, Portuguese fonts.
   kitty mesa xorg-xwayland noto-fonts noto-fonts-emoji ttf-dejavu
-  thunar gvfs tumbler gnome-keyring xdg-user-dirs xdg-utils papirus-icon-theme breeze-cursors
+  # Stable Luciole includes FileManager1 and the FileChooser portal.
+  luciole gvfs gvfs-smb gvfs-mtp gvfs-afc gvfs-dnssd glib-networking
+  xdg-terminal-exec 7zip poppler bat ffmpegthumbnailer
+  gnome-keyring xdg-user-dirs xdg-utils papirus-icon-theme breeze-cursors
   qt6-5compat qt6-imageformats qt6-multimedia-ffmpeg python-pillow python-pip python-setuptools python-wheel pybind11
   # Qt/QML runtime the shell itself needs.
   qt6-base qt6-declarative qt6-wayland qt6-shadertools qt6-multimedia qt6-svg qt6ct
@@ -544,11 +547,23 @@ run_doctor() {
   doct_check_pkg umbriel
   doct_check_pkg xdg-desktop-portal-umbriel
   doct_check_pkg xdg-desktop-portal
+  doct_check_pkg xdg-desktop-portal-gtk
   doct_check_pkg quickshell
+  doct_check_pkg luciole
+  local resource
+  for resource in applications/dev.noctalia.luciole.desktop \
+                  xdg-desktop-portal/portals/luciole.portal \
+                  dbus-1/services/org.freedesktop.impl.portal.desktop.luciole.service \
+                  dbus-1/services/dev.noctalia.luciole.FileManager1.service; do
+    if [[ ! -r "/usr/share/$resource" ]]; then
+      failures=$((failures + 1))
+      echo "  [missing] /usr/share/$resource"
+    fi
+  done
 
   echo
   echo "$(choose "Comandos obrigatórios" "Required commands"):"
-  for bin in qs umbriel kitty grim slurp hyprpicker wl-copy tesseract magick zbarimg curl ffmpeg jq \
+  for bin in qs umbriel luciole xdg-open xdg-mime kitty grim slurp hyprpicker wl-copy tesseract magick zbarimg curl ffmpeg jq \
              brightnessctl ddcutil wlsunset cliphist wlr-randr playerctl bluetoothctl nmcli \
              wpctl pkexec powerprofilesctl udisksctl git shelly wf-recorder trans; do
     doct_check_cmd "$bin" required
