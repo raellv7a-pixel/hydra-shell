@@ -12,6 +12,7 @@ import qs.Modules.Panels.Settings.Tabs.Bar
 import qs.Modules.Panels.Settings.Tabs.ColorScheme
 import qs.Modules.Panels.Settings.Tabs.Connections
 import qs.Modules.Panels.Settings.Tabs.ControlCenter
+import qs.Modules.Panels.Settings.Tabs.DefaultApps
 import qs.Modules.Panels.Settings.Tabs.Display
 import qs.Modules.Panels.Settings.Tabs.Dock
 import qs.Modules.Panels.Settings.Tabs.General
@@ -806,6 +807,10 @@ Item {
     SystemMonitorTab {}
   }
   Component {
+    id: defaultAppsTab
+    DefaultAppsTab {}
+  }
+  Component {
     id: pluginsTab
     PluginsTab {}
   }
@@ -1291,6 +1296,14 @@ Item {
             "icon": "settings-system-monitor",
             "source": systemMonitorTab,
             "ownsScroll": true
+          },
+          {
+            "id": SettingsPanel.Tab.DefaultApps,
+            "label": "panels.default-apps.title",
+            "section": "panels.system.title",
+            "icon": "apps",
+            "source": defaultAppsTab,
+            "ownsScroll": false
           },
           {
             "id": SettingsPanel.Tab.Plugins,

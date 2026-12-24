@@ -118,7 +118,8 @@ SmartPanel {
     InputSpecial,
     VisualEffects,
     UmbrielGeneral,
-    Intelligence
+    Intelligence,
+    DefaultApps
   }
 
   property int requestedTab: SettingsPanel.Tab.General

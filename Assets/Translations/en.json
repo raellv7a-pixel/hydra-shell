@@ -3494,6 +3494,61 @@
       "effectField": "Field",
       "effectEmbers": "Embers"
     },
+    "default-apps": {
+      "title": "Default applications",
+      "description": "Choose which installed application opens each kind of file or link. Changes apply immediately to the system.",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "loading": "Loading default applications…",
+      "choose": "Choose an application",
+      "empty-roles": "The system returned no application roles.",
+      "empty-options": "No installed application is available for this role.",
+      "current-none": "No single default is available for this role.",
+      "current-missing": "Current default: {app} (not listed among available applications).",
+      "status-pending": "Applying {app}…",
+      "feedback-applied": "{role}: {app} is now the default.",
+      "feedback-refreshed": "Default applications refreshed.",
+      "errors": {
+        "load": "Could not load default applications: {error}",
+        "set": "Could not set {role}: {error}",
+        "invalid-response": "The system returned an invalid response.",
+        "unknown": "Unknown error."
+      },
+      "roles": {
+        "browser": {
+          "label": "Web browser",
+          "description": "Opens websites, links, and web addresses."
+        },
+        "files": {
+          "label": "File manager",
+          "description": "Opens folders and files in the file manager."
+        },
+        "mail": {
+          "label": "Email",
+          "description": "Opens email links and compose shortcuts."
+        },
+        "text": {
+          "label": "Text editor",
+          "description": "Opens plain text documents."
+        },
+        "pdf": {
+          "label": "PDF viewer",
+          "description": "Opens PDF documents."
+        },
+        "image": {
+          "label": "Image viewer",
+          "description": "Opens photos and image files."
+        },
+        "audio": {
+          "label": "Audio player",
+          "description": "Opens music and audio files."
+        },
+        "video": {
+          "label": "Video player",
+          "description": "Opens movies and video files."
+        }
+      }
+    },
     "desktop-widgets": {
       "clock-enabled-description": "Show a clock widget on the desktop.",
       "clock-enabled-label": "Enable clock widget",

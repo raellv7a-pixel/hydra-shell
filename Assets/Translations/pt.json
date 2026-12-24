@@ -3494,6 +3494,61 @@
       "effectField": "Campo",
       "effectEmbers": "Brasas"
     },
+    "default-apps": {
+      "title": "Aplicativos padrão",
+      "description": "Escolha qual aplicativo instalado abre cada tipo de arquivo ou link. As alterações são aplicadas imediatamente no sistema.",
+      "refresh": "Atualizar",
+      "refreshing": "Atualizando…",
+      "loading": "Carregando aplicativos padrão…",
+      "choose": "Escolha um aplicativo",
+      "empty-roles": "O sistema não retornou nenhuma função de aplicativo.",
+      "empty-options": "Nenhum aplicativo instalado está disponível para esta função.",
+      "current-none": "Não há um único padrão disponível para esta função.",
+      "current-missing": "Padrão atual: {app} (não está entre os aplicativos disponíveis).",
+      "status-pending": "Aplicando {app}…",
+      "feedback-applied": "{role}: {app} agora é o padrão.",
+      "feedback-refreshed": "Aplicativos padrão atualizados.",
+      "errors": {
+        "load": "Não foi possível carregar os aplicativos padrão: {error}",
+        "set": "Não foi possível definir {role}: {error}",
+        "invalid-response": "O sistema retornou uma resposta inválida.",
+        "unknown": "Erro desconhecido."
+      },
+      "roles": {
+        "browser": {
+          "label": "Navegador da web",
+          "description": "Abre sites, links e endereços da web."
+        },
+        "files": {
+          "label": "Gerenciador de arquivos",
+          "description": "Abre pastas e arquivos no gerenciador de arquivos."
+        },
+        "mail": {
+          "label": "E-mail",
+          "description": "Abre links e atalhos de e-mail."
+        },
+        "text": {
+          "label": "Editor de texto",
+          "description": "Abre documentos de texto simples."
+        },
+        "pdf": {
+          "label": "Leitor de PDF",
+          "description": "Abre documentos PDF."
+        },
+        "image": {
+          "label": "Visualizador de imagens",
+          "description": "Abre fotos e arquivos de imagem."
+        },
+        "audio": {
+          "label": "Player de áudio",
+          "description": "Abre músicas e arquivos de áudio."
+        },
+        "video": {
+          "label": "Player de vídeo",
+          "description": "Abre filmes e arquivos de vídeo."
+        }
+      }
+    },
     "desktop-widgets": {
       "clock-enabled-description": "Mostrar um widget de relógio na área de trabalho.",
       "clock-enabled-label": "Ativar widget de relógio",

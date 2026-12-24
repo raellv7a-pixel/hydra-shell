@@ -47,6 +47,23 @@ para o usuário. O log completo fica em `~/.local/state/hydra-shell/logs/`.
   `~/.config/quickshell/.hydra-shell-backups/` e restaura a anterior, se houver.
   Não desfaz atualizações do sistema, pacotes, serviços gerais ou arquivos pessoais.
 
+### Arquivos e aplicativos padrão
+
+A instalação usa o Luciole estável dos repositórios oficiais para abrir pastas.
+Em **Configurações → Sistema → Aplicativos padrão**, escolha os aplicativos
+para pastas, links da web, e-mail e tipos de arquivo. O atalho `xdg-open` do
+gerenciador de dispositivos acompanha a escolha de pastas.
+
+O seletor de arquivos é independente do gerenciador de pastas. A sessão
+prefere `luciole;gtk` para `FileChooser`, preservando o compartilhamento de
+tela do Umbriel e preferências pessoais existentes. Aplicativos que não usam
+o portal podem mostrar seus próprios diálogos.
+
+Em **Esquema de cores → Modelos**, novas instalações ativam apenas GTK, Qt
+e Luciole. No Luciole, escolha **Automático** para acompanhar a paleta da
+Hydra ou **Claro** ou **Escuro** para fixar a variante. Os demais modelos
+são opcionais.
+
 ### Inteligência Hydra
 
 Em **Configurações → Integrações → Inteligência Hydra**, revise o estado local
