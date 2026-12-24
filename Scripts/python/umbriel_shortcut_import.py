@@ -34,7 +34,7 @@ MEDIA_COMMANDS = {
 }
 APP_COMMANDS = {
     "kitty", "alacritty", "foot", "wezterm", "konsole", "gnome-terminal",
-    "xfce4-terminal", "xterm", "xdg-open", "thunar", "nautilus", "dolphin",
+    "xfce4-terminal", "xterm", "xdg-open", "luciole", "thunar", "nautilus", "dolphin",
     "nemo", "pcmanfm", "firefox", "chromium", "google-chrome", "code", "codium",
     "vivaldi", "brave", "librewolf", "obsidian", "emacs", "neovim", "nvim", "vim",
 }

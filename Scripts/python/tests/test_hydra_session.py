@@ -214,6 +214,7 @@ class HydraSessionTests(unittest.TestCase):
         self.assertEqual(session_fragment["environment"]["TERMINAL"], "kitty")
         portal_prefs = self.home / ".config/xdg-desktop-portal/umbriel-portals.conf"
         self.assertIn("default=umbriel;gtk", portal_prefs.read_text(encoding="utf-8"))
+        self.assertIn("org.freedesktop.impl.portal.FileChooser=luciole;gtk", portal_prefs.read_text())
         portal_config = self.home / ".config/xdg-desktop-portal-umbriel/config.toml"
         self.assertIn("hydra_share_picker.py", portal_config.read_text(encoding="utf-8"))
         security = json.loads((self.home / ".config/hydra/security.json").read_text(encoding="utf-8"))
@@ -283,6 +284,7 @@ class HydraSessionTests(unittest.TestCase):
         for path in (
             self.home / ".local/bin/start-hydra",
             self.home / ".local/share/wayland-sessions/hydra.desktop",
+            self.home / ".local/share/applications/umbriel-mimeapps.list",
             self.home / ".config/umbriel/hydra/keybinds.toml",
             self.home / ".config/umbriel/hydra/keybinds.json",
             self.home / ".config/umbriel/hydra/session.toml",
@@ -299,6 +301,28 @@ class HydraSessionTests(unittest.TestCase):
         again = self.run_session("rollback")
         self.assertEqual(again.returncode, 0)
         self.assertEqual(self.snapshot(), after)
+
+    def test_upgrade_preserves_mime_choices_and_edited_portal(self):
+        personal = self.home / ".config/mimeapps.list"
+        personal.parent.mkdir()
+        original = "[Default Applications]\ninode/directory=other.desktop;\n"
+        personal.write_text(original)
+        self.run_session("install")
+        defaults = self.home / ".local/share/applications/umbriel-mimeapps.list"
+        self.assertIn("inode/directory=dev.noctalia.luciole.desktop;", defaults.read_text())
+        prefs = self.home / ".config/xdg-desktop-portal/umbriel-portals.conf"
+        manifest = self.home / ".local/state/hydra/session.json"
+        prior = prefs.read_text().replace("FileChooser=luciole;gtk", "FileChooser=gtk")
+        prefs.write_text(prior)
+        state = json.loads(manifest.read_text())
+        state["files"][str(prefs)]["sha256"] = hashlib.sha256(prior.encode()).hexdigest()
+        manifest.write_text(json.dumps(state))
+        self.run_session("install")
+        self.assertIn("FileChooser=luciole;gtk", prefs.read_text())
+        prefs.write_text(prior + "# personal\n")
+        self.run_session("install")
+        self.assertEqual(prefs.read_text(), prior + "# personal\n")
+        self.assertEqual(personal.read_text(), original)
 
     def test_install_refuses_unmanaged_launcher(self):
         launcher = self.home / ".local/bin/start-hydra"

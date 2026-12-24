@@ -8,8 +8,8 @@ QtObject {
     const old = entries.filter(entry => legacy.includes(entry.id));
     const next = entries.filter(entry => !legacy.includes(entry.id));
     // An explicit Umbriel preference always wins over imported compositor preferences.
-    if (!nativePreference)
-      next.push({ id: "umbriel", enabled: old.length ? old.some(entry => entry.enabled) : true });
+    if (!nativePreference && old.length)
+      next.push({ id: "umbriel", enabled: old.some(entry => entry.enabled) });
     adapter.templates.activeTemplates = next;
     if (adapter.bar.mouseWheelAction === "content")
       adapter.bar.mouseWheelAction = "workspace";

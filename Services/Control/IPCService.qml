@@ -151,7 +151,8 @@ Singleton {
                                             "inputcursor": SettingsPanel.Tab.InputCursor,
                                             "inputspecial": SettingsPanel.Tab.InputSpecial,
                                             "intelligence": SettingsPanel.Tab.Intelligence,
-                                            "visualeffects": SettingsPanel.Tab.VisualEffects
+                                            "visualeffects": SettingsPanel.Tab.VisualEffects,
+                                            "defaultapps": SettingsPanel.Tab.DefaultApps
                                           })
 
   function _parseSettingsTabArg(tabArg) {

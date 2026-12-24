@@ -738,6 +738,13 @@ def extract_entries(
     # These custom editors label controls with NText rather than widget.label.
     # Limit extraction to their headings, not choices, hints or status text.
     text_labels = []
+    if qml_file.stem == "DefaultAppsTab":
+        for key in re.findall(r'"labelKey":\s*"(panels\.default-apps\.roles\.\w+\.label)"', content):
+            entries.append({
+                "labelKey": key, "descriptionKey": key.removesuffix("label") + "description",
+                "widget": "NSettingsSection", "tab": tab_index, "tabLabel": tab_label,
+                "subTab": None, "sectionLabel": section_label,
+            })
     if qml_file.stem == "UmbrielFieldGestureGrid":
         text_labels = re.findall(
             r'(?:titleKey|labelKey):\s*"(studioFields\.ui\.input\.(?:gestures|direction)\w+)"'

@@ -690,7 +690,20 @@
     "syncGsettings": true
   },
   "templates": {
-    "activeTemplates": [],
+    "activeTemplates": [
+      {
+        "id": "gtk",
+        "enabled": true
+      },
+      {
+        "id": "qt",
+        "enabled": true
+      },
+      {
+        "id": "luciole",
+        "enabled": true
+      }
+    ],
     "enableUserTheming": false,
     "cursorSize": 24
   },

@@ -138,15 +138,17 @@ Singleton {
       "input": "gtk4.css",
       "outputs": [
         {
-          "path": "~/.config/gtk-3.0/hydra.css",
+          "path": "$XDG_CONFIG_HOME/gtk-3.0/hydra.css",
+          "postProcess": false,
           "input": "gtk3.css"
         },
         {
-          "path": "~/.config/gtk-4.0/hydra.css",
+          "path": "$XDG_CONFIG_HOME/gtk-4.0/hydra.css",
           "input": "gtk4.css"
         }
       ],
-      "postProcess": mode => `python3 ${gtkRefreshScript} ${mode}`
+      "postProcessOnUnchanged": true,
+      "postProcess": mode => `python3 "${gtkRefreshScript}" ${mode}`
     },
     {
       "id": "qt",
@@ -155,12 +157,29 @@ Singleton {
       "input": "qtct.conf",
       "outputs": [
         {
-          "path": "~/.config/qt5ct/colors/hydra.conf"
+          "path": "$XDG_CONFIG_HOME/qt5ct/colors/hydra.conf",
+          "postProcess": false
         },
         {
-          "path": "~/.config/qt6ct/colors/hydra.conf"
+          "path": "$XDG_CONFIG_HOME/qt6ct/colors/hydra.conf"
         }
-      ]
+      ],
+      "postProcessOnUnchanged": true,
+      "postProcess": () => `python3 "${appThemeApplyScript}" qt`
+    },
+    {
+      "id": "luciole",
+      "name": "Luciole",
+      "category": "system",
+      "input": "luciole.toml",
+      "outputs": [
+        {
+          "path": "$XDG_CACHE_HOME/hydra/luciole-colors.toml",
+          "displayPath": "$XDG_CONFIG_HOME/luciole/colors.toml"
+        }
+      ],
+      "postProcessOnUnchanged": true,
+      "postProcess": () => `python3 "${appThemeApplyScript}" luciole`
     },
     {
       "id": "kcolorscheme",

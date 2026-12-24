@@ -357,6 +357,20 @@ class SettingsNavigationTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertEqual(ipc.get(key), expected)
 
+    def test_default_apps_tab_is_routed_in_system_and_exposed_to_ipc(self):
+        tab_ids = parse_tab_enum()
+        ipc = parse_ipc_tab_map()
+        self.assertEqual(list(tab_ids)[-1], "DefaultApps")
+        self.assertEqual(ipc.get("defaultapps"), "DefaultApps")
+        tab = next((entry for entry in self.tabs if entry["id"] == "DefaultApps"), None)
+        self.assertIsNotNone(tab)
+        self.assertEqual(tab["label"], "panels.default-apps.title")
+        self.assertEqual(tab["section"], "panels.system.title")
+        self.assertEqual(tab["icon"], "apps")
+        self.assertFalse(tab["umbrielOnly"])
+        self.assertIn(tab["label"], self.english_keys)
+        self.assertIn(tab["label"], self.portuguese_keys)
+
     def test_pending_changes_localization_is_complete_in_en_en_gb_and_pt(self):
         sections = {}
         for language in ("en", "en-GB", "pt"):
