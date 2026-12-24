@@ -117,7 +117,8 @@ SmartPanel {
     InputCursor,
     InputSpecial,
     VisualEffects,
-    UmbrielGeneral
+    UmbrielGeneral,
+    Intelligence
   }
 
   property int requestedTab: SettingsPanel.Tab.General

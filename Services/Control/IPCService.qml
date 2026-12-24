@@ -150,6 +150,7 @@ Singleton {
                                             "inputtouchpad": SettingsPanel.Tab.InputTouchpad,
                                             "inputcursor": SettingsPanel.Tab.InputCursor,
                                             "inputspecial": SettingsPanel.Tab.InputSpecial,
+                                            "intelligence": SettingsPanel.Tab.Intelligence,
                                             "visualeffects": SettingsPanel.Tab.VisualEffects
                                           })
 

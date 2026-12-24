@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Commons
+import qs.Services.Hydra
 import qs.Widgets
 
 NScrollView {
@@ -13,6 +14,49 @@ NScrollView {
   property string colorsSummary: ""
   property string controlsSummary: ""
   signal telemetrySelected(bool enabled)
+
+  readonly property var intelligenceAgents: IntelligenceService.agents || []
+  readonly property var presentAgents: root.intelligenceAgents.filter(agent => agent && agent.present === true)
+  readonly property var wiredAgents: root.intelligenceAgents.filter(agent => agent && agent.wired === true)
+  readonly property bool allPresentWired: root.presentAgents.length > 0 && root.presentAgents.every(agent => agent.wired === true)
+  readonly property string agentNames: root.presentAgents.map(agent => agent && agent.name ? agent.name : (agent ? agent.id : "")).filter(name => name !== "").join(", ")
+  property bool agentsConsent: false
+
+  Component.onCompleted: {
+    if (root.telemetryOnly)
+      return;
+    IntelligenceService.refresh();
+    root.syncAgentsConsent();
+  }
+
+  Connections {
+    target: IntelligenceService
+    function onAgentsChanged() {
+      if (!IntelligenceService.actionBusy)
+        root.syncAgentsConsent();
+    }
+    function onStatusLoadingChanged() {
+      if (!IntelligenceService.statusLoading)
+        root.syncAgentsConsent();
+    }
+  }
+
+  function syncAgentsConsent() {
+    root.agentsConsent = root.allPresentWired;
+  }
+
+  function toggleAgents(connect) {
+    root.agentsConsent = connect;
+    if (connect) {
+      const ids = root.presentAgents.filter(agent => !agent.wired).map(agent => agent.id);
+      if (ids.length > 0)
+        IntelligenceService.wireAgents(ids);
+    } else {
+      const ids = root.wiredAgents.map(agent => agent.id);
+      if (ids.length > 0)
+        IntelligenceService.unwireAgents(ids);
+    }
+  }
 
   horizontalPolicy: ScrollBar.AlwaysOff
   verticalPolicy: ScrollBar.AlwaysOff
@@ -64,6 +108,88 @@ NScrollView {
             NText { text: modelData.value; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.weight: Style.fontWeightMedium }
           }
         }
+      }
+    }
+
+    ColumnLayout {
+      visible: !root.telemetryOnly
+      Layout.fillWidth: true
+      spacing: Style.marginS
+
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Style.marginS
+
+        NIcon {
+          icon: "sparkles"
+          pointSize: Style.fontSizeL
+          color: HydraColor.mPrimary
+        }
+
+        NText {
+          Layout.fillWidth: true
+          wrapMode: Text.WordWrap
+          text: I18n.tr("setup.hydra.intelligence-title")
+          font.weight: Style.fontWeightSemiBold
+          pointSize: Style.fontSizeL
+        }
+      }
+
+      NText {
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        text: I18n.tr("setup.hydra.intelligence-description")
+        color: HydraColor.mOnSurfaceVariant
+        pointSize: Style.fontSizeS
+      }
+
+      RowLayout {
+        visible: IntelligenceService.statusLoading && !IntelligenceService.loaded
+        Layout.fillWidth: true
+        spacing: Style.marginS
+
+        NBusyIndicator {
+          running: IntelligenceService.statusLoading
+          size: Math.round(Style.baseWidgetSize * 0.55 * Style.uiScaleRatio)
+        }
+
+        NText {
+          Layout.fillWidth: true
+          wrapMode: Text.WordWrap
+          text: I18n.tr("setup.hydra.intelligence-pending")
+          color: HydraColor.mOnSurfaceVariant
+          pointSize: Style.fontSizeS
+        }
+      }
+
+      NText {
+        Layout.fillWidth: true
+        visible: IntelligenceService.loaded
+        wrapMode: Text.WrapAnywhere
+        text: IntelligenceService.ready ? I18n.tr("setup.hydra.intelligence-ready") : I18n.tr("setup.hydra.intelligence-offline")
+        color: IntelligenceService.ready ? HydraColor.mPrimary : HydraColor.mOnSurfaceVariant
+        pointSize: Style.fontSizeS
+      }
+
+      NToggle {
+        Layout.fillWidth: true
+        visible: IntelligenceService.ready && root.presentAgents.length > 0
+        label: I18n.tr("setup.hydra.intelligence-agents-toggle")
+        description: I18n.tr("setup.hydra.intelligence-agents-description", {
+                               "agents": root.agentNames
+                             })
+        checked: root.agentsConsent
+        enabled: !IntelligenceService.actionBusy
+        onToggled: checked => root.toggleAgents(checked)
+      }
+
+      NText {
+        Layout.fillWidth: true
+        visible: IntelligenceService.actionError !== ""
+        wrapMode: Text.WrapAnywhere
+        text: IntelligenceService.actionError
+        color: HydraColor.mError
+        pointSize: Style.fontSizeS
       }
     }
 

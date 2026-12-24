@@ -31,9 +31,9 @@ there; the CLI needs no server and is the first choice.
 
 Auto-generated from the Prowl index, refreshed on each `overview`/`init`. Prefer retrieving from Prowl (and reading the cited files) over grepping or relying on training memory; this is the current shape of the repo.
 
-- size: 1257 files, 109476 symbols, 8272 edges (resolved 6085, external deps 879, unresolved 1308)
-- languages: qml:815 python:99 markdown:86 json:84 javascript:81 bash:39 toml:20 css:13
-- subsystems: Modules/Panels(478,qml) · Widgets(75,qml) · Modules/Bar(45,qml) · Commons/Migrations(28,qml) · Services/UI(23,qml) · Modules/ScreenToolkit(21,qml) · Modules/MainScreen(16,qml) · Services/System(15,qml)
+- size: 1263 files, 109864 symbols, 8306 edges (resolved 6102, external deps 891, unresolved 1313)
+- languages: qml:818 python:101 markdown:87 json:84 javascript:81 bash:39 toml:20 css:13
+- subsystems: Modules/Panels(479,qml) · Widgets(75,qml) · Modules/Bar(45,qml) · Commons/Migrations(28,qml) · Services/UI(23,qml) · Modules/ScreenToolkit(21,qml) · Modules/MainScreen(16,qml) · Services/System(15,qml)
 - entrypoints: shell.qml · Modules/Panels/Wallpaper/Components/WallpaperPanelHeader.qml · Modules/Cards/MediaCard.qml · Modules/Panels/Settings/Bar/WidgetSettings/CustomButtonSettings.qml · Modules/Panels/SessionMenu/SessionMenu.qml · Modules/Panels/Wallpaper/WallhavenSettingsPopup.qml · Modules/Panels/Wallpaper/Components/WallpaperPreviewPane.qml · Modules/Panels/Settings/Bar/WidgetSettings/ClockSettings.qml · (+75 more)
 - central files (most depended-on): Commons/Settings.qml · Commons/Logger.qml · Commons/HydraColor.qml · Commons/Style.qml · Commons/I18n.qml
 - read these guides first: README.md · AGENTS.md · docs/AI_DEVELOPMENT.md · docs/UI_DESIGN.md

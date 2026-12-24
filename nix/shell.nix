@@ -8,14 +8,29 @@
   jsonfmt,
   lefthook,
   kdePackages,
-  mkShellNoCC,
+  mkShell,
   python3,
+  cmake,
+  ninja,
+  pkg-config,
+  qt6,
+  wayland,
+  pipewire,
 }:
-mkShellNoCC {
+mkShell {
   #it's faster than mkDerivation / mkShell
   packages = [
     quickshell
     (python3.withPackages (pp: [ (pp.callPackage ./materialyoucolor.nix { }) ]))
+
+    # native modules (Native/Input, Native/Spectrum, Palette)
+    cmake
+    ninja
+    pkg-config
+    wayland
+    pipewire
+    qt6.qtbase
+    qt6.qtdeclarative
 
     # nix
     nixfmt # formatter

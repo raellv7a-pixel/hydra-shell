@@ -22,7 +22,7 @@ class ScreenTimeRuntimeTests(unittest.TestCase):
         cls.lab = Path(cls.tmp.name)
         for name in ("config", "cache", "state", "data", "runtime"):
             (cls.lab / name).mkdir(mode=0o700)
-        for name in ("Commons", "Widgets", "Services", "Modules", "Helpers", "Scripts", "Assets", "Shaders"):
+        for name in ("Commons", "Widgets", "Services", "Modules", "Helpers", "Scripts", "Assets", "Shaders", "Native"):
             (cls.lab / name).symlink_to(ROOT / name, target_is_directory=True)
         shutil.copyfile(ROOT / "Scripts/dev/tests/screen-time.qml", cls.lab / "shell.qml")
         cls.env = dict(os.environ, XDG_CONFIG_HOME=str(cls.lab / "config"), XDG_CACHE_HOME=str(cls.lab / "cache"),

@@ -125,6 +125,31 @@ class UmbrielAutostartTests(unittest.TestCase):
         self.assertEqual(state['commands'], [])
         self.assertEqual(state['protected'], [])
 
+    def test_canonical_runtime_autostart_is_protected_like_legacy(self):
+        from umbriel_keybinds import hydra_autostart_command
+        command = hydra_autostart_command()
+        self.master.write_text(
+            '# user master\n[general]\nautostart = [\n'
+            '  "notify-send ready",\n'
+            '  ' + json.dumps(command, ensure_ascii=False) + ',\n'
+            ']\n')
+        state = umbriel_autostart.current()
+        self.assertTrue(state['provisioned'])
+        self.assertTrue(state['editable'])
+        self.assertEqual(state['protected'], [command])
+        before = self.master.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'must be preserved'):
+            umbriel_autostart.apply(['notify-send ready'], state['revision'], reload=False)
+        self.assertEqual(self.master.read_bytes(), before)
+        with self.assertRaisesRegex(ValueError, 'cannot be added or changed'):
+            umbriel_autostart.apply(['notify-send ready', command, command + ' --x'],
+                                    state['revision'], reload=False)
+        self.assertEqual(self.master.read_bytes(), before)
+        saved = umbriel_autostart.apply(['notify-send ready', command, 'foot --server'], state['revision'])
+        self.assertEqual(saved['commands'], ['notify-send ready', command, 'foot --server'])
+        self.assertIn('foot --server', self.master.read_text())
+        self.validate()
+
     def test_apply_preserves_hydra_entry_unrelated_toml_and_validates(self):
         self.master.write_text(PROVISIONED_MASTER)
         personal = self.directory / 'personal.toml'

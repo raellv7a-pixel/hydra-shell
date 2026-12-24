@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Widgets
+import qs.Native.Spectrum
 import "Cards"
 import "MotionStudio.js" as MotionStudio
 import qs.Commons
@@ -1026,7 +1027,7 @@ Item {
     phaseRequested: root.borderPhaseDemand
   }
 
-  PwAudioSpectrum {
+  HydraSpectrum {
     id: microphoneSpectrum
     node: Pipewire.ready ? Pipewire.defaultAudioSource : null
     enabled: root.microphoneSpectrumEnabled

@@ -1,19 +1,12 @@
 {
   description = "Hydra shell - a Wayland desktop shell built with Quickshell";
 
-  inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    noctalia-qs = {
-      url = "github:noctalia-dev/noctalia-qs";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-  };
+  inputs.nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
 
   outputs =
     {
       self,
       nixpkgs,
-      noctalia-qs,
       ...
     }:
     let
@@ -42,21 +35,14 @@
         default = pkgsFor.${system}.hydra-shell;
       });
 
-      overlays = {
-        default = nixpkgs.lib.composeManyExtensions [
-          noctalia-qs.overlays.default
-          (final: prev: {
-            hydra-shell = final.callPackage ./nix/package.nix {
-              inherit version;
-            };
-          })
-        ];
+      overlays.default = final: prev: {
+        hydra-shell = final.callPackage ./nix/package.nix {
+          inherit version;
+        };
       };
 
       devShells = eachSystem (system: {
-        default = pkgsFor.${system}.callPackage ./nix/shell.nix {
-          quickshell = noctalia-qs.packages.${system}.default;
-        };
+        default = pkgsFor.${system}.callPackage ./nix/shell.nix { };
       });
 
       homeModules.default =

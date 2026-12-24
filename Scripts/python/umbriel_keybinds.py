@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -423,6 +424,115 @@ STATE = CONFIG_DIR / "hydra" / "keybinds.json"
 INCLUDE = "hydra/keybinds.toml"
 
 
+def shell_dir():
+    return Path(__file__).resolve().parents[2]
+
+
+def hydra_autostart_command():
+    root = shell_dir()
+    runtime = root / "Scripts" / "bash" / "hydra-runtime.sh"
+    return "bash " + shlex.quote(str(runtime)) + " exec -p " + shlex.quote(str(root))
+
+
+def is_hydra_autostart(entry):
+    if not isinstance(entry, str):
+        return False
+    text = entry.strip()
+    if not text:
+        return False
+    if re.search(r"(?:^|[\s/;&|])hydra-runtime\.sh\b", text) and re.search(r"\bexec\b", text):
+        return True
+    if re.search(r"(?:^|[\s/;&|])(?:qs|quickshell)(?:\s|$)", text) and "hydra-shell" in text:
+        return True
+    return False
+
+
+def normalize_autostart(autostart):
+    command = hydra_autostart_command()
+    result = []
+    placed = False
+    for entry in autostart:
+        if is_hydra_autostart(entry):
+            if not placed:
+                result.append(command)
+                placed = True
+            continue
+        result.append(entry)
+    if not placed:
+        result.append(command)
+    return result
+
+
+def _find_equals(statement):
+    quote = None
+    escaped = False
+    for index, char in enumerate(statement):
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\" and quote == '"':
+                escaped = True
+            elif char == quote:
+                quote = None
+            continue
+        if char in "\"'":
+            quote = char
+        elif char == "#":
+            return -1
+        elif char == "=":
+            return index
+    return -1
+
+
+def _find_autostart_span(text):
+    from umbriel_includes import _scan_array_end
+    from umbriel_config import statements
+    section = ()
+    for start, end, statement in statements(text):
+        stripped = statement.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("["):
+            try:
+                probe = tomllib.loads(statement + "\n__hydra_probe__ = 0\n")
+            except tomllib.TOMLDecodeError:
+                section = ("<invalid>",)
+                continue
+            path = []
+            node = probe
+            while isinstance(node, dict) and "__hydra_probe__" not in node:
+                key = next(iter(node))
+                path.append(key)
+                node = node[key]
+            section = tuple(path)
+            continue
+        equals = _find_equals(statement)
+        if equals < 0:
+            continue
+        try:
+            parsed = tomllib.loads(statement[:equals].strip() + " = 0")
+        except tomllib.TOMLDecodeError:
+            continue
+        path = []
+        node = parsed
+        while isinstance(node, dict) and len(node) == 1:
+            key = next(iter(node))
+            path.append(key)
+            node = node[key]
+        if section + tuple(path) != ("general", "autostart"):
+            continue
+        index = equals + 1
+        while index < len(statement) and statement[index] in " \t\r\n":
+            index += 1
+        if index >= len(statement) or statement[index] != "[":
+            return None
+        end_index = _scan_array_end(statement, index)
+        if end_index is None:
+            return None
+        return start + index, start + end_index, statement[index:end_index]
+    return None
+
+
 def master_has_include(master):
     try:
         data = tomllib.loads(master)
@@ -458,25 +568,30 @@ def with_include(master, included):
     autostart = general.get("autostart", [])
     if not isinstance(autostart, list) or any(not isinstance(item, str) for item in autostart):
         raise ValueError("[general].autostart inválido")
-    if not any("qs -c hydra-shell" in item for item in autostart):
-        general_section = re.search(r"(?m)^\[general\]\s*(?:\#.*)?$", master)
-        new_line = "autostart = " + json.dumps(autostart + ["qs -c hydra-shell -d"])
-        if general_section:
-            end = re.search(r"(?m)^\[", master[general_section.end():])
-            boundary = general_section.end() + end.start() if end else len(master)
-            contents = master[general_section.end():boundary]
-            if "autostart" in general:
-                match = re.search(r"(?m)^autostart\s*=\s*\[(?:[^\]\"]|\"(?:\\.|[^\"])*\")*\]", contents)
-                if not match:
-                    raise ValueError("Não foi possível editar [general].autostart com segurança")
-                contents = contents[:match.start()] + new_line + contents[match.end():]
-            else:
-                contents = "\n" + new_line + contents
-            master = master[:general_section.end()] + contents + master[boundary:]
-        elif "general" in data:
-            raise ValueError("Não foi possível editar [general] com segurança")
+    expected_autostart = normalize_autostart(autostart)
+    if expected_autostart != autostart:
+        if "general" in data and "autostart" in general:
+            span = _find_autostart_span(master)
+            if span is None:
+                raise ValueError("Não foi possível editar [general].autostart com segurança")
+            start, end, old_array = span
+            from umbriel_includes import _format_array
+            newline = "\r\n" if "\r\n" in master else "\n"
+            replacement = _format_array(expected_autostart, old_array, newline)
+            master = master[:start] + replacement + master[end:]
         else:
-            master = master.rstrip() + "\n\n[general]\n" + new_line + "\n"
+            general_section = re.search(r"(?m)^\[general\]\s*(?:\#.*)?$", master)
+            new_line = "autostart = " + json.dumps(expected_autostart, ensure_ascii=False)
+            if general_section:
+                end = re.search(r"(?m)^\[", master[general_section.end():])
+                boundary = general_section.end() + end.start() if end else len(master)
+                contents = master[general_section.end():boundary]
+                contents = "\n" + new_line + contents
+                master = master[:general_section.end()] + contents + master[boundary:]
+            elif "general" in data:
+                raise ValueError("Não foi possível editar [general] com segurança")
+            else:
+                master = master.rstrip() + "\n\n[general]\n" + new_line + "\n"
     section = re.search(r"(?m)^\[include\]\s*(?:\#.*)?$", master)
     if section:
         end = re.search(r"(?m)^\[", master[section.end():])
@@ -522,7 +637,7 @@ def commit(state, edge_apps=None, expected_state=None, *, reload_config=True, im
 
 def _commit_locked(state, generated, expected_state, reload_config, immutable_master=False):
     had_master = MASTER.exists()
-    old_master = MASTER.read_text() if had_master else '[general]\nautostart = ["qs -c hydra-shell -d"]\n'
+    old_master = MASTER.read_text() if had_master else '[general]\nautostart = [' + json.dumps(hydra_autostart_command(), ensure_ascii=False) + ']\n'
     if immutable_master:
         if not had_master or not master_has_include(old_master):
             raise ValueError("Sincronização automática exige config.toml com include hydra/keybinds.toml")

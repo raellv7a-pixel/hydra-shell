@@ -1619,6 +1619,14 @@ Rectangle {
     }
   }
 
+  IntelligenceProvider {
+    id: intelligenceProvider
+    Component.onCompleted: {
+      registerProvider(this);
+      Logger.d("Launcher", "Registered: IntelligenceProvider");
+    }
+  }
+
   SessionProvider {
     id: sessionProvider
     Component.onCompleted: {

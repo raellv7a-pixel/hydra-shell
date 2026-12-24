@@ -23,7 +23,7 @@ class LauncherPolishRuntimeTests(unittest.TestCase):
         cls.lab = Path(cls.tmp.name)
         for name in ("config", "cache", "state", "data", "runtime", "bin"):
             (cls.lab / name).mkdir(mode=0o700)
-        for name in ("Commons", "Widgets", "Services", "Modules", "Helpers", "Scripts", "Assets", "Shaders"):
+        for name in ("Commons", "Widgets", "Services", "Modules", "Helpers", "Scripts", "Assets", "Shaders", "Native"):
             (cls.lab / name).symlink_to(ROOT / name, target_is_directory=True)
         shutil.copyfile(FIXTURE, cls.lab / "shell.qml")
         cls.apps = cls.lab / "data/applications"

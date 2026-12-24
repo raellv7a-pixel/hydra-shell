@@ -11,7 +11,7 @@ import tomllib
 
 import umbriel_config
 import umbriel_includes
-from umbriel_keybinds import atomic
+from umbriel_keybinds import atomic, is_hydra_autostart, hydra_autostart_command
 
 
 HYDRA_MATCH = 'qs -c hydra-shell'
@@ -78,12 +78,12 @@ def _read_state(directory, master):
         raw = general['autostart']
         if isinstance(raw, list) and all(isinstance(item, str) for item in raw):
             commands = list(raw)
-            provisioned = any(HYDRA_MATCH in item for item in commands)
+            provisioned = any(is_hydra_autostart(item) for item in commands)
         else:
             unsupported = '[general].autostart must be a string array'
     elif 'general' in data and not isinstance(general, dict):
         unsupported = '[general] must be a table'
-    protected = [item for item in commands if HYDRA_MATCH in item]
+    protected = [item for item in commands if is_hydra_autostart(item)]
     assignment = _scan(text)
     external, sources = _ownership_snapshot(directory, text)
     if provisioned:
@@ -156,7 +156,7 @@ def _check_provisioned(commands, protected):
             raise ValueError('The Hydra startup entry must be preserved: ' + entry)
     allowed = set(protected)
     for entry in commands:
-        if HYDRA_MATCH in entry and entry not in allowed:
+        if is_hydra_autostart(entry) and entry not in allowed:
             raise ValueError('Hydra startup entries cannot be added or changed here: ' + entry)
 
 

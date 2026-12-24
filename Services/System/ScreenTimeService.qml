@@ -262,7 +262,7 @@ Singleton {
       return true;
 
     // Quickshell and Hydra internal windows
-    if (id.indexOf("dev.noctalia.") === 0 || id.indexOf("dev.hydra.") === 0 || id === "hydra" || id.indexOf("quickshell") >= 0)
+    if (id.indexOf("org.hydra.") === 0 || id.indexOf("dev.hydra.") === 0 || id === "hydra" || id.indexOf("quickshell") >= 0)
       return true;
 
     const compact = id.replace(/[._\-\s]/g, "");

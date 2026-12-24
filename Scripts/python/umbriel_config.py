@@ -578,7 +578,7 @@ def visual_config(enabled, output_names):
         lines += ['', '[[layer_rule]]', 'match = { namespace = ' + json.dumps(namespace) + ' }',
                   'blur = ' + str(enabled).lower(), 'blur_optimized = false',
                   'blur_ignore_alpha = ' + str(BLUR_IGNORE_ALPHA)]
-    lines += ['', '[[window_rule]]', 'match = { app_id = "^dev\\\\.noctalia\\\\.noctalia-qs$", title = "^Hydra$" }',
+    lines += ['', '[[window_rule]]', 'match = { app_id = "^org\\\\.hydra\\\\.Shell$", title = "^Hydra$" }',
               'blur = ' + str(enabled).lower(), 'blur_optimized = false',
               'blur_ignore_alpha = ' + str(BLUR_IGNORE_ALPHA)]
     return '\n'.join(lines) + '\n'

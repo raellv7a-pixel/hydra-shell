@@ -35,18 +35,6 @@ ColumnLayout {
     return UpdateService.compareVersions(root.latestVersion, root.currentVersion) <= 0;
   }
 
-  readonly property bool qsUpdateAvailable: {
-    if (!GitHubService.latestQSVersion || !root.qsVersion || GitHubService.latestQSVersion === I18n.tr("common.unknown"))
-      return false;
-    return UpdateService.compareVersions(GitHubService.latestQSVersion, root.qsVersion) > 0;
-  }
-
-  readonly property bool qsIsUpToDate: {
-    if (!GitHubService.latestQSVersion || !root.qsVersion || GitHubService.latestQSVersion === I18n.tr("common.unknown"))
-      return false;
-    return UpdateService.compareVersions(GitHubService.latestQSVersion, root.qsVersion) <= 0;
-  }
-
   // System info properties
   property var systemInfo: null
   property bool systemInfoLoading: true
@@ -122,7 +110,7 @@ ColumnLayout {
 
     if (root.qsVersion) {
       let qsV = root.qsVersion.startsWith("v") ? root.qsVersion : "v" + root.qsVersion;
-      info += "Hydra QS: " + qsV;
+      info += "Quickshell: " + qsV;
       if (root.qsRevision) {
         info += " (" + root.qsRevision + ")";
       }
@@ -244,13 +232,12 @@ ColumnLayout {
     onExited: function (exitCode) {
       if (exitCode === 0) {
         var output = stdout.text.trim();
-        // Format (old): "noctalia-qs 0.3.0, revision abc12345, distributed by: ..."
-        // Format (new): "noctalia-qs 0.0.9 (revision b602b69c81d96a1d7c645328feb7b1e1d4b7b7a4, distributed by Unset)"
-        // Only set if this is actually noctalia-qs; leave empty for upstream quickshell
-        var match = output.match(/noctalia-qs\s+(\S+?)[\s,(]+revision\s*([0-9a-f]*)/i);
+        // Official Quickshell: "Quickshell 0.3.2 (revision abc12345, distributed by ...)"
+        var match = output.match(/Quickshell\s+(\S+)/i);
         if (match) {
           root.qsVersion = match[1];
-          root.qsRevision = match[2] ? match[2].substring(0, 9) : "";
+          var revision = output.match(/revision\s+([0-9a-f]+)/i);
+          root.qsRevision = revision ? revision[1].substring(0, 9) : "";
         }
       }
     }
@@ -473,7 +460,7 @@ ColumnLayout {
 
           // Divider-like spacing
           Item {
-            visible: root.qsUpdateAvailable || root.updateAvailable
+            visible: root.updateAvailable
             Layout.columnSpan: versionsGrid.columns
             Layout.preferredHeight: Style.marginXS
           }
@@ -481,7 +468,7 @@ ColumnLayout {
           // Quickshell Version
           NText {
             visible: root.qsVersion !== ""
-            text: "Hydra QS:"
+            text: "Quickshell:"
             color: HydraColor.mOnSurfaceVariant
             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
           }
@@ -498,71 +485,11 @@ ColumnLayout {
 
             // Git revision in parentheses
             NText {
-              id: qsRevisionText
               visible: root.qsRevision !== ""
               text: "(" + root.qsRevision + ")"
-              color: qsRevisionMouseArea.containsMouse ? HydraColor.mPrimary : HydraColor.mOnSurfaceVariant
+              color: HydraColor.mOnSurfaceVariant
               pointSize: Style.fontSizeXS
-              font.underline: qsRevisionMouseArea.containsMouse
-
-              MouseArea {
-                id: qsRevisionMouseArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: TooltipService.show(qsRevisionText, I18n.tr("panels.about.view-commit"))
-                onExited: TooltipService.hide()
-                onClicked: {
-                  Quickshell.execDetached(["xdg-open", "https://github.com/noctalia-dev/noctalia-qs/commit/" + root.qsRevision]);
-                }
-              }
             }
-
-            // Update status indicator
-            NIcon {
-              id: qsUpToDateIcon
-              visible: root.qsIsUpToDate
-              icon: "circle-check"
-              pointSize: Style.fontSizeM
-              color: HydraColor.mPrimary
-
-              MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                onEntered: TooltipService.show(qsUpToDateIcon, I18n.tr("panels.about.up-to-date"))
-                onExited: TooltipService.hide()
-              }
-            }
-
-            NIcon {
-              id: qsUpdateAvailableIcon
-              visible: root.qsUpdateAvailable
-              icon: "arrow-up-circle"
-              pointSize: Style.fontSizeS
-              color: HydraColor.mPrimary
-
-              MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                onEntered: TooltipService.show(qsUpdateAvailableIcon, I18n.tr("panels.about.update-available"))
-                onExited: TooltipService.hide()
-              }
-            }
-          }
-
-          // Latest Quickshell Version
-          NText {
-            visible: root.qsUpdateAvailable
-            text: I18n.tr("panels.about.hydra-available")
-            color: HydraColor.mOnSurfaceVariant
-            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-          }
-
-          NText {
-            visible: root.qsUpdateAvailable
-            text: GitHubService.latestQSVersion
-            color: HydraColor.mOnSurface
-            font.weight: Style.fontWeightBold
           }
         }
       }

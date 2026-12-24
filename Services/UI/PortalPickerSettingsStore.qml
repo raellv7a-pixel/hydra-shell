@@ -12,11 +12,14 @@ Singleton {
   property string chooser: ""
   property string revision: ""
   property string error: ""
-  function refresh() { run("state"); }
-  function setEnabled(value) { if (loaded && !externallyChanged) run(value ? "enable" : "disable"); }
-  function run(action) {
+  property string currentAction: ""
+  property string reloadError: ""
+  function refresh() { if (!busy) run("state", false); }
+  function setEnabled(value) { if (loaded && !externallyChanged && !busy) run(value ? "enable" : "disable", false); }
+  function run(action, keepError) {
     if (busy) return;
-    error = "";
+    if (!keepError) { error = ""; reloadError = ""; }
+    currentAction = action;
     busy = true;
     operation.command = ["python3", Quickshell.shellDir + "/Scripts/python/portal_picker_config.py", action, revision];
     operation.running = true;
@@ -27,15 +30,40 @@ Singleton {
     stderr: StdioCollector { id: failure }
     onExited: code => {
       root.busy = false;
-      if (code !== 0) { root.error = failure.text.trim(); return; }
+      const action = root.currentAction;
+      if (code !== 0) {
+        const message = failure.text.trim() || "Falha ao atualizar o seletor do portal.";
+        if (action !== "state") {
+          root.error = message;
+          root.reloadError = message;
+          root.run("state", true);
+        } else {
+          root.error = root.reloadError || message;
+          root.reloadError = "";
+        }
+        return;
+      }
       try {
         const state = JSON.parse(result.text);
-        root.enabled = state.enabled;
-        root.externallyChanged = state.externallyChanged;
-        root.chooser = state.chooser;
-        root.revision = state.revision;
+        if (!state || typeof state !== "object") throw new Error("resposta inválida");
+        root.enabled = state.enabled === true;
+        root.externallyChanged = state.externallyChanged === true;
+        root.chooser = typeof state.chooser === "string" ? state.chooser : "";
+        root.revision = typeof state.revision === "string" ? state.revision : "";
         root.loaded = true;
-      } catch (error) { root.error = "Falha ao ler configuração do portal: " + error; }
+        root.error = action === "state" && root.reloadError !== "" ? root.reloadError : "";
+        root.reloadError = "";
+      } catch (exception) {
+        const message = "Falha ao ler configuração do portal: " + exception;
+        if (action !== "state") {
+          root.error = message;
+          root.reloadError = message;
+          root.run("state", true);
+        } else {
+          root.error = root.reloadError || message;
+          root.reloadError = "";
+        }
+      }
     }
   }
 }

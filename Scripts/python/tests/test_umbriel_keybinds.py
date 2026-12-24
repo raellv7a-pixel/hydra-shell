@@ -223,9 +223,32 @@ class UmbrielKeybindsTests(unittest.TestCase):
         binds.commit(binds.defaults())
         binds.commit(binds.defaults())
         master = binds.MASTER.read_text()
-        self.assertEqual(master.count("qs -c hydra-shell -d"), 1)
+        command = binds.hydra_autostart_command()
+        self.assertEqual(master.count(command), 1)
+        self.assertIn('hydra-runtime.sh', command)
+        self.assertIn('exec -p', command)
         self.assertIn('"notify-send ready"', master)
         self.assertIn('show_cheatsheet = false', master)
+
+    def test_legacy_and_duplicate_hydra_autostart_entries_normalize_once(self):
+        binds.MASTER.write_text(
+            '[general]\n'
+            'autostart = [\n'
+            '  "notify-send ready",\n'
+            '  "qs -c hydra-shell -d",\n'
+            '  "bash /old/Scripts/bash/hydra-runtime.sh exec -p /old",\n'
+            '  "quickshell -p /home/user/.config/quickshell/hydra-shell",\n'
+            ']\n')
+        binds.commit(binds.defaults())
+        commit_once = binds.MASTER.read_text()
+        binds.commit(binds.defaults())
+        self.assertEqual(binds.MASTER.read_text(), commit_once)
+        parsed = tomllib.loads(commit_once)['general']['autostart']
+        self.assertEqual(parsed, ['notify-send ready', binds.hydra_autostart_command()])
+        self.assertIn('"notify-send ready"', commit_once)
+        self.assertIn('hydra-runtime.sh', commit_once)
+        self.assertNotIn('qs -c hydra-shell -d', commit_once)
+        self.assertEqual(commit_once.count('hydra-runtime.sh'), 1)
 
     def test_existing_empty_keybind_table_cannot_override_hydra(self):
         binds.MASTER.write_text('[keybinds]\n')

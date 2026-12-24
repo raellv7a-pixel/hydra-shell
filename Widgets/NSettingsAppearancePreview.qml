@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Commons
+import qs.Services.Power
 
 // Bounded, deferred material sample; replay never changes global preferences.
 ColumnLayout {
@@ -56,8 +57,10 @@ ColumnLayout {
         color: HydraColor.mSurfaceContainer
         radius: Style.radiusM
       }
-      NGlyphBackground {
+      Loader {
         anchors.fill: parent
+        active: !PowerProfileService.hydraPerformanceMode
+        sourceComponent: NGlyphBackground {}
       }
       NDropShadow {
         anchors.fill: surface

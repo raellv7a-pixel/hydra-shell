@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import qs.Commons
 import qs.Services.Control
+import qs.Services.Hardware
 
 Singleton {
   id: root
@@ -23,8 +24,10 @@ Singleton {
   readonly property string focusedOutputName: backend.focusedOutputName
   readonly property var screencastCommand: backend.screencastCommand
   readonly property bool screencastEventsAvailable: backend.screencastEventsAvailable
-  // Current upstream has no query/event for active sessions or changeability.
-  readonly property string screencastCapability: "unknown"
+  readonly property bool screencastSourcePresent: PrivacyIndicatorService.umbrielScreenNodePresent
+  // Global native commands are exposed only while Umbriel events and its
+  // PipeWire capture source are present; no per-session capability is invented.
+  readonly property bool screencastControlsAvailable: isUmbriel && screencastEventsAvailable && screencastSourcePresent
   readonly property string screencastTargetLabel: {
     const command = screencastCommand;
     if (command.targetKind === "window")

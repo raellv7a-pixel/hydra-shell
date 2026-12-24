@@ -10,19 +10,57 @@ Fork pessoal e fortemente customizado do [Noctalia Shell](https://github.com/noc
 
 ## Instalação
 
-Arch Linux / CachyOS, com Umbriel já instalado, a partir de um checkout com
-as alterações commitadas desta linha de desenvolvimento:
+Parta de um CachyOS mínimo, sem desktop. Entre no console como usuário com
+`sudo`, rede funcionando e os repositórios oficiais configurados. Execute como
+usuário comum. O primeiro comando atualiza o sistema e instala o Git. Confira
+o plano antes de confirmar a instalação.
 
 ```bash
+sudo pacman -Syu --needed git &&
+git clone --depth 1 --branch legacy-v4 https://github.com/raellv7a-pixel/hydra-shell.git "$HOME/hydra-shell" &&
+cd "$HOME/hydra-shell" &&
 bash Scripts/bash/install.sh
 ```
 
-O instalador usa a branch do checkout local quando executado dessa forma
-(alterações não commitadas não são copiadas), instala as dependências sem
-instalar outro compositor, provisiona as binds e mantém as opções existentes do
-compositor. A Hydra é iniciada imediatamente numa sessão Umbriel ativa ou pelo
-autostart idempotente no próximo login. Sem Umbriel, o instalador recusa a operação;
-o runtime registra sessão não suportada e não seleciona backends alternativos.
+Para apenas simular, acrescente `--dry-run` ao comando do instalador. Guarde
+o clone separado da instalação. Para atualizar um clone sem edições locais:
+
+```bash
+cd "$HOME/hydra-shell" && git pull --ff-only && bash Scripts/bash/install.sh
+```
+
+A instalação faz uma atualização completa com `pacman -Syu`, instala Umbriel,
+portais, Quickshell, aplicativos e serviços e copia o checkout local (incluindo
+alterações ainda não commitadas). Se o Qt exigir, compila o Quickshell oficial
+para o usuário. O log completo fica em `~/.local/state/hydra-shell/logs/`.
+
+- Padrão: reinicie, selecione **Hydra** no SDDM e conclua o assistente.
+- `--tty`: sem ativar SDDM. Entre pelo console e execute `~/.local/bin/start-hydra`.
+- `--skip-optional`: omite extras, inclusive Firefox. `--yes`: aceita o plano.
+- `--agent=codex` e `--agent=opencode`: instalam os clientes selecionados,
+  sem autenticar, alterar modelos ou conectar o cofre automaticamente.
+- Para atualizar, repita a instalação a partir do novo checkout. Após atualizar
+  o Qt, repita a instalação para reconstruir o motor e os módulos se necessário.
+- `bash Scripts/bash/install.sh --doctor` verifica a instalação. Se a configuração
+  do compositor falhar, use `~/.local/bin/start-hydra --safe` pelo console.
+- `bash Scripts/bash/install.sh --rollback` preserva a árvore atual em
+  `~/.config/quickshell/.hydra-shell-backups/` e restaura a anterior, se houver.
+  Não desfaz atualizações do sistema, pacotes, serviços gerais ou arquivos pessoais.
+
+### Inteligência Hydra
+
+Em **Configurações → Integrações → Inteligência Hydra**, revise o estado local
+e escolha quais agentes conectar. A instalação não requer chave de IA. O Launcher
+aceita `>intel`, `>intel ask` para pesquisa local e `>intel agent` para entregar
+uma solicitação a um agente no terminal. O agente escolhido pode usar provedores
+externos e suas próprias ferramentas; revise as permissões antes de confirmar.
+
+O cofre fica em `${XDG_DATA_HOME:-~/.local/share}/hydra-intelligence`.
+`~/.local/bin/hydra-intelligence index` atualiza os mapas; `doctor --json`
+mostra o diagnóstico. Use `task create`, `task update`, `task interromper`,
+`tasks` e `resume ID` para continuidade. `remember` propõe um fato; `accept ID`
+o aprova e `invalidate ID` o retira. A memória compartilhada não replica
+conversas internas dos agentes. O rollback preserva o cofre.
 
 Compatibilidade de ações: a Hydra usa a interface estável atual da Umbriel
 oficial (`1.1.0`, conferida com `umbriel msg --help` e
@@ -179,25 +217,32 @@ de privacidade continua separado, com uma única etapa.
   tecla de saída presumida. Seu toggle **Mostrar indicador de modo de teclado**
   fica em **Interface da Shell → Exibição na tela**.
 
-Para executar um checkout manualmente, compile primeiro a ponte Qt/Wayland:
-`bash Scripts/dev/build-native.sh`. Installer e preview fazem esse build.
+Use o **Quickshell oficial 0.3.2 ou superior**. Para executar um checkout
+manualmente, rode `bash Scripts/dev/build-native.sh` antes de `qs -p .` e
+repita o build ao mover a pasta ou atualizar o Qt. A Hydra fornece a ponte de
+teclado, o analisador de espectro PipeWire e o quantizador de paletas.
+Não substitua os binários `qs` ou `quickshell` da distribuição.
 
 ## Compartilhamento de tela
 
 Em **Configurações → Sessão e Segurança → Compartilhamento de tela**, habilite **Usar seletor da
 Hydra**. O portal oficial chama `Scripts/python/hydra_share_picker.py`, que
 conversa por IPC e socket privado com a shell já aberta. O seletor usa
-`SmartPanel` acoplado ao centro-esquerda da moldura em Framed; monitores exibem
-metadados, janelas exibem ícone/título/app_id, sem streaming de previews.
-Setas navegam, Espaço seleciona, Enter confirma e Escape cancela. Seleções
-múltiplas são oferecidas somente quando solicitadas pelo portal.
+`SmartPanel` acoplado ao centro-esquerda da moldura em Framed. As miniaturas
+são estáticas, em memória. Para janelas, use `grim` com suporte a `-T`;
+ImageMagick é opcional. Sem prévia, identifique a fonte pelo texto e ícone.
+Setas navegam, Espaço seleciona, Enter confirma e Escape cancela. Na aba
+**Região**, escolha a tela e arraste para marcar a área. Escape volta sem
+aplicar o recorte. Só há regiões e seleção múltipla quando o portal permite.
+Na seleção única, mudar de aba limpa a escolha. Na múltipla, confira e remova
+as fontes pelos nomes antes de confirmar.
 
 O helper descobre o picker oficial instalado. Falha de abertura, conexão
 perdida ou ausência de heartbeat da Hydra encaminha o stdin original ao
 fallback. Cancelar a request encerra o painel e limpa o socket temporário.
-No fallback, o cancelamento sinaliza apenas o filho criado pelo helper, nunca
-grupos de processos ou serviços da sessão gráfica.
-Nenhum processo implementa captura ou protocolo de portal próprio.
+No fallback, o seletor oficial assume o mesmo processo. Assim, o portal pode
+cancelá-lo diretamente, sem sinalizar grupos ou serviços da sessão gráfica.
+O portal oficial e a Umbriel continuam responsáveis pela transmissão.
 
 O toggle altera apenas `screencast.chooser_cmd` em
 `$XDG_CONFIG_HOME/xdg-desktop-portal-umbriel/config.toml`, atomicamente e sem
@@ -207,13 +252,17 @@ que não tenha sido alterado externamente. O portal aplica hot reload; não é
 reiniciado. **Confirmar antes de trocar a fonte** usa o include Umbriel já
 validado pela Hydra e mantém a proteção nativa habilitada por padrão.
 
-O clique esquerdo no indicador de screen sharing abre controles ancorados
-ao widget; o direito mantém as configurações. PipeWire continua sendo a
-fonte de atividade de mic/câmera/tela. Eventos Umbriel representam o **último
-comando**, não confirmam sessão ativa nem fonte aplicada. A versão atual não
-informa capability single-source/changeable: os controles ficam desabilitados
-com explicação, sem heurísticas. As ações nativas continuam disponíveis pelos
-atalhos da Umbriel. `screencast-clear` pausa a transmissão; não encerra a sessão.
+Por padrão a fonte é fixa. Para permitir trocas, autorize o modo dinâmico
+ao escolher uma única tela ou janela. As ações são **globais**: trocar ou
+seguir a janela ou tela em foco afeta todas as sessões dinâmicas, não as fixas.
+Parar de seguir mantém o alvo atual. Pausar (`screencast-clear`) não encerra
+a sessão; para encerrar, use o aplicativo que iniciou o compartilhamento.
+
+Clique no indicador de privacidade para abrir os controles. Com essa opção
+habilitada, a barra mostra um indicador temporário se o widget não estiver
+configurado. Uma fonte PipeWire sem link ativo não comprova transmissão.
+A Umbriel informa o **último comando**, não quais sessões aceitam trocas
+nem se o novo alvo foi aplicado. Confira a prévia no aplicativo.
 Seguir janelas pode expor outra janela ao trocar foco; não há `no_screen_share`.
 Portal Screenshot e Color Picker não fazem parte desta integração.
 

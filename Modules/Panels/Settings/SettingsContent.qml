@@ -17,6 +17,7 @@ import qs.Modules.Panels.Settings.Tabs.Dock
 import qs.Modules.Panels.Settings.Tabs.General
 import qs.Modules.Panels.Settings.Tabs.Hooks
 import qs.Modules.Panels.Settings.Tabs.Idle
+import qs.Modules.Panels.Settings.Tabs.Intelligence
 import qs.Modules.Panels.Settings.Tabs.Launcher
 import qs.Modules.Panels.Settings.Tabs.LockScreen
 import qs.Modules.Panels.Settings.Tabs.Notifications
@@ -769,6 +770,10 @@ Item {
     HooksTab {}
   }
   Component {
+    id: intelligenceTab
+    IntelligenceTab {}
+  }
+  Component {
     id: idleTab
     IdleTab {}
   }
@@ -1302,6 +1307,14 @@ Item {
             "icon": "settings-hooks",
             "source": hooksTab,
             "ownsScroll": true
+          },
+          {
+            "id": SettingsPanel.Tab.Intelligence,
+            "label": "panels.intelligence.title",
+            "section": "settings.sidebar.integrations",
+            "icon": "sparkles",
+            "source": intelligenceTab,
+            "ownsScroll": false
           },
           {
             "id": SettingsPanel.Tab.UmbrielGeneral,

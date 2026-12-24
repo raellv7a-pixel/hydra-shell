@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 import qs.Commons
+import qs.Native.Spectrum
 import qs.Services.UI
 
 Singleton {
@@ -62,7 +63,7 @@ Singleton {
   property bool isIdle: true
 
   // Follow PipeWire late startup and default-sink replacement. The binding is
-  // re-evaluated when ready or defaultAudioSink changes, and PwAudioSpectrum
+  // re-evaluated when ready or defaultAudioSink changes, and HydraSpectrum
   // rebuilds its stream whenever the target node changes.
   readonly property var sinkNode: Pipewire.ready ? Pipewire.defaultAudioSink : null
   readonly property bool _sinkReady: root.sinkNode !== null && root.sinkNode !== undefined
@@ -75,7 +76,7 @@ Singleton {
       root._clearValues();
   }
 
-  PwAudioSpectrum {
+  HydraSpectrum {
     id: spectrum
     node: root.sinkNode
     enabled: root.spectrumActive
